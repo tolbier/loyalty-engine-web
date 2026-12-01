@@ -76,7 +76,7 @@ creates members. Section 2 hardens the foundation once the MVP works. Sections
   `.gitignore` for dependencies, build output, and local environment files.
   Pin the Node.js version and the package manager.
 - [ ] **1.2** Read the API base URL from `VITE_API_BASE_URL`, with a safe local
-  default in `.env.example`.
+  default in `.envrc.example`, loaded with direnv.
 - [ ] **1.3** Add one small API client module that builds URLs, sends the
   JSON:API headers, and parses member, wallet, collection, and error documents
   into typed values. Components never build URLs or read raw JSON:API.
