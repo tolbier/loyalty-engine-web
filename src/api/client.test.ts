@@ -1,0 +1,276 @@
+import { describe, expect, it, vi } from 'vitest'
+import { createApiClient } from './client.ts'
+import { ApiError, NetworkError, ResponseFormatError } from './errors.ts'
+
+const JSON_API = 'application/vnd.api+json'
+
+function jsonApiResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': JSON_API },
+  })
+}
+
+function clientReturning(response: Response | Error) {
+  const fetch = vi.fn<typeof globalThis.fetch>(() =>
+    response instanceof Error
+      ? Promise.reject(response)
+      : Promise.resolve(response),
+  )
+  return { api: createApiClient({ baseUrl: 'http://api.test', fetch }), fetch }
+}
+
+const adaResource = {
+  type: 'members',
+  id: 'm-1',
+  attributes: { name: 'Ada Lovelace', email: 'ada@example.com' },
+  relationships: {
+    wallets: {
+      data: [{ type: 'wallets', id: 'w-1' }],
+      links: { related: '/api/members/m-1/wallets' },
+    },
+  },
+  links: { self: '/api/members/m-1' },
+}
+
+const adaWallet = {
+  type: 'wallets',
+  id: 'w-1',
+  attributes: { balance: 120 },
+  relationships: { member: { data: { type: 'members', id: 'm-1' } } },
+  links: { self: '/api/wallets/w-1' },
+}
+
+const ada = {
+  id: 'm-1',
+  name: 'Ada Lovelace',
+  email: 'ada@example.com',
+  wallets: [{ id: 'w-1', memberId: 'm-1', balance: 120 }],
+}
+
+describe('getMember', () => {
+  it('parses the member document, with its included wallets, into a typed member', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, { data: adaResource, included: [adaWallet] }),
+    )
+
+    await expect(api.getMember('m-1')).resolves.toEqual(ada)
+
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/members/m-1')
+    expect(new Headers(init?.headers).get('Accept')).toBe(JSON_API)
+  })
+
+  it('encodes the id in the path', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, { data: adaResource, included: [adaWallet] }),
+    )
+
+    await api.getMember('a/b')
+
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/members/a%2Fb')
+  })
+
+  it('turns an error document into an ApiError with its status and errors', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(404, {
+        errors: [{ status: '404', code: 'not_found', title: 'Not Found' }],
+      }),
+    )
+
+    const error = await api.getMember('42').catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({
+      status: 404,
+      errors: [{ status: 404, code: 'not_found', title: 'Not Found' }],
+    })
+  })
+
+  it('turns a failed request into a NetworkError', async () => {
+    const { api } = clientReturning(new TypeError('Failed to fetch'))
+
+    await expect(api.getMember('m-1')).rejects.toBeInstanceOf(NetworkError)
+  })
+
+  it('rejects a document that is not a member with a ResponseFormatError', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(200, { data: { type: 'members', id: 'm-1' } }),
+    )
+
+    await expect(api.getMember('m-1')).rejects.toBeInstanceOf(
+      ResponseFormatError,
+    )
+  })
+
+  it('rejects an error status without an error document with a ResponseFormatError', async () => {
+    const { api } = clientReturning(
+      new Response('<html>Bad Gateway</html>', { status: 502 }),
+    )
+
+    await expect(api.getMember('m-1')).rejects.toMatchObject({
+      name: 'ResponseFormatError',
+      status: 502,
+    })
+  })
+})
+
+describe('listMembers', () => {
+  it('requests a page and parses the members, pagination, and total', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: [adaResource],
+        included: [adaWallet],
+        links: {
+          first: '/api/members?page[number]=1&page[size]=2',
+          prev: '/api/members?page[number]=1&page[size]=2',
+          next: null,
+          last: '/api/members?page[number]=2&page[size]=2',
+        },
+        meta: { total: 3 },
+      }),
+    )
+
+    await expect(api.listMembers({ number: 2, size: 2 })).resolves.toEqual({
+      items: [ada],
+      total: 3,
+      pages: {
+        first: { number: 1, size: 2 },
+        prev: { number: 1, size: 2 },
+        next: null,
+        last: { number: 2, size: 2 },
+      },
+    })
+    expect(fetch.mock.calls[0]![0]).toBe(
+      'http://api.test/api/members?page%5Bnumber%5D=2&page%5Bsize%5D=2',
+    )
+  })
+
+  it('uses the API default page when none is given', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: [],
+        links: {
+          first: '/api/members?page[number]=1&page[size]=20',
+          prev: null,
+          next: null,
+          last: '/api/members?page[number]=1&page[size]=20',
+        },
+        meta: { total: 0 },
+      }),
+    )
+
+    await expect(api.listMembers()).resolves.toMatchObject({
+      items: [],
+      total: 0,
+    })
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/members')
+  })
+})
+
+describe('listMemberWallets', () => {
+  it('requests the wallets of a member and parses them', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: [adaWallet],
+        links: {
+          first: '/api/members/m-1/wallets?page[number]=1&page[size]=20',
+          prev: null,
+          next: null,
+          last: '/api/members/m-1/wallets?page[number]=1&page[size]=20',
+        },
+        meta: { total: 1 },
+      }),
+    )
+
+    await expect(api.listMemberWallets('m-1')).resolves.toMatchObject({
+      items: [{ id: 'w-1', memberId: 'm-1', balance: 120 }],
+      total: 1,
+    })
+    expect(fetch.mock.calls[0]![0]).toBe(
+      'http://api.test/api/members/m-1/wallets',
+    )
+  })
+})
+
+describe('createMember', () => {
+  it('posts a JSON:API document and parses the created member', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(201, { data: adaResource, included: [adaWallet] }),
+    )
+
+    await expect(
+      api.createMember({ name: 'Ada Lovelace', email: 'ada@example.com' }),
+    ).resolves.toEqual(ada)
+
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/members')
+    expect(init?.method).toBe('POST')
+    expect(new Headers(init?.headers).get('Content-Type')).toBe(JSON_API)
+    expect(JSON.parse(init?.body as string)).toEqual({
+      data: {
+        type: 'members',
+        attributes: { name: 'Ada Lovelace', email: 'ada@example.com' },
+      },
+    })
+  })
+
+  it('keeps the source pointer of validation errors', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(422, {
+        errors: [
+          {
+            status: '422',
+            code: 'taken',
+            title: 'Unprocessable Content',
+            detail: 'has already been taken',
+            source: { pointer: '/data/attributes/email' },
+          },
+        ],
+      }),
+    )
+
+    await expect(
+      api.createMember({ name: 'Ada', email: 'ada@example.com' }),
+    ).rejects.toMatchObject({
+      status: 422,
+      errors: [
+        {
+          code: 'taken',
+          detail: 'has already been taken',
+          pointer: '/data/attributes/email',
+        },
+      ],
+    })
+  })
+})
+
+describe('getHealth', () => {
+  it('returns the status of an available API', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, { meta: { status: 'ok' } }),
+    )
+
+    await expect(api.getHealth()).resolves.toEqual({ status: 'ok' })
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/health')
+  })
+
+  it('turns a 503 into an ApiError', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(503, {
+        errors: [
+          {
+            status: '503',
+            code: 'service_unavailable',
+            title: 'Service Unavailable',
+          },
+        ],
+      }),
+    )
+
+    await expect(api.getHealth()).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 503,
+    })
+  })
+})
