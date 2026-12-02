@@ -55,7 +55,23 @@ function MembersPage({
   onPage: (page: Page) => void
   onSelect: (memberId: string) => void
 }) {
-  if (items.length === 0) return <p>No members yet.</p>
+  if (items.length === 0 && total === 0) return <p>No members yet.</p>
+
+  // A page past the last one, for example after members are removed: its page
+  // number would be misleading, so offer the first page instead.
+  if (items.length === 0) {
+    const first = pages.first
+    return (
+      <p>
+        This page has no members.{' '}
+        {first && (
+          <button type="button" onClick={() => onPage(first)}>
+            Go to the first page
+          </button>
+        )}
+      </p>
+    )
+  }
 
   // Also above the table, so Next stays in the same place whatever the page's length.
   const pagination = (position: 'top' | 'bottom') => (

@@ -123,4 +123,38 @@ describe('MemberForm', () => {
     )
     expect(screen.getByRole('button', { name: 'Create member' })).toBeEnabled()
   })
+
+  it('shows a validation error for a field the form does not know as a form error', async () => {
+    const { fill, submit } = setup(() =>
+      Promise.reject(validationError('invalid', 'nickname', 'nickname is invalid')),
+    )
+
+    await fill('Ada Lovelace', 'ada@example.com')
+    await submit()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not create the member: the API answered 422.',
+    )
+    expect(screen.getByLabelText('Name')).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('clears previous errors when the member is then created', async () => {
+    const create = vi
+      .fn<(member: NewMember) => Promise<Member>>()
+      .mockRejectedValueOnce(validationError('taken', 'email', 'email has already been taken'))
+      .mockResolvedValueOnce(ada)
+    const { user, fill, submit } = setup(create)
+
+    await fill('Ada Lovelace', 'ada@example.com')
+    await submit()
+    expect(await screen.findByText('This email is already used.')).toBeInTheDocument()
+
+    await user.clear(screen.getByLabelText('Email'))
+    await user.type(screen.getByLabelText('Email'), 'ada2@example.com')
+    await submit()
+
+    expect(await screen.findByText('Ada Lovelace was created.')).toBeInTheDocument()
+    expect(screen.queryByText('This email is already used.')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).not.toHaveAttribute('aria-invalid')
+  })
 })

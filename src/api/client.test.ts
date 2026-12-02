@@ -168,6 +168,23 @@ describe('listMembers', () => {
   })
 })
 
+describe('listMembers with an invalid pagination link', () => {
+  it('rejects a link without a valid page with a ResponseFormatError', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: [],
+        links: { first: '/api/members', prev: null, next: null, last: '/api/members' },
+        meta: { total: 0 },
+      }),
+    )
+
+    await expect(api.listMembers()).rejects.toMatchObject({
+      name: 'ResponseFormatError',
+      message: expect.stringContaining('links.first has no valid page'),
+    })
+  })
+})
+
 describe('listMemberWallets', () => {
   it('requests the wallets of a member and parses them', async () => {
     const { api, fetch } = clientReturning(

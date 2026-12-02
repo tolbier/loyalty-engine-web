@@ -159,3 +159,54 @@ describe('MemberList page navigation placement', () => {
     expect(bottom.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   })
 })
+
+describe('MemberList pages beyond the expected', () => {
+  it('moves to the next page from the navigation below the table', async () => {
+    const user = userEvent.setup()
+    const listMembers = vi.fn((page?: Page) =>
+      Promise.resolve(
+        page?.number === 2
+          ? collection([member('alan', 'Alan Turing')], { total: 2, number: 2, last: 2 })
+          : collection([member('ada', 'Ada Lovelace')], { total: 2, number: 1, last: 2 }),
+      ),
+    )
+    render(<PagedMemberList onSelect={() => {}} listMembers={listMembers} />)
+    await screen.findByText('Ada Lovelace')
+
+    const bottom = within(screen.getByRole('navigation', { name: 'Members pages, bottom' }))
+    await user.click(bottom.getByRole('button', { name: 'Next' }))
+
+    expect(await screen.findByText('Alan Turing')).toBeInTheDocument()
+  })
+
+  it('offers the first page when a page beyond the last comes back empty', async () => {
+    const user = userEvent.setup()
+    const onPageChange = vi.fn()
+    const beyondLast: Collection<Member> = {
+      items: [],
+      total: 3,
+      pages: {
+        first: { number: 1, size: 2 },
+        prev: { number: 2, size: 2 },
+        next: null,
+        last: { number: 2, size: 2 },
+      },
+    }
+    render(
+      <MemberList
+        listMembers={() => Promise.resolve(beyondLast)}
+        page={{ number: 5, size: 2 }}
+        onPageChange={onPageChange}
+        onSelect={() => {}}
+      />,
+    )
+
+    expect(await screen.findByText('This page has no members.')).toBeInTheDocument()
+    expect(screen.queryByText('No members yet.')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Go to the first page' }))
+
+    expect(onPageChange).toHaveBeenCalledWith({ number: 1, size: 2 })
+  })
+})
+
