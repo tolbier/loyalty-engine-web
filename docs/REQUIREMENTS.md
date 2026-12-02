@@ -71,28 +71,31 @@ creates members. Section 2 hardens the foundation once the MVP works. Sections
 
 ### 1. Minimal application (MVP)
 
-- [ ] **1.1** Generate the React + TypeScript + Vite application in its own Git
+- [x] **1.1** Generate the React + TypeScript + Vite application in its own Git
   repository, with strict TypeScript, Vitest, React Testing Library, and a
   `.gitignore` for dependencies, build output, and local environment files.
-  Pin the Node.js version and the package manager.
-- [ ] **1.2** Read the API base URL from `VITE_API_BASE_URL`, with a safe local
-  default in `.envrc.example`, loaded with direnv.
-- [ ] **1.3** Add one small API client module that builds URLs, sends the
+  Pin Node.js in `.tool-versions` for asdf, and npm in `packageManager`.
+- [x] **1.2** Read the API base URL from `VITE_API_BASE_URL`, with a safe local
+  default in `.envrc.example`, loaded with direnv. A missing or invalid value
+  fails on load.
+- [x] **1.3** Add one small API client module that builds URLs, sends the
   JSON:API headers, and parses member, wallet, collection, and error documents
   into typed values. Components never build URLs or read raw JSON:API.
-- [ ] **1.4** Show the API status from `GET /api/health`: available, or
+- [x] **1.4** Show the API status from `GET /api/health`: available, or
   unavailable for a 503 or a network or CORS failure.
-- [ ] **1.5** Show the member list with loading, empty, and error states, and
-  previous and next navigation driven by the API's `links` and `meta.total`.
-- [ ] **1.6** Show a selected member's details with their wallets and
-  balances; an unknown member shows a not-found state. Plain React state
-  selects the member; no router yet.
-- [ ] **1.7** Add the member creation form. Server validation errors appear on
+- [x] **1.5** Show the member list with loading, empty, and error states, and
+  previous and next navigation, above and below the list, driven by the API's
+  `links` and `meta.total`.
+- [x] **1.6** Show a selected member's details, and their wallets and balances
+  from `GET /api/members/:id/wallets`; an unknown member shows a not-found
+  state. Plain React state selects the member, with no router, and keeps the
+  members page when going back.
+- [x] **1.7** Add the member creation form. Server validation errors appear on
   their fields through `source.pointer` (for example `taken` on email), and
   the list shows the member only after the API confirms it.
-- [ ] **1.8** Test the list, details, and form, including validation and
-  server errors, with a mocked network layer.
-- [ ] **1.9** Write a short README: prerequisites, configuration, how to start
+- [x] **1.8** Test the list, details, and form, including validation and
+  server errors, with fake API clients instead of a network mocking library.
+- [x] **1.9** Write a short README: prerequisites, configuration, how to start
   the API with this origin in `CORS_ALLOWED_ORIGINS`, and how to run the app.
 
 Acceptance: against the local API, a user sees the API status, browses members
