@@ -108,8 +108,8 @@ locally.
 Deploys the MVP on Cloudflare Pages against the API deployed on Fly.io
 (`https://loyalty-engine-api.fly.dev`).
 
-- [ ] **2.1** Check current Cloudflare Pages pricing and limits for this use,
-  and record the decision.
+- [x] **2.1** Check current Cloudflare Pages pricing and limits for this use,
+  and record the decision in `docs/DEPLOYMENT.md`: the free plan fits.
 - [ ] **2.2** Create the Cloudflare Pages project from this GitHub repository:
   production branch `main`, build command `npm run build`, output directory
   `dist`, and the Node.js version of `.tool-versions`. Each push to `main`
