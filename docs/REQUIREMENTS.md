@@ -118,8 +118,9 @@ new Pages projects, so the static site uses Workers static assets instead.
   pinned in `.node-version`, which both the build and asdf read. Each push to
   `main` deploys production to
   `https://loyalty-engine-web.ltoyos.workers.dev`.
-- [ ] **2.3** Set `VITE_API_BASE_URL` to the deployed API as a build variable,
-  and decide what preview builds point at.
+- [x] **2.3** Set `VITE_API_BASE_URL` to the deployed API in
+  `.env.production`, with no dashboard build variable; preview builds use the
+  same URL and, not being allowed by CORS, only show the interface.
 - [ ] **2.4** Allow the production origin, and only it, in the API's
   `CORS_ALLOWED_ORIGINS` on Fly.io (API ticket #48).
 - [ ] **2.5** Decide, with the API, whether the public site may create members
