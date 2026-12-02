@@ -27,3 +27,6 @@ dist-ssr
 .env
 .env.*
 /.envrc
+
+# Wrangler local state
+.wrangler

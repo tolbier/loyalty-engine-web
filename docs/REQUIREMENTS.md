@@ -105,17 +105,19 @@ locally.
 
 ### 2. Production deployment
 
-Deploys the MVP on Cloudflare Pages against the API deployed on Fly.io
-(`https://loyalty-engine-api.fly.dev`).
+Deploys the MVP as an assets-only Cloudflare Worker, built from GitHub by
+Workers Builds, against the API deployed on Fly.io
+(`https://loyalty-engine-api.fly.dev`). Cloudflare's dashboard no longer offers
+new Pages projects, so the static site uses Workers static assets instead.
 
-- [x] **2.1** Check current Cloudflare Pages pricing and limits for this use,
-  and record the decision in `docs/DEPLOYMENT.md`: the free plan fits.
-- [ ] **2.2** Create the Cloudflare Pages project from this GitHub repository:
-  production branch `main`, build command `npm run build`, output directory
-  `dist`, and the Node.js version of `.tool-versions`. Each push to `main`
-  deploys production.
-- [ ] **2.3** Set `VITE_API_BASE_URL` to the deployed API in the production
-  build environment, and decide what preview deployments point at.
+- [x] **2.1** Check current Cloudflare pricing and limits for this use, and
+  record the decision in `docs/DEPLOYMENT.md`: the free plan fits.
+- [ ] **2.2** Create the Worker from this GitHub repository with an
+  assets-only `wrangler.jsonc` serving `dist`: production branch `main`, build
+  command `npm run build`, deploy command `npx wrangler deploy`, and the
+  Node.js version of `.tool-versions`. Each push to `main` deploys production.
+- [ ] **2.3** Set `VITE_API_BASE_URL` to the deployed API as a build variable,
+  and decide what preview builds point at.
 - [ ] **2.4** Allow the production origin, and only it, in the API's
   `CORS_ALLOWED_ORIGINS` on Fly.io (API ticket #48).
 - [ ] **2.5** Decide, with the API, whether the public site may create members
