@@ -121,8 +121,8 @@ the demo public is roadmap step 6.1.
 
 The API allows exactly the production origin,
 `https://loyalty-engine-web.ltoyos.workers.dev`, through
-`CORS_ALLOWED_ORIGINS` in the `[env]` section of its `fly.toml` (API ticket
-#48). Local and preview origins are not allowed. A preflight from the
+`CORS_ALLOWED_ORIGINS` in the `[env]` section of its `fly.toml` (API
+ticket #48). Local and preview origins are not allowed. A preflight from the
 production origin answers with `access-control-allow-origin` for it, methods
 `GET,POST`, and headers `accept,content-type`; one from another origin answers
 with no CORS headers. A new client origin, such as a custom domain, needs a

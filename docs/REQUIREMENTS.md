@@ -141,10 +141,16 @@ deployment is documented.
 - [ ] **3.1** Create `docs/ARCHITECTURE.md` and `docs/DECISIONS.md`, recording
   the decisions taken in sections 1 and 2 and how the brief's project guidance
   applies to a React frontend.
-- [ ] **3.2** Configure ESLint and a formatter, and add one quality command.
-- [ ] **3.3** Add a GitHub Actions workflow running lint, type check, tests,
-  and build.
-- [ ] **3.4** Decide routing (React Router) and server-state handling (plain
+- [ ] **3.2** Split the client into a workspace of apps, one per audience of
+  the API's use cases: move the current client into the partner app, extract
+  the shared API client and UI components into packages, and keep its tests
+  and deployment. The operator and wallet apps are created when their API
+  sections start.
+- [ ] **3.3** Configure ESLint and a formatter for the workspace, and add one
+  quality command.
+- [ ] **3.4** Add a GitHub Actions workflow running lint, type check, tests,
+  and build for every app.
+- [ ] **3.5** Decide routing (React Router) and server-state handling (plain
   hooks or TanStack Query) before the views grow, and record the reason.
 
 Acceptance: CI is green and the decisions are documented, without presenting
@@ -152,7 +158,7 @@ planned behavior as implemented.
 
 ### 4. Points ledger (Sprint 3)
 
-Starts after API roadmap step 6.8 defines the earn, redeem, and history
+Starts after API roadmap step 6.11 defines the earn, redeem, and history
 endpoints.
 
 - [ ] **4.1** Align with the API's idempotency-key contract: generate one key
@@ -173,7 +179,7 @@ transaction form, work against the local API.
 
 ### 5. Real-time updates (Sprint 5)
 
-Starts after API roadmap section 8 defines topics and payloads.
+Starts after API roadmap section 11 defines topics and payloads.
 
 - [ ] **5.1** Add a Phoenix Channels client and decide where the socket lives
   in the component tree.
