@@ -158,7 +158,7 @@ planned behavior as implemented.
 
 ### 4. Points ledger (Sprint 3)
 
-Starts after API roadmap step 6.11 defines the earn, redeem, and history
+Starts after API roadmap step 6.12 defines the earn, redeem, and history
 endpoints.
 
 - [ ] **4.1** Align with the API's idempotency-key contract: generate one key
