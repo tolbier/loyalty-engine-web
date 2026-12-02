@@ -52,13 +52,20 @@ workers.dev URL and the preview URLs do not depend on Wrangler's defaults.
 
 ## Node.js and npm versions
 
-The Workers Builds image takes the versions from the repository:
-Node.js from `.tool-versions` and npm from `packageManager` in `package.json`.
-The documentation lists only `NODE_VERSION`, `.nvmrc`, and `.node-version`, but
-the build log shows "Found a .tool-versions file in repository root" and
-"Detected the following tools from environment: nodejs@24.21.0, npm@11.19.0"
-with no `NODE_VERSION` build variable set. So `.tool-versions` is the only
-place that pins Node.js; the build image's default would otherwise be 24.22.1.
+The Workers Builds image takes npm from `packageManager` in `package.json`, and
+Node.js from the `NODE_VERSION` build variable, `.nvmrc`, or `.node-version`.
+It does not take Node.js from `.tool-versions`: without the other sources, the
+build log showed "Found a .tool-versions file in repository root" and then
+"Detected the following tools from environment: npm@11.19.0, nodejs@24.22.1",
+the image's default.
+
+So the repository pins Node.js twice, in files changed together:
+
+- `.tool-versions` for asdf on development machines, as in the API repository.
+- `.node-version` for Workers Builds.
+
+Both must name the same version, today 24.21.0. No `NODE_VERSION` build
+variable is set, so the version is never hidden in the dashboard.
 
 ## Planned
 
