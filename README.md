@@ -13,26 +13,25 @@ The roadmap is in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 - Node.js 24.21.0 (see `.node-version`) and npm 11. With
   [asdf](https://asdf-vm.com/), enable `legacy_version_file = yes` in
   `~/.asdfrc` so it reads `.node-version`.
-- [direnv](https://direnv.net/) to load the configuration.
 - A running Loyalty Engine API; see [Start the API](#start-the-api).
 
 ## Configuration
 
-| Variable | Purpose | Local value |
+| Variable | Purpose | Value |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | Base URL of the API, without `/api` | `http://localhost:4000` |
+| `VITE_API_BASE_URL` | Base URL of the API, without `/api` | See below |
 
-Copy the example and allow direnv to load it:
+Vite loads it from files in the repository, so no setup is needed:
 
-```bash
-cp .envrc.example .envrc
-direnv allow
-```
+| File | Used by | Value |
+| --- | --- | --- |
+| `.env.development` | `npm run dev` | `http://localhost:4000`, the local API |
+| `.env.production` | `npm run build`, including Cloudflare | `https://loyalty-engine-api.fly.dev` |
 
-`.envrc` is ignored by Git. Vite embeds the value at build time. Production
-builds take it from `.env.production`, the deployed API, unless the
-environment sets it, as direnv does locally. If the value is missing or is not
-an http(s) URL, the page fails on load with an error that says so.
+Both are public URLs, not secrets. To point at another API on your machine,
+set the variable in an ignored `.env.local`, or in the environment, which
+takes precedence. Vite embeds the value at build time. If the value is missing
+or is not an http(s) URL, the page fails on load with an error that says so.
 
 ## Start the API
 

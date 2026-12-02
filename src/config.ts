@@ -5,7 +5,7 @@ export function readApiBaseUrl(env: ApiEnv): string {
 
   if (!value) {
     throw new Error(
-      'VITE_API_BASE_URL is not set; copy .envrc.example to .envrc and run direnv allow',
+      'VITE_API_BASE_URL is not set; see .env.development and .env.production',
     )
   }
 

@@ -77,8 +77,8 @@ start.
   `.gitignore` for dependencies, build output, and local environment files.
   Pin Node.js in `.node-version`, and npm in `packageManager`.
 - [x] **1.2** Read the API base URL from `VITE_API_BASE_URL`, with a safe local
-  default in `.envrc.example`, loaded with direnv. A missing or invalid value
-  fails on load.
+  default in `.env.development` and the deployed API in `.env.production`. A
+  missing or invalid value fails on load.
 - [x] **1.3** Add one small API client module that builds URLs, sends the
   JSON:API headers, and parses member, wallet, collection, and error documents
   into typed values. Components never build URLs or read raw JSON:API.

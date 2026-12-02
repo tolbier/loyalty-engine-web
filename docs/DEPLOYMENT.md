@@ -84,9 +84,8 @@ tab in the dashboard shows each build and its log.
 `.env.production` sets `VITE_API_BASE_URL=https://loyalty-engine-api.fly.dev`.
 `vite build` loads it, so every Cloudflare build embeds the deployed API's base
 URL without a build variable in the dashboard. The value is not a secret: it
-ends up in the public JavaScript. Environment variables take precedence over
-the file, so a local `npm run build` with direnv still uses the local API, and
-`npm run dev` never reads it.
+ends up in the public JavaScript. `npm run dev` reads `.env.development`, the
+local API, instead; a local `npm run build` uses `.env.production` too.
 
 Preview builds use the same file, because Workers Builds variables do not
 differ between production and previews. Their origins

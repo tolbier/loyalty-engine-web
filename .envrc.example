@@ -1,3 +1,0 @@
-# Base URL of the Loyalty Engine API, without a trailing /api.
-# Copy this file to .envrc and run `direnv allow`; the local API listens on port 4000.
-export VITE_API_BASE_URL=http://localhost:4000
