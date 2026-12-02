@@ -124,8 +124,10 @@ new Pages projects, so the static site uses Workers static assets instead.
 - [ ] **2.4** The API allows the production origin, and only it, in
   `CORS_ALLOWED_ORIGINS` in the `[env]` of its `fly.toml`. Done in the API
   repository by its ticket #48; step 2.6 verifies it from the deployed site.
-- [ ] **2.5** Decide, with the API, whether the public site may create members
-  as it is, or which safeguards come first, before sharing its URL.
+- [x] **2.5** Decide, with the API, whether the public site may create members
+  as it is, or which safeguards come first, before sharing its URL: the demo
+  stays private behind Cloudflare Access, for members of the Cloudflare
+  account only.
 - [ ] **2.6** Verify the deployed site in a browser: API status, member list,
   details, and creation; and document the deployment in
   `docs/DEPLOYMENT.md` and the README.
@@ -185,8 +187,9 @@ refresh.
 
 ### 6. Portfolio milestone
 
-- [ ] **6.1** Apply the public-demo safeguards that step 2.5 deferred, such as
-  data isolation between visitors or rate limiting, with the API.
+- [ ] **6.1** Make the demo public: with the API, add rate limiting and decide
+  on periodic resets or data isolation between visitors; show a notice that
+  the data is public and fictitious; then remove Cloudflare Access.
 - [ ] **6.2** Publish the architecture documentation and a demo walkthrough.
 
 Acceptance: visitors of the public demo cannot alter each other's data, and

@@ -93,7 +93,30 @@ differ between production and previews. Their origins
 API's CORS, so previews show "API unreachable": they serve to review the
 interface of a branch, not to use data.
 
+## Private demo
+
+Decided on 2026-12-02 (step 2.5): the demo stays private for now. The data in
+the demo database is fictitious, but a public site would let anyone read every
+member's email and create members, and the API has no rate limiting.
+
+Cloudflare Access, on the free Zero Trust plan, guards the Worker:
+
+| Setting | Value |
+| --- | --- |
+| Scope | All traffic: production and preview URLs |
+| Policy | Cloudflare account: only members of this Cloudflare account |
+| Login | `empty-hill-49eb.cloudflareaccess.com` |
+
+A request without an Access session gets a 302 to that login, for the page,
+its assets, and any other path. To let someone in, invite them to the
+Cloudflare account, or add a policy for their email in Zero Trust under
+Access controls > Policies.
+
+Access guards only the web client. The API on Fly.io stays reachable by any
+HTTP client, as it was before the site existed: CORS limits browsers, not
+`curl`. So Access hides the interface; it does not protect the data. Making
+the demo public is roadmap step 6.1.
+
 ## Planned
 
 - The origin allowed by the API's CORS (step 2.4, API ticket #48).
-- The public-demo decision (step 2.5).
