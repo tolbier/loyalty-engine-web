@@ -95,5 +95,5 @@ interface of a branch, not to use data.
 
 ## Planned
 
-- The origin allowed by the API's CORS (step 2.4).
+- The origin allowed by the API's CORS (step 2.4, API ticket #48).
 - The public-demo decision (step 2.5).

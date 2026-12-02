@@ -121,8 +121,9 @@ new Pages projects, so the static site uses Workers static assets instead.
 - [x] **2.3** Set `VITE_API_BASE_URL` to the deployed API in
   `.env.production`, with no dashboard build variable; preview builds use the
   same URL and, not being allowed by CORS, only show the interface.
-- [ ] **2.4** Allow the production origin, and only it, in the API's
-  `CORS_ALLOWED_ORIGINS` on Fly.io (API ticket #48).
+- [ ] **2.4** The API allows the production origin, and only it, in
+  `CORS_ALLOWED_ORIGINS` in the `[env]` of its `fly.toml`. Done in the API
+  repository by its ticket #48; step 2.6 verifies it from the deployed site.
 - [ ] **2.5** Decide, with the API, whether the public site may create members
   as it is, or which safeguards come first, before sharing its URL.
 - [ ] **2.6** Verify the deployed site in a browser: API status, member list,
