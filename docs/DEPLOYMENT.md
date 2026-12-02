@@ -117,6 +117,13 @@ HTTP client, as it was before the site existed: CORS limits browsers, not
 `curl`. So Access hides the interface; it does not protect the data. Making
 the demo public is roadmap step 6.1.
 
-## Planned
+## CORS
 
-- The origin allowed by the API's CORS (step 2.4, API ticket #48).
+The API allows exactly the production origin,
+`https://loyalty-engine-web.ltoyos.workers.dev`, through
+`CORS_ALLOWED_ORIGINS` in the `[env]` section of its `fly.toml` (API ticket
+#48). Local and preview origins are not allowed. A preflight from the
+production origin answers with `access-control-allow-origin` for it, methods
+`GET,POST`, and headers `accept,content-type`; one from another origin answers
+with no CORS headers. A new client origin, such as a custom domain, needs a
+change there and a `fly deploy` of the API.

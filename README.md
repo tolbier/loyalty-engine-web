@@ -57,6 +57,14 @@ npm run dev
 Open <http://localhost:5173>. The page shows "API available" when the API is
 reachable, and "API unreachable" when it is stopped or CORS blocks this origin.
 
+## Deployment
+
+Each push to `main` deploys the site to Cloudflare as an assets-only Worker:
+<https://loyalty-engine-web.ltoyos.workers.dev>. The demo is private for now:
+Cloudflare Access asks members of the Cloudflare account to sign in. It uses
+the API deployed on Fly.io. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) records
+the plan, the settings, and the decisions.
+
 ## Commands
 
 | Command | What it does |
