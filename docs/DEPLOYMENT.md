@@ -76,14 +76,28 @@ variable is set, so the version is never hidden in the dashboard.
 | Build command | `npm run build` |
 | Deploy command | `npx wrangler deploy` |
 | Preview command | `npx wrangler preview`, for branches other than `main` |
-| Build variables | None yet |
+| Build variables | None: the API base URL comes from `.env.production` |
 | Production URL | <https://loyalty-engine-web.ltoyos.workers.dev> |
 
 Each push to `main` builds and deploys production; the Worker's Deployments
 tab in the dashboard shows each build and its log.
 
+## API base URL
+
+`.env.production` sets `VITE_API_BASE_URL=https://loyalty-engine-api.fly.dev`.
+`vite build` loads it, so every Cloudflare build embeds the deployed API's base
+URL without a build variable in the dashboard. The value is not a secret: it
+ends up in the public JavaScript. Environment variables take precedence over
+the file, so a local `npm run build` with direnv still uses the local API, and
+`npm run dev` never reads it.
+
+Preview builds use the same file, because Workers Builds variables do not
+differ between production and previews. Their origins
+(`<preview>-loyalty-engine-web.ltoyos.workers.dev`) are not allowed by the
+API's CORS, so previews show "API unreachable": they serve to review the
+interface of a branch, not to use data.
+
 ## Planned
 
-- The production `VITE_API_BASE_URL` and the previews' choice (step 2.3).
 - The origin allowed by the API's CORS (step 2.4).
 - The public-demo decision (step 2.5).

@@ -28,10 +28,10 @@ cp .envrc.example .envrc
 direnv allow
 ```
 
-`.envrc` is ignored by Git. Vite embeds the value at build time, so a
-production build needs the variable set in the build environment. If the value
-is missing or is not an http(s) URL, the page fails on load with an error that
-says so.
+`.envrc` is ignored by Git. Vite embeds the value at build time. Production
+builds take it from `.env.production`, the deployed API, unless the
+environment sets it, as direnv does locally. If the value is missing or is not
+an http(s) URL, the page fails on load with an error that says so.
 
 ## Start the API
 
