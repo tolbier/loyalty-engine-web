@@ -9,6 +9,8 @@ type Props = {
   page: Page | undefined
   onPageChange: (page: Page) => void
   onSelect: (memberId: string) => void
+  /** Changing it reloads the current page, for example after a member is created. */
+  reloadKey?: number
 }
 
 type State =
@@ -19,7 +21,7 @@ type State =
 const points = (member: Member) => member.wallets.reduce((sum, wallet) => sum + wallet.balance, 0)
 
 /** The members, a page at a time, with navigation from the API's pagination links. */
-export function MemberList({ listMembers, page, onPageChange, onSelect }: Props) {
+export function MemberList({ listMembers, page, onPageChange, onSelect, reloadKey = 0 }: Props) {
   const [state, setState] = useState<State>({ kind: 'loading' })
 
   useEffect(() => {
@@ -32,7 +34,7 @@ export function MemberList({ listMembers, page, onPageChange, onSelect }: Props)
     return () => {
       active = false
     }
-  }, [listMembers, page])
+  }, [listMembers, page, reloadKey])
 
   return (
     <section aria-labelledby="members-heading">

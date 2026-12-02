@@ -1,0 +1,119 @@
+import { type FormEvent, useState } from 'react'
+import { ApiError } from '../api/errors.ts'
+import type { Member, NewMember } from '../api/types.ts'
+import { describeError } from './describeError.ts'
+
+type Props = {
+  createMember: (member: NewMember) => Promise<Member>
+  onCreated: (member: Member) => void
+  onView: (memberId: string) => void
+}
+
+type Field = keyof NewMember
+type FieldErrors = Partial<Record<Field, string>>
+
+// Mirrors the API's rules for a quicker answer; the API still decides.
+const MAX_NAME_LENGTH = 100
+const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function checkLocally({ name, email }: NewMember): FieldErrors {
+  const errors: FieldErrors = {}
+  if (!name) errors.name = 'Name is required.'
+  else if ([...name].length > MAX_NAME_LENGTH) errors.name = `Name must be at most ${MAX_NAME_LENGTH} characters.`
+  if (!email) errors.email = 'Email is required.'
+  else if (!EMAIL_FORMAT.test(email)) errors.email = 'Email is not valid.'
+  return errors
+}
+
+const FIELD_POINTERS: Record<string, Field> = {
+  '/data/attributes/name': 'name',
+  '/data/attributes/email': 'email',
+}
+
+/** Field errors from a 422, by source.pointer; null when the error is not one. */
+function fieldErrorsFrom(error: unknown): FieldErrors | null {
+  if (!(error instanceof ApiError) || error.status !== 422) return null
+  const errors: FieldErrors = {}
+  for (const e of error.errors) {
+    const field = e.pointer ? FIELD_POINTERS[e.pointer] : undefined
+    if (!field) return null
+    errors[field] = e.code === 'taken' && field === 'email' ? 'This email is already used.' : (e.detail ?? e.title)
+  }
+  return errors
+}
+
+/** Creates a member; reports it only after the API confirms the creation. */
+export function MemberForm({ createMember, onCreated, onView }: Props) {
+  const [values, setValues] = useState<NewMember>({ name: '', email: '' })
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
+  const [created, setCreated] = useState<Member | null>(null)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending) return
+
+    const member = { name: values.name.trim(), email: values.email.trim() }
+    const localErrors = checkLocally(member)
+    setFieldErrors(localErrors)
+    setFormError(null)
+    setCreated(null)
+    if (Object.keys(localErrors).length > 0) return
+
+    setPending(true)
+    try {
+      const confirmed = await createMember(member)
+      setValues({ name: '', email: '' })
+      setCreated(confirmed)
+      onCreated(confirmed)
+    } catch (error) {
+      const serverErrors = fieldErrorsFrom(error)
+      if (serverErrors) setFieldErrors(serverErrors)
+      else setFormError(`Could not create the member: ${describeError(error)}.`)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const field = (name: Field, label: string, type: string) => {
+    const error = fieldErrors[name]
+    const errorId = `member-${name}-error`
+    return (
+      <p>
+        <label htmlFor={`member-${name}`}>{label}</label>{' '}
+        <input
+          id={`member-${name}`}
+          type={type}
+          value={values[name]}
+          onChange={(e) => setValues((v) => ({ ...v, [name]: e.target.value }))}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+        />{' '}
+        {error && <span id={errorId}>{error}</span>}
+      </p>
+    )
+  }
+
+  return (
+    <section aria-labelledby="new-member-heading">
+      <h2 id="new-member-heading">New member</h2>
+      <form onSubmit={submit} noValidate>
+        {field('name', 'Name', 'text')}
+        {field('email', 'Email', 'email')}
+        <button type="submit" disabled={pending}>
+          {pending ? 'Creating…' : 'Create member'}
+        </button>
+      </form>
+      {formError && <p role="alert">{formError}</p>}
+      {created && (
+        <p role="status">
+          {created.name} was created.{' '}
+          <button type="button" onClick={() => onView(created.id)}>
+            View {created.name}
+          </button>
+        </p>
+      )}
+    </section>
+  )
+}

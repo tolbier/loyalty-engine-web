@@ -120,4 +120,34 @@ describe('App', () => {
     expect(await screen.findByRole('button', { name: 'Alan Turing' })).toBeInTheDocument()
     expect(screen.getAllByText('Page 2 of 2 · 2 members')).toHaveLength(2)
   })
+
+  it('reloads the members after one is created', async () => {
+    const user = userEvent.setup()
+    const ada = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
+    let created = false
+    render(
+      <App
+        api={fakeApi({
+          listMembers: () =>
+            Promise.resolve({
+              items: created ? [ada] : [],
+              total: created ? 1 : 0,
+              pages: { first: null, prev: null, next: null, last: null },
+            }),
+          createMember: () => {
+            created = true
+            return Promise.resolve(ada)
+          },
+        })}
+      />,
+    )
+
+    expect(await screen.findByText('No members yet.')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Name'), 'Ada Lovelace')
+    await user.type(screen.getByLabelText('Email'), 'ada@example.com')
+    await user.click(screen.getByRole('button', { name: 'Create member' }))
+
+    expect(await screen.findByRole('button', { name: 'Ada Lovelace' })).toBeInTheDocument()
+  })
 })
