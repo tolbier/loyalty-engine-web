@@ -66,8 +66,9 @@ Contract details that affect the frontend:
 ## Roadmap
 
 Section 1 is the minimal application: it shows what the API exposes today and
-creates members. Section 2 hardens the foundation once the MVP works. Sections
-3 to 5 follow the API roadmap and are refined before they start.
+creates members. Section 2 deploys it to production. Section 3 hardens the
+foundation. Sections 4 to 6 follow the API roadmap and are refined before they
+start.
 
 ### 1. Minimal application (MVP)
 
@@ -102,69 +103,88 @@ Acceptance: against the local API, a user sees the API status, browses members
 and their wallets, and creates a member; `dev`, `build`, and `test` run
 locally.
 
-### 2. Foundation hardening (after the MVP)
+### 2. Production deployment
 
-- [ ] **2.1** Create `docs/ARCHITECTURE.md` and `docs/DECISIONS.md`, recording
-  the decisions taken in section 1 and how the brief's project guidance
+Deploys the MVP on Cloudflare Pages against the API deployed on Fly.io
+(`https://loyalty-engine-api.fly.dev`).
+
+- [ ] **2.1** Check current Cloudflare Pages pricing and limits for this use,
+  and record the decision.
+- [ ] **2.2** Create the Cloudflare Pages project from this GitHub repository:
+  production branch `main`, build command `npm run build`, output directory
+  `dist`, and the Node.js version of `.tool-versions`. Each push to `main`
+  deploys production.
+- [ ] **2.3** Set `VITE_API_BASE_URL` to the deployed API in the production
+  build environment, and decide what preview deployments point at.
+- [ ] **2.4** Allow the production origin, and only it, in the API's
+  `CORS_ALLOWED_ORIGINS` on Fly.io (API ticket #48).
+- [ ] **2.5** Decide, with the API, whether the public site may create members
+  as it is, or which safeguards come first, before sharing its URL.
+- [ ] **2.6** Verify the deployed site in a browser: API status, member list,
+  details, and creation; and document the deployment in
+  `docs/DEPLOYMENT.md` and the README.
+
+Acceptance: the public site works against the deployed API without CORS
+errors, deploys on each push to `main`, and its deployment is documented.
+
+### 3. Foundation hardening
+
+- [ ] **3.1** Create `docs/ARCHITECTURE.md` and `docs/DECISIONS.md`, recording
+  the decisions taken in sections 1 and 2 and how the brief's project guidance
   applies to a React frontend.
-- [ ] **2.2** Configure ESLint and a formatter, and add one quality command.
-- [ ] **2.3** Add a GitHub Actions workflow running lint, type check, tests,
+- [ ] **3.2** Configure ESLint and a formatter, and add one quality command.
+- [ ] **3.3** Add a GitHub Actions workflow running lint, type check, tests,
   and build.
-- [ ] **2.4** Decide routing (React Router) and server-state handling (plain
+- [ ] **3.4** Decide routing (React Router) and server-state handling (plain
   hooks or TanStack Query) before the views grow, and record the reason.
 
 Acceptance: CI is green and the decisions are documented, without presenting
 planned behavior as implemented.
 
-### 3. Points ledger (Sprint 3)
+### 4. Points ledger (Sprint 3)
 
 Starts after API roadmap step 6.8 defines the earn, redeem, and history
 endpoints.
 
-- [ ] **3.1** Align with the API's idempotency-key contract: generate one key
+- [ ] **4.1** Align with the API's idempotency-key contract: generate one key
   per user intent and reuse it on retries of that intent.
-- [ ] **3.2** Add the transaction form to earn or redeem points, accepting only
+- [ ] **4.2** Add the transaction form to earn or redeem points, accepting only
   positive integers, disabling double submission, and showing insufficient
   balance and other domain errors from the API.
-- [ ] **3.3** Show the wallet's transaction history, paginated.
-- [ ] **3.4** Refresh the balance and history only from confirmed API
+- [ ] **4.3** Show the wallet's transaction history, paginated.
+- [ ] **4.4** Refresh the balance and history only from confirmed API
   responses.
-- [ ] **3.5** Add the dashboard: a concise overview of members and points
+- [ ] **4.5** Add the dashboard: a concise overview of members and points
   activity, limited to what the API exposes.
-- [ ] **3.6** Test success, validation, insufficient balance, network failure,
+- [ ] **4.6** Test success, validation, insufficient balance, network failure,
   and retry with the same key.
 
 Acceptance: the three views of the brief, dashboard, member details, and
 transaction form, work against the local API.
 
-### 4. Real-time updates (Sprint 5)
+### 5. Real-time updates (Sprint 5)
 
 Starts after API roadmap section 8 defines topics and payloads.
 
-- [ ] **4.1** Add a Phoenix Channels client and decide where the socket lives
+- [ ] **5.1** Add a Phoenix Channels client and decide where the socket lives
   in the component tree.
-- [ ] **4.2** Subscribe to the relevant wallet or member topic and update the
+- [ ] **5.2** Subscribe to the relevant wallet or member topic and update the
   view when a confirmed transaction event arrives.
-- [ ] **4.3** Handle disconnect and reconnect, refetching to recover missed
+- [ ] **5.3** Handle disconnect and reconnect, refetching to recover missed
   events.
-- [ ] **4.4** Test subscription, event handling, and reconnection.
+- [ ] **5.4** Test subscription, event handling, and reconnection.
 
 Acceptance: a movement made in one browser appears in another without a
 refresh.
 
-### 5. Deployment and portfolio milestone
+### 6. Portfolio milestone
 
-- [ ] **5.1** Check current Cloudflare Pages pricing and limits, and record the
-  decision.
-- [ ] **5.2** Deploy the static build with the production API base URL from
-  configuration, and add the deployed origin to the API's CORS allow list.
-- [ ] **5.3** Add independent deployment from CI.
-- [ ] **5.4** Decide public-demo safety with the API: write access, data
-  isolation between visitors, and rate limiting, before opening writes.
-- [ ] **5.5** Publish the architecture documentation and a demo walkthrough.
+- [ ] **6.1** Apply the public-demo safeguards that step 2.5 deferred, such as
+  data isolation between visitors or rate limiting, with the API.
+- [ ] **6.2** Publish the architecture documentation and a demo walkthrough.
 
-Acceptance: the public frontend works against the deployed API, and visitors
-cannot alter each other's data.
+Acceptance: visitors of the public demo cannot alter each other's data, and
+the project is documented for readers of the portfolio.
 
 ## Non-goals
 
