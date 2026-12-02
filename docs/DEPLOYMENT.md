@@ -47,14 +47,18 @@ unknown paths return `index.html`. Its `name` must match the Worker's name in
 the dashboard, or the build fails. `wrangler` is a pinned development
 dependency, so the build's `npx wrangler deploy` uses the same version as
 local runs. `npx wrangler deploy --dry-run` checks the configuration locally.
+`workers_dev` and `preview_urls` are set explicitly, so the production
+workers.dev URL and the preview URLs do not depend on Wrangler's defaults.
 
 ## Node.js and npm versions
 
-The Workers Builds image reads the Node.js version from the `NODE_VERSION`
-build variable, `.nvmrc`, or `.node-version`, but not from `.tool-versions`, and
-defaults to Node.js 24.22.1. The Worker therefore sets the build variable
-`NODE_VERSION=24.21.0`, which must change together with `.tool-versions`. The
-npm version comes from `packageManager` in `package.json`.
+The Workers Builds image takes the versions from the repository:
+Node.js from `.tool-versions` and npm from `packageManager` in `package.json`.
+The documentation lists only `NODE_VERSION`, `.nvmrc`, and `.node-version`, but
+the build log shows "Found a .tool-versions file in repository root" and
+"Detected the following tools from environment: nodejs@24.21.0, npm@11.19.0"
+with no `NODE_VERSION` build variable set. So `.tool-versions` is the only
+place that pins Node.js; the build image's default would otherwise be 24.22.1.
 
 ## Planned
 

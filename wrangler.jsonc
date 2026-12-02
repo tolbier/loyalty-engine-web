@@ -1,11 +1,15 @@
 // Cloudflare Workers configuration: an assets-only Worker serving the Vite
 // build. There is no Worker script, so every request is a free static asset
-// request. Build variables (NODE_VERSION, VITE_API_BASE_URL) are set in the
-// dashboard under Settings > Build; see docs/DEPLOYMENT.md.
+// request. Build variables such as VITE_API_BASE_URL are set in the dashboard
+// under Settings > Build; see docs/DEPLOYMENT.md.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "loyalty-engine-web",
   "compatibility_date": "2026-12-02",
+  // Serve production on <name>.<subdomain>.workers.dev, and give each preview
+  // build its own preview URL. Explicit, so they do not depend on defaults.
+  "workers_dev": true,
+  "preview_urls": true,
   "assets": {
     "directory": "./dist",
     // Unknown paths return index.html, so client-side routes keep working.
