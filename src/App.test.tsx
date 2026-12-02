@@ -24,6 +24,23 @@ describe('App', () => {
     ).toBeInTheDocument()
   })
 
+  it('shows the members', async () => {
+    render(
+      <App
+        api={fakeApi({
+          listMembers: () =>
+            Promise.resolve({
+              items: [{ id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }],
+              total: 1,
+              pages: { first: null, prev: null, next: null, last: null },
+            }),
+        })}
+      />,
+    )
+
+    expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
+  })
+
   it('shows the API status', async () => {
     render(<App api={fakeApi()} />)
 
