@@ -1,11 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-// Validate the configuration before rendering, so a bad value fails fast.
-import './config.ts'
+// Importing the client validates the configuration before rendering.
+import { api } from './api/client.ts'
 import { App } from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <App api={api} />
   </StrictMode>,
 )
