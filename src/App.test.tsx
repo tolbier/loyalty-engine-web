@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { App } from './App.tsx'
 import type { ApiClient } from './api/client.ts'
@@ -45,5 +46,78 @@ describe('App', () => {
     render(<App api={fakeApi()} />)
 
     expect(await screen.findByText('API available')).toBeInTheDocument()
+  })
+
+  it('opens the details of a selected member and goes back to the list', async () => {
+    const user = userEvent.setup()
+    const ada = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
+    render(
+      <App
+        api={fakeApi({
+          listMembers: () =>
+            Promise.resolve({
+              items: [ada],
+              total: 1,
+              pages: { first: null, prev: null, next: null, last: null },
+            }),
+          getMember: () => Promise.resolve(ada),
+          listMemberWallets: () =>
+            Promise.resolve({
+              items: [],
+              total: 0,
+              pages: { first: null, prev: null, next: null, last: null },
+            }),
+        })}
+      />,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Ada Lovelace' }))
+
+    expect(await screen.findByText('ada@example.com')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Members' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Back to members' }))
+
+    expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument()
+  })
+
+  it('keeps the members page when going back from the details', async () => {
+    const user = userEvent.setup()
+    const member = (id: string, name: string) => ({ id, name, email: `${id}@example.com`, wallets: [] })
+    const page = (number: number) => ({ number, size: 1 })
+    render(
+      <App
+        api={fakeApi({
+          listMembers: (requested) =>
+            Promise.resolve(
+              requested?.number === 2
+                ? {
+                    items: [member('alan', 'Alan Turing')],
+                    total: 2,
+                    pages: { first: page(1), prev: page(1), next: null, last: page(2) },
+                  }
+                : {
+                    items: [member('ada', 'Ada Lovelace')],
+                    total: 2,
+                    pages: { first: page(1), prev: null, next: page(2), last: page(2) },
+                  },
+            ),
+          getMember: () => Promise.resolve(member('alan', 'Alan Turing')),
+          listMemberWallets: () =>
+            Promise.resolve({
+              items: [],
+              total: 0,
+              pages: { first: null, prev: null, next: null, last: null },
+            }),
+        })}
+      />,
+    )
+
+    await user.click((await screen.findAllByRole('button', { name: 'Next' }))[0]!)
+    await user.click(await screen.findByRole('button', { name: 'Alan Turing' }))
+    await user.click(await screen.findByRole('button', { name: 'Back to members' }))
+
+    expect(await screen.findByRole('button', { name: 'Alan Turing' })).toBeInTheDocument()
+    expect(screen.getAllByText('Page 2 of 2 · 2 members')).toHaveLength(2)
   })
 })

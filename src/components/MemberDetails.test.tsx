@@ -1,0 +1,80 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { ApiError, NetworkError } from '../api/errors.ts'
+import type { Collection, Member, Wallet } from '../api/types.ts'
+import { MemberDetails } from './MemberDetails.tsx'
+
+const ada: Member = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
+
+const adaWallets: Collection<Wallet> = {
+  items: [{ id: 'w-1', memberId: 'ada', balance: 120 }],
+  total: 1,
+  pages: { first: null, prev: null, next: null, last: null },
+}
+
+const notFound = new ApiError(404, [{ status: 404, code: 'not_found', title: 'Not Found' }])
+
+function renderDetails({
+  getMember = () => Promise.resolve(ada),
+  listMemberWallets = () => Promise.resolve(adaWallets),
+  onBack = () => {},
+}: {
+  getMember?: (id: string) => Promise<Member>
+  listMemberWallets?: (id: string) => Promise<Collection<Wallet>>
+  onBack?: () => void
+} = {}) {
+  return render(
+    <MemberDetails
+      memberId="ada"
+      getMember={getMember}
+      listMemberWallets={listMemberWallets}
+      onBack={onBack}
+    />,
+  )
+}
+
+describe('MemberDetails', () => {
+  it('shows that the member is loading while the request is pending', () => {
+    renderDetails({ getMember: () => new Promise(() => {}) })
+
+    expect(screen.getByText('Loading member…')).toBeInTheDocument()
+  })
+
+  it('shows the member and the wallets from their own endpoint', async () => {
+    const getMember = vi.fn(() => Promise.resolve(ada))
+    const listMemberWallets = vi.fn(() => Promise.resolve(adaWallets))
+    renderDetails({ getMember, listMemberWallets })
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Ada Lovelace' })).toBeInTheDocument()
+    expect(screen.getByText('ada@example.com')).toBeInTheDocument()
+    expect(await screen.findByText('w-1')).toBeInTheDocument()
+    expect(getMember).toHaveBeenCalledWith('ada')
+    expect(listMemberWallets).toHaveBeenCalledWith('ada', undefined)
+  })
+
+  it('shows a not-found state for an unknown member, without wallets', async () => {
+    renderDetails({ getMember: () => Promise.reject(notFound), listMemberWallets: () => Promise.reject(notFound) })
+
+    expect(await screen.findByText('Member not found.')).toBeInTheDocument()
+    expect(screen.queryByText(/wallets/i)).not.toBeInTheDocument()
+  })
+
+  it('shows an error when the member cannot be loaded', async () => {
+    renderDetails({ getMember: () => Promise.reject(new NetworkError()) })
+
+    expect(
+      await screen.findByText('Could not load the member: the API could not be reached.'),
+    ).toBeInTheDocument()
+  })
+
+  it('goes back to the members', async () => {
+    const user = userEvent.setup()
+    const onBack = vi.fn()
+    renderDetails({ onBack })
+
+    await user.click(screen.getByRole('button', { name: 'Back to members' }))
+
+    expect(onBack).toHaveBeenCalled()
+  })
+})

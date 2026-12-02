@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { type ComponentProps, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NetworkError } from '../api/errors.ts'
 import type { Collection, Member, Page } from '../api/types.ts'
@@ -31,9 +32,17 @@ function collection(
   }
 }
 
+/** Keeps the page in state, as App does, so navigation can be exercised. */
+function PagedMemberList(props: Omit<ComponentProps<typeof MemberList>, 'page' | 'onPageChange'>) {
+  const [page, setPage] = useState<Page | undefined>(undefined)
+  return <MemberList {...props} page={page} onPageChange={setPage} />
+}
+
+const topNav = () => within(screen.getByRole('navigation', { name: 'Members pages, top' }))
+
 describe('MemberList', () => {
   it('shows that members are loading while the request is pending', () => {
-    render(<MemberList listMembers={() => new Promise(() => {})} />)
+    render(<PagedMemberList onSelect={() => {}} listMembers={() => new Promise(() => {})} />)
 
     expect(screen.getByText('Loading members…')).toBeInTheDocument()
   })
@@ -43,7 +52,7 @@ describe('MemberList', () => {
       Promise.resolve(
         collection([member('ada', 'Ada Lovelace', [120]), member('alan', 'Alan Turing', [5, 10])]),
       )
-    render(<MemberList listMembers={listMembers} />)
+    render(<PagedMemberList onSelect={() => {}} listMembers={listMembers} />)
 
     const rows = await screen.findAllByRole('row')
     expect(rows.slice(1).map((row) => within(row).getAllByRole('cell').map((c) => c.textContent))).toEqual([
@@ -53,14 +62,14 @@ describe('MemberList', () => {
   })
 
   it('shows an empty state when there are no members', async () => {
-    render(<MemberList listMembers={() => Promise.resolve(collection([]))} />)
+    render(<PagedMemberList onSelect={() => {}} listMembers={() => Promise.resolve(collection([]))} />)
 
     expect(await screen.findByText('No members yet.')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
   it('shows an error when the API cannot be reached', async () => {
-    render(<MemberList listMembers={() => Promise.reject(new NetworkError())} />)
+    render(<PagedMemberList onSelect={() => {}} listMembers={() => Promise.reject(new NetworkError())} />)
 
     expect(
       await screen.findByText('Could not load members: the API could not be reached.'),
@@ -71,7 +80,7 @@ describe('MemberList', () => {
     const error = new ApiError(500, [
       { status: 500, code: 'internal_server_error', title: 'Internal Server Error' },
     ])
-    render(<MemberList listMembers={() => Promise.reject(error)} />)
+    render(<PagedMemberList onSelect={() => {}} listMembers={() => Promise.reject(error)} />)
 
     expect(
       await screen.findByText('Could not load members: the API answered 500.'),
@@ -80,12 +89,13 @@ describe('MemberList', () => {
 
   it('shows the page and the total from the API', async () => {
     render(
-      <MemberList
+      <PagedMemberList
+        onSelect={() => {}}
         listMembers={() => Promise.resolve(collection([member('ada', 'Ada')], { total: 5, last: 3 }))}
       />,
     )
 
-    expect(await screen.findByText('Page 1 of 3 · 5 members')).toBeInTheDocument()
+    expect(await screen.findAllByText('Page 1 of 3 · 5 members')).toHaveLength(2)
   })
 
   it('moves to the next and previous pages from the API links', async () => {
@@ -97,20 +107,55 @@ describe('MemberList', () => {
           : collection([member('ada', 'Ada Lovelace')], { total: 3, number: 1, last: 2 }),
       ),
     )
-    render(<MemberList listMembers={listMembers} />)
+    render(<PagedMemberList onSelect={() => {}} listMembers={listMembers} />)
 
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
+    expect(topNav().getByRole('button', { name: 'Previous' })).toBeDisabled()
 
-    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(topNav().getByRole('button', { name: 'Next' }))
 
     expect(await screen.findByText('Alan Turing')).toBeInTheDocument()
     expect(listMembers).toHaveBeenLastCalledWith({ number: 2, size: 2 })
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+    expect(topNav().getByRole('button', { name: 'Next' })).toBeDisabled()
 
-    await user.click(screen.getByRole('button', { name: 'Previous' }))
+    await user.click(topNav().getByRole('button', { name: 'Previous' }))
 
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
     expect(listMembers).toHaveBeenLastCalledWith({ number: 1, size: 2 })
+  })
+})
+
+describe('MemberList selection', () => {
+  it('selects a member by their name', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    render(
+      <PagedMemberList
+        onSelect={onSelect}
+        listMembers={() => Promise.resolve(collection([member('ada', 'Ada Lovelace')]))}
+      />,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Ada Lovelace' }))
+
+    expect(onSelect).toHaveBeenCalledWith('ada')
+  })
+})
+
+describe('MemberList page navigation placement', () => {
+  it('shows the page navigation both before and after the table', async () => {
+    render(
+      <PagedMemberList
+        onSelect={() => {}}
+        listMembers={() => Promise.resolve(collection([member('ada', 'Ada')], { total: 5, last: 3 }))}
+      />,
+    )
+
+    const table = await screen.findByRole('table')
+    const top = screen.getByRole('navigation', { name: 'Members pages, top' })
+    const bottom = screen.getByRole('navigation', { name: 'Members pages, bottom' })
+
+    expect(top.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(bottom.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   })
 })
