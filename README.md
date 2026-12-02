@@ -1,0 +1,83 @@
+# Loyalty Engine Web
+
+React + TypeScript frontend for Loyalty Engine. It shows whether the API is
+available, lists members with their points, shows a member's wallets and
+balances, and creates members. It talks to
+[loyalty-engine-api](https://github.com/tolbier/loyalty-engine-api) over HTTP
+with JSON:API, and shows only what the API confirms.
+
+The roadmap is in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+
+## Prerequisites
+
+- Node.js 24.21.0 (see `.tool-versions`, installed with
+  [asdf](https://asdf-vm.com/)) and npm 11.
+- [direnv](https://direnv.net/) to load the configuration.
+- A running Loyalty Engine API; see [Start the API](#start-the-api).
+
+## Configuration
+
+| Variable | Purpose | Local value |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | Base URL of the API, without `/api` | `http://localhost:4000` |
+
+Copy the example and allow direnv to load it:
+
+```bash
+cp .envrc.example .envrc
+direnv allow
+```
+
+`.envrc` is ignored by Git. Vite embeds the value at build time, so a
+production build needs the variable set in the build environment. If the value
+is missing or is not an http(s) URL, the page fails on load with an error that
+says so.
+
+## Start the API
+
+In the API repository, allow this app's origin through CORS and start the
+server:
+
+```bash
+export CORS_ALLOWED_ORIGINS=http://localhost:5173   # or in its .envrc
+docker compose up -d --wait
+mix setup          # first time only
+mix phx.server
+```
+
+The API listens on port 4000. Its README has the rest of its configuration.
+
+## Run the app
+
+```bash
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173>. The page shows "API available" when the API is
+reachable, and "API unreachable" when it is stopped or CORS blocks this origin.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the development server on port 5173 |
+| `npm test` | Runs the tests once |
+| `npm run test:watch` | Runs the tests on every change |
+| `npm run build` | Type-checks and builds the static site into `dist/` |
+| `npm run preview` | Serves the build locally |
+
+The tests use a fake API client, so they need neither the API nor the
+configuration.
+
+## Structure
+
+```text
+src/
+  config.ts       reads and validates VITE_API_BASE_URL
+  api/            the only code that knows the API's URLs and JSON:API
+  components/     the views: API status, members, details, form
+  App.tsx         chooses between the members and a member's details
+```
+
+Tests sit next to the code they test, as `*.test.ts` and `*.test.tsx`.
