@@ -67,9 +67,23 @@ So the repository pins Node.js twice, in files changed together:
 Both must name the same version, today 24.21.0. No `NODE_VERSION` build
 variable is set, so the version is never hidden in the dashboard.
 
+## The Worker
+
+| Setting | Value |
+| --- | --- |
+| Worker | `loyalty-engine-web`, connected to `tolbier/loyalty-engine-web` |
+| Production branch | `main` |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Preview command | `npx wrangler preview`, for branches other than `main` |
+| Build variables | None yet |
+| Production URL | <https://loyalty-engine-web.ltoyos.workers.dev> |
+
+Each push to `main` builds and deploys production; the Worker's Deployments
+tab in the dashboard shows each build and its log.
+
 ## Planned
 
-- The Worker, its build settings, and how a push deploys (step 2.2).
 - The production `VITE_API_BASE_URL` and the previews' choice (step 2.3).
 - The origin allowed by the API's CORS (step 2.4).
 - The public-demo decision (step 2.5).

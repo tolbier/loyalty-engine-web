@@ -112,10 +112,12 @@ new Pages projects, so the static site uses Workers static assets instead.
 
 - [x] **2.1** Check current Cloudflare pricing and limits for this use, and
   record the decision in `docs/DEPLOYMENT.md`: the free plan fits.
-- [ ] **2.2** Create the Worker from this GitHub repository with an
+- [x] **2.2** Create the Worker from this GitHub repository with an
   assets-only `wrangler.jsonc` serving `dist`: production branch `main`, build
-  command `npm run build`, deploy command `npx wrangler deploy`, and the
-  Node.js version of `.tool-versions`. Each push to `main` deploys production.
+  command `npm run build`, deploy command `npx wrangler deploy`, and Node.js
+  pinned for the build in `.node-version`, matching `.tool-versions`. Each push
+  to `main` deploys production to
+  `https://loyalty-engine-web.ltoyos.workers.dev`.
 - [ ] **2.3** Set `VITE_API_BASE_URL` to the deployed API as a build variable,
   and decide what preview builds point at.
 - [ ] **2.4** Allow the production origin, and only it, in the API's
