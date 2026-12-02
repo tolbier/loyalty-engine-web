@@ -20,10 +20,10 @@ API, and presents them in an independent React application.
 
 The project has two equally important goals:
 
-1.  **Build a credible software product:** a working application that
+1. **Build a credible software product:** a working application that
     can eventually be deployed publicly and demonstrated to recruiters
     or engineering interviewers.
-2.  **Learn through implementation:** deepen practical knowledge of
+2. **Learn through implementation:** deepen practical knowledge of
     Phoenix, OTP and React by building a system whose architecture and
     requirements can evolve over time.
 
@@ -55,18 +55,18 @@ loyalty-engine/                 # Local parent directory only; not a Git reposit
 
 Each application owns its:
 
--   Git repository and history
--   dependencies and lockfiles
--   README and developer setup instructions
--   tests and quality tooling
--   CI pipeline
--   build and release process
--   deployment configuration and lifecycle
+- Git repository and history
+- dependencies and lockfiles
+- README and developer setup instructions
+- tests and quality tooling
+- CI pipeline
+- build and release process
+- deployment configuration and lifecycle
 
 The applications communicate through explicit network contracts:
 
--   HTTP REST for request/response operations.
--   Phoenix Channels over WebSockets for real-time updates when that
+- HTTP REST for request/response operations.
+- Phoenix Channels over WebSockets for real-time updates when that
     phase is reached.
 
 The frontend must not import backend code or depend on backend
@@ -131,13 +131,13 @@ record and resolve the conflict explicitly before implementation.
 
 ### Elixir and Phoenix
 
--   Build a Phoenix JSON API.
--   Organise domain logic using Phoenix contexts.
--   Use Ecto schemas, changesets, queries and migrations.
--   Design REST endpoints and consistent error responses.
--   Write meaningful ExUnit unit and integration tests.
--   Understand transactions and database concurrency.
--   Use Phoenix PubSub and Channels for real-time events.
+- Build a Phoenix JSON API.
+- Organise domain logic using Phoenix contexts.
+- Use Ecto schemas, changesets, queries and migrations.
+- Design REST endpoints and consistent error responses.
+- Write meaningful ExUnit unit and integration tests.
+- Understand transactions and database concurrency.
+- Use Phoenix PubSub and Channels for real-time events.
 
 ### OTP
 
@@ -146,15 +146,15 @@ application from day one.
 
 Learn when and why to use:
 
--   Processes and message passing
--   GenServer
--   Task and Task.Supervisor
--   Supervisor and supervision trees
--   Phoenix PubSub
--   Process lifecycle and failure handling
--   Oban or another durable job mechanism, if later requirements justify
+- Processes and message passing
+- GenServer
+- Task and Task.Supervisor
+- Supervisor and supervision trees
+- Phoenix PubSub
+- Process lifecycle and failure handling
+- Oban or another durable job mechanism, if later requirements justify
     it
--   Distribution and clustering only as an optional advanced exercise
+- Distribution and clustering only as an optional advanced exercise
 
 Do not use GenServer as an in-memory replacement for PostgreSQL or as
 the source of truth for wallet balances. Durable business state and
@@ -164,14 +164,14 @@ coordination or asynchronous-work problems.
 
 ### React and TypeScript
 
--   Build a standalone React application using TypeScript and Vite.
--   Understand components, props, composition and state.
--   Practise `useState`, `useEffect`, `useContext` and custom hooks.
--   Handle forms, validation, loading states and errors.
--   Consume a separately deployed backend API.
--   Understand asynchronous requests and cache/server state.
--   Add real-time updates through Phoenix Channels.
--   Write component and interaction tests.
+- Build a standalone React application using TypeScript and Vite.
+- Understand components, props, composition and state.
+- Practise `useState`, `useEffect`, `useContext` and custom hooks.
+- Handle forms, validation, loading states and errors.
+- Consume a separately deployed backend API.
+- Understand asynchronous requests and cache/server state.
+- Add real-time updates through Phoenix Channels.
+- Write component and interaction tests.
 
 Do not introduce Redux at the start. Begin with React's built-in state
 tools and add a state-management library only if the product's needs
@@ -179,12 +179,12 @@ make the trade-off worthwhile.
 
 ### Engineering practices
 
--   Test-driven development (TDD).
--   Clear domain boundaries and explicit contracts.
--   Small, reviewable increments.
--   Useful documentation and architecture decision records (ADRs).
--   CI and reproducible local development.
--   Production-minded configuration and deployment.
+- Test-driven development (TDD).
+- Clear domain boundaries and explicit contracts.
+- Small, reviewable increments.
+- Useful documentation and architecture decision records (ADRs).
+- CI and reproducible local development.
+- Production-minded configuration and deployment.
 
 ## 4. Product scope
 
@@ -200,8 +200,8 @@ The member's points wallet. A member has a wallet in the initial model.
 An immutable record of a points movement. The first supported movement
 types are:
 
--   `earn`: points are added.
--   `redeem`: points are spent.
+- `earn`: points are added.
+- `redeem`: points are spent.
 
 The wallet balance should be derived from its transaction history, or
 maintained as a carefully controlled projection whose consistency is
@@ -210,19 +210,19 @@ through a generic update endpoint.
 
 ### Initial business rules
 
-1.  A points amount must be a positive integer.
-2.  An earn operation increases the wallet's points.
-3.  A redeem operation decreases the wallet's points.
-4.  A redemption must be rejected if the available balance is
+1. A points amount must be a positive integer.
+2. An earn operation increases the wallet's points.
+3. A redeem operation decreases the wallet's points.
+4. A redemption must be rejected if the available balance is
     insufficient.
-5.  A successful points movement creates an immutable transaction
+5. A successful points movement creates an immutable transaction
     record.
-6.  A failed operation must not leave partial database changes.
-7.  Operations must support an idempotency key so that retries do not
+6. A failed operation must not leave partial database changes.
+7. Operations must support an idempotency key so that retries do not
     apply the same movement twice.
-8.  Concurrent redemptions must not result in a negative wallet balance
+8. Concurrent redemptions must not result in a negative wallet balance
     or inconsistent ledger.
-9.  The database is the source of truth for durable wallet and
+9. The database is the source of truth for durable wallet and
     transaction state.
 10. All domain rules must be enforced by the backend; frontend
     validation is for user experience, not security or correctness.
@@ -237,36 +237,26 @@ considering the requirements and trade-offs.
 The API is JSON over HTTP. The following endpoints are an initial
 target, not a requirement to implement all of them in Sprint 1.
 
-  ---------------------------------------------------------------------------------
-  Method                  Endpoint                          Purpose
-  ----------------------- --------------------------------- -----------------------
-  `POST`                  `/api/members`                    Create a member
-
-  `GET`                   `/api/members`                    List members
-
-  `GET`                   `/api/members/:id`                Retrieve member details
-
-  `GET`                   `/api/members/:id/wallet`         Retrieve wallet and
-                                                            balance
-
-  `GET`                   `/api/members/:id/transactions`   Retrieve transaction
-                                                            history
-
-  `POST`                  `/api/members/:id/earn`           Add points
-
-  `POST`                  `/api/members/:id/redeem`         Redeem points
-  ---------------------------------------------------------------------------------
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/members` | Create a member |
+| `GET` | `/api/members` | List members |
+| `GET` | `/api/members/:id` | Retrieve member details |
+| `GET` | `/api/members/:id/wallet` | Retrieve wallet and balance |
+| `GET` | `/api/members/:id/transactions` | Retrieve transaction history |
+| `POST` | `/api/members/:id/earn` | Add points |
+| `POST` | `/api/members/:id/redeem` | Redeem points |
 
 API conventions to establish as implementation begins:
 
--   Consistent JSON response shapes.
--   Appropriate HTTP status codes.
--   Predictable validation and domain error responses.
--   Pagination for collection endpoints when needed.
--   Explicit idempotency-key handling for points operations.
--   CORS restricted to configured frontend origins outside local
+- Consistent JSON response shapes.
+- Appropriate HTTP status codes.
+- Predictable validation and domain error responses.
+- Pagination for collection endpoints when needed.
+- Explicit idempotency-key handling for points operations.
+- CORS restricted to configured frontend origins outside local
     development.
--   An API contract that can later be documented with OpenAPI.
+- An API contract that can later be documented with OpenAPI.
 
 A health endpoint is required in Sprint 1:
 
@@ -281,36 +271,36 @@ different meanings.
 
 ### Backend repository: `loyalty-engine-api`
 
--   Elixir
--   Phoenix 1.8, API-only configuration
--   Ecto
--   PostgreSQL
--   ExUnit
--   Docker for local infrastructure and deployment packaging
--   Phoenix PubSub and Channels in a later phase
--   Oban only if durable background jobs become useful
+- Elixir
+- Phoenix 1.8, API-only configuration
+- Ecto
+- PostgreSQL
+- ExUnit
+- Docker for local infrastructure and deployment packaging
+- Phoenix PubSub and Channels in a later phase
+- Oban only if durable background jobs become useful
 
 ### Frontend repository: `loyalty-engine-web`
 
--   React
--   TypeScript
--   Vite
--   React Router when routing is introduced
--   TanStack Query may be introduced for server-state management
--   Vitest
--   React Testing Library
--   A WebSocket/Phoenix Channels client in the real-time phase
+- React
+- TypeScript
+- Vite
+- React Router when routing is introduced
+- TanStack Query may be introduced for server-state management
+- Vitest
+- React Testing Library
+- A WebSocket/Phoenix Channels client in the real-time phase
 
 ### Infrastructure and delivery
 
 Initial deployment direction:
 
--   **Frontend:** Cloudflare Pages (or another suitable static hosting
+- **Frontend:** Cloudflare Pages (or another suitable static hosting
     service).
--   **Backend:** Fly.io, using a Docker image and Phoenix release.
--   **Database:** Neon PostgreSQL initially, or another managed
+- **Backend:** Fly.io, using a Docker image and Phoenix release.
+- **Database:** Neon PostgreSQL initially, or another managed
     PostgreSQL service.
--   **Source control and CI:** separate GitHub repositories and
+- **Source control and CI:** separate GitHub repositories and
     independent GitHub Actions workflows.
 
 The target is a free or very low-cost deployment. Provider pricing, free
@@ -327,10 +317,10 @@ first public demo.
 
 The first useful product experience should contain three main views:
 
-1.  **Dashboard:** a concise overview of members and points activity.
-2.  **Member details:** member information, wallet balance and
+1. **Dashboard:** a concise overview of members and points activity.
+2. **Member details:** member information, wallet balance and
     transaction history.
-3.  **Transaction form:** an interface to earn or redeem points.
+3. **Transaction form:** an interface to earn or redeem points.
 
 The UI should communicate loading, success, validation and server-error
 states clearly. It should not assume that a request succeeded until the
@@ -353,49 +343,49 @@ as implementation reveals better design choices.
 available; the backend exposes a tested health endpoint; the frontend
 can call it.
 
--   Create two independent Git repositories.
--   Bootstrap Phoenix API-only backend.
--   Bootstrap React + TypeScript + Vite frontend.
--   Configure PostgreSQL using Docker Compose for local development.
--   Add environment-based configuration and safe example environment
+- Create two independent Git repositories.
+- Bootstrap Phoenix API-only backend.
+- Bootstrap React + TypeScript + Vite frontend.
+- Configure PostgreSQL using Docker Compose for local development.
+- Add environment-based configuration and safe example environment
     files.
--   Implement and test `GET /api/health`.
--   Configure local CORS.
--   Add a minimal React screen showing API connectivity.
--   Add initial test and quality commands.
--   Document setup and execution in each repository.
+- Implement and test `GET /api/health`.
+- Configure local CORS.
+- Add a minimal React screen showing API connectivity.
+- Add initial test and quality commands.
+- Document setup and execution in each repository.
 
 ### Sprint 2 --- Domain and persistence
 
 **Goal:** create members and wallets with tested domain behaviour.
 
--   Model Member and Wallet.
--   Add Ecto migrations and constraints.
--   Implement member creation and listing.
--   Add context-level tests and API integration tests.
--   Connect React member list and member creation form.
+- Model Member and Wallet.
+- Add Ecto migrations and constraints.
+- Implement member creation and listing.
+- Add context-level tests and API integration tests.
+- Connect React member list and member creation form.
 
 ### Sprint 3 --- Points ledger
 
 **Goal:** implement earn and redeem safely.
 
--   Model immutable Transactions.
--   Implement earn and redeem operations.
--   Reject invalid amounts and insufficient balance.
--   Guarantee atomic updates.
--   Add idempotency handling.
--   Test failure cases, retries and concurrent operations.
--   Display wallet balance and transaction history in React.
+- Model immutable Transactions.
+- Implement earn and redeem operations.
+- Reject invalid amounts and insufficient balance.
+- Guarantee atomic updates.
+- Add idempotency handling.
+- Test failure cases, retries and concurrent operations.
+- Display wallet balance and transaction history in React.
 
 ### Sprint 4 --- OTP and asynchronous processing
 
 **Goal:** introduce OTP where a concrete use case requires it.
 
--   Identify a suitable asynchronous workflow.
--   Introduce a supervised process or task-based mechanism.
--   Define failure and retry behaviour.
--   Keep durable state in PostgreSQL.
--   Add tests for process lifecycle and failure scenarios.
+- Identify a suitable asynchronous workflow.
+- Introduce a supervised process or task-based mechanism.
+- Define failure and retry behaviour.
+- Keep durable state in PostgreSQL.
+- Add tests for process lifecycle and failure scenarios.
 
 The exact OTP abstraction should be chosen after the workflow is
 defined. Do not add GenServers merely to demonstrate that GenServer has
@@ -406,67 +396,67 @@ been used.
 **Goal:** reflect completed wallet movements in React without a page
 refresh.
 
--   Publish domain-relevant events after successful database commits.
--   Use Phoenix PubSub and Channels.
--   Subscribe the frontend to the relevant wallet or member topic.
--   Update the UI when a confirmed transaction event arrives.
--   Test subscription, event payload and disconnect/reconnect behaviour.
+- Publish domain-relevant events after successful database commits.
+- Use Phoenix PubSub and Channels.
+- Subscribe the frontend to the relevant wallet or member topic.
+- Update the UI when a confirmed transaction event arrives.
+- Test subscription, event payload and disconnect/reconnect behaviour.
 
 ### Sprint 6 --- Product expansion
 
 Possible extensions, selected according to learning value:
 
--   Multiple loyalty programmes.
--   Rewards catalogue and redemption of rewards.
--   Point expiration.
--   Programme rules and conversion rates.
--   Authentication and authorisation.
--   Audit and administrative views.
--   External partner integrations.
--   Durable background jobs and scheduled work.
--   Observability, metrics and structured logging.
+- Multiple loyalty programmes.
+- Rewards catalogue and redemption of rewards.
+- Point expiration.
+- Programme rules and conversion rates.
+- Authentication and authorisation.
+- Audit and administrative views.
+- External partner integrations.
+- Durable background jobs and scheduled work.
+- Observability, metrics and structured logging.
 
 ### Deployment and portfolio milestone
 
 Once the core workflow is stable:
 
--   Build a Phoenix release and Docker image.
--   Deploy the backend to Fly.io.
--   Deploy the React static application to Cloudflare Pages.
--   Provision managed PostgreSQL.
--   Configure secrets and environment variables.
--   Configure CORS, HTTPS and health checks.
--   Run migrations safely.
--   Add independent CI/CD pipelines.
--   Publish architecture documentation and a demo walkthrough.
+- Build a Phoenix release and Docker image.
+- Deploy the backend to Fly.io.
+- Deploy the React static application to Cloudflare Pages.
+- Provision managed PostgreSQL.
+- Configure secrets and environment variables.
+- Configure CORS, HTTPS and health checks.
+- Run migrations safely.
+- Add independent CI/CD pipelines.
+- Publish architecture documentation and a demo walkthrough.
 
 ## 9. Sprint 1 --- detailed work plan
 
 ### LE-001 --- Bootstrap the two independent applications
 
-**User story**
+#### LE-001 user story
 
 As a developer, I want a standalone Phoenix API repository and a
 standalone React frontend repository, so that both applications can be
 developed, tested, versioned and deployed independently.
 
-**Acceptance criteria**
+#### LE-001 acceptance criteria
 
--   [ ] A local parent directory exists for convenience; it is not a Git
+- [ ] A local parent directory exists for convenience; it is not a Git
     repository.
--   [ ] `loyalty-engine-api` is a separate Git repository.
--   [ ] `loyalty-engine-web` is a separate Git repository.
--   [ ] Phoenix is generated as an API-only application.
--   [ ] React is generated with TypeScript and Vite.
--   [ ] Each repository has its own README and dependency management.
--   [ ] PostgreSQL can be started locally using Docker Compose (the
+- [ ] `loyalty-engine-api` is a separate Git repository.
+- [ ] `loyalty-engine-web` is a separate Git repository.
+- [ ] Phoenix is generated as an API-only application.
+- [ ] React is generated with TypeScript and Vite.
+- [ ] Each repository has its own README and dependency management.
+- [ ] PostgreSQL can be started locally using Docker Compose (the
     Compose file may live in the backend repository).
--   [ ] Backend and frontend can be started independently.
--   [ ] Configuration is environment-driven.
--   [ ] No secrets or real credentials are committed.
--   [ ] Basic setup and run commands are documented.
+- [ ] Backend and frontend can be started independently.
+- [ ] Configuration is environment-driven.
+- [ ] No secrets or real credentials are committed.
+- [ ] Basic setup and run commands are documented.
 
-**Suggested bootstrap commands**
+#### LE-001 suggested bootstrap commands
 
 From a chosen workspace directory:
 
@@ -489,45 +479,45 @@ and Node.js tooling versions.
 
 ### LE-002 --- API health endpoint
 
-**User story**
+#### LE-002 user story
 
 As a frontend developer, I want a health endpoint, so that the frontend
 and deployment platform can verify that the backend is responding.
 
-**Acceptance criteria**
+#### LE-002 acceptance criteria
 
--   [ ] `GET /api/health` returns JSON.
--   [ ] The response has an appropriate success status.
--   [ ] A controller/API integration test verifies the response.
--   [ ] The endpoint does not expose secrets or internal diagnostics.
--   [ ] Liveness and readiness semantics are documented if both are
+- [ ] `GET /api/health` returns JSON.
+- [ ] The response has an appropriate success status.
+- [ ] A controller/API integration test verifies the response.
+- [ ] The endpoint does not expose secrets or internal diagnostics.
+- [ ] Liveness and readiness semantics are documented if both are
     implemented.
 
 ### LE-003 --- Frontend connectivity screen
 
-**User story**
+#### LE-003 user story
 
 As a visitor, I want the application to show whether the API is
 reachable, so that I can tell whether the system is available.
 
-**Acceptance criteria**
+#### LE-003 acceptance criteria
 
--   [ ] React renders a minimal application page.
--   [ ] The API base URL comes from frontend environment configuration.
--   [ ] The page calls `GET /api/health`.
--   [ ] Loading, success and error states are visible.
--   [ ] The request is not hard-coded to a production URL.
--   [ ] A component or integration test covers the main states.
+- [ ] React renders a minimal application page.
+- [ ] The API base URL comes from frontend environment configuration.
+- [ ] The page calls `GET /api/health`.
+- [ ] Loading, success and error states are visible.
+- [ ] The request is not hard-coded to a production URL.
+- [ ] A component or integration test covers the main states.
 
 ### LE-004 --- Quality and documentation baseline
 
--   [ ] Backend formatter and test commands are documented.
--   [ ] Frontend lint, test and build commands are documented.
--   [ ] A minimal CI workflow runs the relevant checks in each
+- [ ] Backend formatter and test commands are documented.
+- [ ] Frontend lint, test and build commands are documented.
+- [ ] A minimal CI workflow runs the relevant checks in each
     repository.
--   [ ] `.gitignore` files exclude generated dependencies, build output
+- [ ] `.gitignore` files exclude generated dependencies, build output
     and local secrets.
--   [ ] Each README explains prerequisites, configuration and local
+- [ ] Each README explains prerequisites, configuration and local
     startup.
 
 ## 10. TDD and collaboration agreement
@@ -537,21 +527,21 @@ method.
 
 For each meaningful behaviour:
 
-1.  Clarify the requirement and acceptance criteria.
-2.  Write a test that expresses the expected behaviour.
-3.  Run it and confirm that it fails for the intended reason.
-4.  Implement the smallest reasonable change.
-5.  Run the test and confirm it passes.
-6.  Refactor while keeping the tests green.
-7.  Review edge cases and design trade-offs.
+1. Clarify the requirement and acceptance criteria.
+2. Write a test that expresses the expected behaviour.
+3. Run it and confirm that it fails for the intended reason.
+4. Implement the smallest reasonable change.
+5. Run the test and confirm it passes.
+6. Refactor while keeping the tests green.
+7. Review edge cases and design trade-offs.
 
 Testing should be appropriate to the layer:
 
--   Domain/context tests for business rules.
--   Database-backed tests for persistence and transaction behaviour.
--   API integration tests for HTTP contracts.
--   React component tests for user-visible behaviour.
--   End-to-end tests only when the application has enough user journeys
+- Domain/context tests for business rules.
+- Database-backed tests for persistence and transaction behaviour.
+- API integration tests for HTTP contracts.
+- React component tests for user-visible behaviour.
+- End-to-end tests only when the application has enough user journeys
     to justify them.
 
 ### AI-assisted working agreement
@@ -559,18 +549,18 @@ Testing should be appropriate to the layer:
 The assistant acts as a senior engineering reviewer, mentor and sparring
 partner---not as an automatic code generator.
 
--   Present work in small tasks with explicit acceptance criteria.
--   Do not provide the entire implementation before the learner has
+- Present work in small tasks with explicit acceptance criteria.
+- Do not provide the entire implementation before the learner has
     attempted it.
--   Review submitted code, tests and configuration.
--   Explain design alternatives and trade-offs.
--   Identify unnecessary abstractions and overengineering.
--   Challenge decisions constructively.
--   Require the learner to understand and explain code, including
+- Review submitted code, tests and configuration.
+- Explain design alternatives and trade-offs.
+- Identify unnecessary abstractions and overengineering.
+- Challenge decisions constructively.
+- Require the learner to understand and explain code, including
     AI-assisted code.
--   Do not move to the next task until the current acceptance criteria
+- Do not move to the next task until the current acceptance criteria
     are met or an explicit scope adjustment is agreed.
--   Preserve the independence of the two repositories.
+- Preserve the independence of the two repositories.
 
 The learner writes and owns the implementation. The assistant helps with
 requirements, test design, review, debugging and architectural
@@ -580,13 +570,13 @@ discussion.
 
 A task is done when:
 
--   Its acceptance criteria are satisfied.
--   Relevant automated tests pass.
--   Formatting and lint checks pass where configured.
--   Errors and edge cases have been considered.
--   No secrets or unrelated generated files have been committed.
--   The implementation is understandable and documented where necessary.
--   The learner can explain the implementation and its trade-offs.
+- Its acceptance criteria are satisfied.
+- Relevant automated tests pass.
+- Formatting and lint checks pass where configured.
+- Errors and edge cases have been considered.
+- No secrets or unrelated generated files have been committed.
+- The implementation is understandable and documented where necessary.
+- The learner can explain the implementation and its trade-offs.
 
 A sprint is done when its agreed outcomes work together locally and the
 setup is reproducible from the repository documentation.
@@ -595,17 +585,17 @@ setup is reproducible from the repository documentation.
 
 Do not implement these prematurely:
 
--   Microservices beyond the two independently deployed frontend/backend
+- Microservices beyond the two independently deployed frontend/backend
     applications.
--   Kubernetes.
--   Distributed BEAM clustering.
--   A complex event-sourcing framework.
--   GenServers for ordinary database-backed CRUD.
--   Redux or elaborate frontend state architecture.
--   Authentication and complex roles before the core workflow exists.
--   Blockchain or token issuance.
--   Real payment processing.
--   Production-scale infrastructure before there is a working MVP.
+- Kubernetes.
+- Distributed BEAM clustering.
+- A complex event-sourcing framework.
+- GenServers for ordinary database-backed CRUD.
+- Redux or elaborate frontend state architecture.
+- Authentication and complex roles before the core workflow exists.
+- Blockchain or token issuance.
+- Real payment processing.
+- Production-scale infrastructure before there is a working MVP.
 
 The loyalty domain is inspired by the general problem space of loyalty
 platforms. This is an independent educational project and is not
@@ -617,18 +607,18 @@ systems of qiibee or any other company.
 These decisions should be made deliberately when the relevant
 requirements arrive:
 
--   Exact Elixir, OTP, Phoenix, Node.js and React versions.
--   Whether wallet balance is computed from the ledger or maintained as
+- Exact Elixir, OTP, Phoenix, Node.js and React versions.
+- Whether wallet balance is computed from the ledger or maintained as
     a transactional projection.
--   Database locking and concurrency strategy for redemptions.
--   Idempotency-key scope, retention and duplicate-response semantics.
--   Whether members can have multiple wallets in a later domain model.
--   API pagination and error-response conventions.
--   Authentication and demo-user isolation strategy.
--   The specific asynchronous workflow that justifies introducing OTP
+- Database locking and concurrency strategy for redemptions.
+- Idempotency-key scope, retention and duplicate-response semantics.
+- Whether members can have multiple wallets in a later domain model.
+- API pagination and error-response conventions.
+- Authentication and demo-user isolation strategy.
+- The specific asynchronous workflow that justifies introducing OTP
     workers.
--   Whether Oban is warranted.
--   Exact deployment sizing and current provider costs.
+- Whether Oban is warranted.
+- Exact deployment sizing and current provider costs.
 
 Record important architectural choices as short ADRs under
 `docs/architecture/` in the relevant repository, or in a dedicated
@@ -640,11 +630,11 @@ Start with **LE-001 --- Bootstrap the two independent applications**.
 
 Create the two repositories, initialise each application, and provide:
 
-1.  The directory tree of each repository.
-2.  The generated Phoenix and React versions.
-3.  The relevant configuration files.
-4.  The commands used to start each application.
-5.  Any errors or decisions encountered.
+1. The directory tree of each repository.
+2. The generated Phoenix and React versions.
+3. The relevant configuration files.
+4. The commands used to start each application.
+5. Any errors or decisions encountered.
 
 The first review should verify that the applications are genuinely
 independent before adding domain functionality.
