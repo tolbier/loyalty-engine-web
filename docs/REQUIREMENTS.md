@@ -132,8 +132,9 @@ new Pages projects, so the static site uses Workers static assets instead.
   details, and creation; and document the deployment in
   `docs/DEPLOYMENT.md` and the README.
 
-Acceptance: the public site works against the deployed API without CORS
-errors, deploys on each push to `main`, and its deployment is documented.
+Acceptance: the deployed site, private behind Cloudflare Access, works against
+the deployed API without CORS errors, deploys on each push to `main`, and its
+deployment is documented.
 
 ### 3. Foundation hardening
 
