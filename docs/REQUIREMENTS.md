@@ -75,7 +75,7 @@ start.
 - [x] **1.1** Generate the React + TypeScript + Vite application in its own Git
   repository, with strict TypeScript, Vitest, React Testing Library, and a
   `.gitignore` for dependencies, build output, and local environment files.
-  Pin Node.js in `.tool-versions` for asdf, and npm in `packageManager`.
+  Pin Node.js in `.node-version`, and npm in `packageManager`.
 - [x] **1.2** Read the API base URL from `VITE_API_BASE_URL`, with a safe local
   default in `.envrc.example`, loaded with direnv. A missing or invalid value
   fails on load.
@@ -115,8 +115,8 @@ new Pages projects, so the static site uses Workers static assets instead.
 - [x] **2.2** Create the Worker from this GitHub repository with an
   assets-only `wrangler.jsonc` serving `dist`: production branch `main`, build
   command `npm run build`, deploy command `npx wrangler deploy`, and Node.js
-  pinned for the build in `.node-version`, matching `.tool-versions`. Each push
-  to `main` deploys production to
+  pinned in `.node-version`, which both the build and asdf read. Each push to
+  `main` deploys production to
   `https://loyalty-engine-web.ltoyos.workers.dev`.
 - [ ] **2.3** Set `VITE_API_BASE_URL` to the deployed API as a build variable,
   and decide what preview builds point at.

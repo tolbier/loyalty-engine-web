@@ -10,8 +10,9 @@ The roadmap is in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
 ## Prerequisites
 
-- Node.js 24.21.0 (see `.tool-versions`, installed with
-  [asdf](https://asdf-vm.com/)) and npm 11.
+- Node.js 24.21.0 (see `.node-version`) and npm 11. With
+  [asdf](https://asdf-vm.com/), enable `legacy_version_file = yes` in
+  `~/.asdfrc` so it reads `.node-version`.
 - [direnv](https://direnv.net/) to load the configuration.
 - A running Loyalty Engine API; see [Start the API](#start-the-api).
 

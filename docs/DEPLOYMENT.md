@@ -59,13 +59,10 @@ build log showed "Found a .tool-versions file in repository root" and then
 "Detected the following tools from environment: npm@11.19.0, nodejs@24.22.1",
 the image's default.
 
-So the repository pins Node.js twice, in files changed together:
-
-- `.tool-versions` for asdf on development machines, as in the API repository.
-- `.node-version` for Workers Builds.
-
-Both must name the same version, today 24.21.0. No `NODE_VERSION` build
-variable is set, so the version is never hidden in the dashboard.
+So the repository pins Node.js only in `.node-version`, read by both Workers
+Builds and asdf. asdf reads it when `legacy_version_file = yes` is set in
+`~/.asdfrc`; the README says so. There is no `.tool-versions`, and no
+`NODE_VERSION` build variable, so the version lives in one place.
 
 ## The Worker
 
