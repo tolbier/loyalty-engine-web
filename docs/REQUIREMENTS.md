@@ -131,6 +131,8 @@ new Pages projects, so the static site uses Workers static assets instead.
 - [x] **2.6** Verify the deployed site in a browser: API status, member list,
   details, and creation; and document the deployment in
   `docs/DEPLOYMENT.md` and the README.
+- [ ] **2.7** Follow the wallet accounts of the API (its step 6.13): parse
+  each wallet's balances per currency from the included `accounts`.
 
 Acceptance: the deployed site, private behind Cloudflare Access, works against
 the deployed API without CORS errors, deploys on each push to `main`, and its
