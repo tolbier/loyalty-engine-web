@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Collection, Page, Wallet } from '../api/types.ts'
+import { formatBalances } from './balances.ts'
 import { describeError } from './describeError.ts'
 import { Pagination } from './Pagination.tsx'
 
@@ -50,7 +51,7 @@ export function WalletList({ memberId, listMemberWallets }: Props) {
           {items.map((wallet) => (
             <tr key={wallet.id}>
               <td>{wallet.id}</td>
-              <td>{wallet.balance}</td>
+              <td>{formatBalances(wallet.accounts)}</td>
             </tr>
           ))}
         </tbody>

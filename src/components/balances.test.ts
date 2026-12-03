@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest'
+import { formatBalances } from './balances.ts'
+
+describe('formatBalances', () => {
+  it('sums the balances per currency, in the order they first appear', () => {
+    expect(
+      formatBalances([
+        { currency: 'ACME', balance: 5 },
+        { currency: 'BETA', balance: 3 },
+        { currency: 'ACME', balance: 10 },
+      ]),
+    ).toBe('15 ACME, 3 BETA')
+  })
+
+  it('says there are no points when there are no accounts', () => {
+    expect(formatBalances([])).toBe('No points')
+  })
+})

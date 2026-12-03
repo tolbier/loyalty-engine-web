@@ -48,7 +48,7 @@ frontend must follow. The source of truth is the API repository's
 | `GET` | `/api/members` | Implemented: paginated with `page[number]`, `page[size]` |
 | `GET` | `/api/members/:id` | Implemented |
 | `GET` | `/api/members/:member_id/wallets` | Implemented, paginated; replaces `/members/:id/wallet` |
-| `GET` | `/api/wallets/:id` | Implemented: includes `balance` |
+| `GET` | `/api/wallets/:id` | Implemented: balances per currency in the included `accounts` |
 | — | Earn, redeem, transaction history | Planned in API roadmap section 6 |
 
 Contract details that affect the frontend:
@@ -131,7 +131,7 @@ new Pages projects, so the static site uses Workers static assets instead.
 - [x] **2.6** Verify the deployed site in a browser: API status, member list,
   details, and creation; and document the deployment in
   `docs/DEPLOYMENT.md` and the README.
-- [ ] **2.7** Follow the wallet accounts of the API (its step 6.13): parse
+- [x] **2.7** Follow the wallet accounts of the API (its step 6.13): parse
   each wallet's balances per currency from the included `accounts`.
 
 Acceptance: the deployed site, private behind Cloudflare Access, works against

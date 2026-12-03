@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Collection, Member, Page } from '../api/types.ts'
 import { describeError } from './describeError.ts'
+import { formatBalances } from './balances.ts'
 import { Pagination } from './Pagination.tsx'
 
 type Props = {
@@ -18,7 +19,7 @@ type State =
   | { kind: 'loaded'; members: Collection<Member> }
   | { kind: 'failed'; reason: string }
 
-const points = (member: Member) => member.wallets.reduce((sum, wallet) => sum + wallet.balance, 0)
+const points = (member: Member) => formatBalances(member.wallets.flatMap((wallet) => wallet.accounts))
 
 /** The members, a page at a time, with navigation from the API's pagination links. */
 export function MemberList({ listMembers, page, onPageChange, onSelect, reloadKey = 0 }: Props) {

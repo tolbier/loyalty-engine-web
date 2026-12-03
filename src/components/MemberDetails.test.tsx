@@ -8,7 +8,7 @@ import { MemberDetails } from './MemberDetails.tsx'
 const ada: Member = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
 
 const adaWallets: Collection<Wallet> = {
-  items: [{ id: 'w-1', memberId: 'ada', balance: 120 }],
+  items: [{ id: 'w-1', memberId: 'ada', accounts: [{ currency: 'ACME', balance: 120 }] }],
   total: 1,
   pages: { first: null, prev: null, next: null, last: null },
 }

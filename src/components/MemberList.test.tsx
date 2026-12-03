@@ -11,7 +11,11 @@ function member(id: string, name: string, balances: number[] = [0]): Member {
     id,
     name,
     email: `${id}@example.com`,
-    wallets: balances.map((balance, i) => ({ id: `${id}-w${i}`, memberId: id, balance })),
+    wallets: balances.map((balance, i) => ({
+      id: `${id}-w${i}`,
+      memberId: id,
+      accounts: [{ currency: 'ACME', balance }],
+    })),
   }
 }
 
@@ -56,8 +60,8 @@ describe('MemberList', () => {
 
     const rows = await screen.findAllByRole('row')
     expect(rows.slice(1).map((row) => within(row).getAllByRole('cell').map((c) => c.textContent))).toEqual([
-      ['Ada Lovelace', 'ada@example.com', '120'],
-      ['Alan Turing', 'alan@example.com', '15'],
+      ['Ada Lovelace', 'ada@example.com', '120 ACME'],
+      ['Alan Turing', 'alan@example.com', '15 ACME'],
     ])
   })
 

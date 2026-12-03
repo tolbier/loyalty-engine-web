@@ -1,5 +1,5 @@
 import type { ApiErrorObject } from './errors.ts'
-import type { Collection, Health, Member, Page, Wallet } from './types.ts'
+import type { Account, Collection, Health, Member, Page, Wallet } from './types.ts'
 
 /**
  * Parsers from JSON:API documents to the client's types. Each throws a
@@ -37,16 +37,47 @@ function resource(value: unknown, type: string): Json {
   return data
 }
 
-function parseWallet(value: unknown): Wallet {
-  const data = resource(value, 'wallets')
-  const member = object(
-    object(object(data.relationships, 'wallet relationships').member, 'wallet member').data,
-    'wallet member data',
+type Included = Json[]
+
+function includedResources(document: Json): Included {
+  const included = document.included === undefined ? [] : array(document.included, 'included')
+  return included.map((entry) => object(entry, 'included resource'))
+}
+
+function parseAccount(value: unknown): Account {
+  const attributes = object(resource(value, 'accounts').attributes, 'account attributes')
+  return {
+    currency: string(attributes.currency, 'account currency'),
+    balance: integer(attributes.balance, 'account balance'),
+  }
+}
+
+function includedAccounts(included: Included): Map<string, Account> {
+  return new Map(
+    included
+      .filter((entry) => entry.type === 'accounts')
+      .map((entry) => [string(entry.id, 'account id'), parseAccount(entry)]),
   )
+}
+
+/** A wallet with its balances, from the `accounts` resources the document includes. */
+function parseWallet(value: unknown, accounts: Map<string, Account>): Wallet {
+  const data = resource(value, 'wallets')
+  const relationships = object(data.relationships, 'wallet relationships')
+  const member = object(object(relationships.member, 'wallet member').data, 'wallet member data')
+  const accountIds = array(
+    object(relationships.accounts, 'wallet accounts').data,
+    'wallet accounts data',
+  ).map((ref) => string(object(ref, 'account reference').id, 'account reference id'))
+
   return {
     id: string(data.id, 'wallet id'),
     memberId: string(member.id, 'wallet member id'),
-    balance: integer(object(data.attributes, 'wallet attributes').balance, 'wallet balance'),
+    accounts: accountIds.map((id) => {
+      const account = accounts.get(id)
+      if (!account) throw new FormatProblem(`account ${id} is not included`)
+      return account
+    }),
   }
 }
 
@@ -71,10 +102,11 @@ function parseMember(value: unknown, included: Map<string, Wallet>): Member {
 }
 
 function includedWallets(document: Json): Map<string, Wallet> {
-  const included = document.included === undefined ? [] : array(document.included, 'included')
+  const included = includedResources(document)
+  const accounts = includedAccounts(included)
   const wallets = included
-    .filter((entry) => object(entry, 'included resource').type === 'wallets')
-    .map(parseWallet)
+    .filter((entry) => entry.type === 'wallets')
+    .map((entry) => parseWallet(entry, accounts))
   return new Map(wallets.map((wallet) => [wallet.id, wallet]))
 }
 
@@ -116,7 +148,9 @@ export function parseMemberCollection(body: unknown): Collection<Member> {
 }
 
 export function parseWalletCollection(body: unknown): Collection<Wallet> {
-  return parseCollection(object(body, 'document'), parseWallet)
+  const document = object(body, 'document')
+  const accounts = includedAccounts(includedResources(document))
+  return parseCollection(document, (value) => parseWallet(value, accounts))
 }
 
 export function parseHealthDocument(body: unknown): Health {

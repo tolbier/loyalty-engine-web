@@ -1,7 +1,13 @@
+/** The balance of a wallet in one program's currency. */
+export type Account = {
+  currency: string
+  balance: number
+}
+
 export type Wallet = {
   id: string
   memberId: string
-  balance: number
+  accounts: Account[]
 }
 
 export type Member = {

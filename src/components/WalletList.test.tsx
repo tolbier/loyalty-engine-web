@@ -22,9 +22,9 @@ function wallets(
   }
 }
 
-const w1: Wallet = { id: 'w-1', memberId: 'ada', balance: 120 }
-const w2: Wallet = { id: 'w-2', memberId: 'ada', balance: 0 }
-const w3: Wallet = { id: 'w-3', memberId: 'ada', balance: 7 }
+const w1: Wallet = { id: 'w-1', memberId: 'ada', accounts: [{ currency: 'ACME', balance: 120 }] }
+const w2: Wallet = { id: 'w-2', memberId: 'ada', accounts: [] }
+const w3: Wallet = { id: 'w-3', memberId: 'ada', accounts: [{ currency: 'ACME', balance: 7 }] }
 
 describe('WalletList', () => {
   it('shows that the wallets are loading while the request is pending', () => {
@@ -40,8 +40,8 @@ describe('WalletList', () => {
     const table = await screen.findByRole('table', { name: 'Wallets' })
     const rows = within(table).getAllByRole('row')
     expect(rows.slice(1).map((row) => within(row).getAllByRole('cell').map((c) => c.textContent))).toEqual([
-      ['w-1', '120'],
-      ['w-2', '0'],
+      ['w-1', '120 ACME'],
+      ['w-2', 'No points'],
     ])
     expect(listMemberWallets).toHaveBeenCalledWith('ada', undefined)
   })

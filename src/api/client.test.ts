@@ -36,22 +36,31 @@ const adaResource = {
 const adaWallet = {
   type: 'wallets',
   id: 'w-1',
-  attributes: { balance: 120 },
-  relationships: { member: { data: { type: 'members', id: 'm-1' } } },
+  relationships: {
+    member: { data: { type: 'members', id: 'm-1' } },
+    accounts: { data: [{ type: 'accounts', id: 'a-1' }] },
+  },
   links: { self: '/api/wallets/w-1' },
+}
+
+const adaAccount = {
+  type: 'accounts',
+  id: 'a-1',
+  attributes: { currency: 'ACME', balance: 120 },
+  relationships: { wallet: { data: { type: 'wallets', id: 'w-1' } } },
 }
 
 const ada = {
   id: 'm-1',
   name: 'Ada Lovelace',
   email: 'ada@example.com',
-  wallets: [{ id: 'w-1', memberId: 'm-1', balance: 120 }],
+  wallets: [{ id: 'w-1', memberId: 'm-1', accounts: [{ currency: 'ACME', balance: 120 }] }],
 }
 
 describe('getMember', () => {
   it('parses the member document, with its included wallets, into a typed member', async () => {
     const { api, fetch } = clientReturning(
-      jsonApiResponse(200, { data: adaResource, included: [adaWallet] }),
+      jsonApiResponse(200, { data: adaResource, included: [adaWallet, adaAccount] }),
     )
 
     await expect(api.getMember('m-1')).resolves.toEqual(ada)
@@ -63,7 +72,7 @@ describe('getMember', () => {
 
   it('encodes the id in the path', async () => {
     const { api, fetch } = clientReturning(
-      jsonApiResponse(200, { data: adaResource, included: [adaWallet] }),
+      jsonApiResponse(200, { data: adaResource, included: [adaWallet, adaAccount] }),
     )
 
     await api.getMember('a/b')
@@ -120,7 +129,7 @@ describe('listMembers', () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [adaResource],
-        included: [adaWallet],
+        included: [adaWallet, adaAccount],
         links: {
           first: '/api/members?page[number]=1&page[size]=2',
           prev: '/api/members?page[number]=1&page[size]=2',
@@ -168,6 +177,58 @@ describe('listMembers', () => {
   })
 })
 
+describe('listMembers against the deployed API', () => {
+  it('parses a wallet without accounts, as the API sends it before any movement', async () => {
+    // Copied from GET /api/members?page[size]=1 of the deployed API.
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: [
+          {
+            attributes: { name: 'Demo Member', email: 'demo@example.com' },
+            id: '80234634-b7f2-4fb8-91b9-e19d5818636d',
+            links: { self: '/api/members/80234634-b7f2-4fb8-91b9-e19d5818636d' },
+            type: 'members',
+            relationships: {
+              wallets: {
+                data: [{ id: 'c7a5a32c-f5ec-4125-a19b-0a7a1ff29bd5', type: 'wallets' }],
+                links: { related: '/api/members/80234634-b7f2-4fb8-91b9-e19d5818636d/wallets' },
+              },
+            },
+          },
+        ],
+        links: {
+          first: '/api/members?page[number]=1&page[size]=1',
+          last: '/api/members?page[number]=123&page[size]=1',
+          next: '/api/members?page[number]=2&page[size]=1',
+          prev: null,
+        },
+        meta: { total: 123 },
+        included: [
+          {
+            id: 'c7a5a32c-f5ec-4125-a19b-0a7a1ff29bd5',
+            links: { self: '/api/wallets/c7a5a32c-f5ec-4125-a19b-0a7a1ff29bd5' },
+            type: 'wallets',
+            relationships: {
+              member: { data: { id: '80234634-b7f2-4fb8-91b9-e19d5818636d', type: 'members' } },
+              accounts: { data: [] },
+            },
+          },
+        ],
+      }),
+    )
+
+    const members = await api.listMembers({ number: 1, size: 1 })
+
+    expect(members.items[0]!.wallets).toEqual([
+      {
+        id: 'c7a5a32c-f5ec-4125-a19b-0a7a1ff29bd5',
+        memberId: '80234634-b7f2-4fb8-91b9-e19d5818636d',
+        accounts: [],
+      },
+    ])
+  })
+})
+
 describe('listMembers with an invalid pagination link', () => {
   it('rejects a link without a valid page with a ResponseFormatError', async () => {
     const { api } = clientReturning(
@@ -190,6 +251,7 @@ describe('listMemberWallets', () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [adaWallet],
+        included: [adaAccount],
         links: {
           first: '/api/members/m-1/wallets?page[number]=1&page[size]=20',
           prev: null,
@@ -201,7 +263,7 @@ describe('listMemberWallets', () => {
     )
 
     await expect(api.listMemberWallets('m-1')).resolves.toMatchObject({
-      items: [{ id: 'w-1', memberId: 'm-1', balance: 120 }],
+      items: [{ id: 'w-1', memberId: 'm-1', accounts: [{ currency: 'ACME', balance: 120 }] }],
       total: 1,
     })
     expect(fetch.mock.calls[0]![0]).toBe(
@@ -213,7 +275,7 @@ describe('listMemberWallets', () => {
 describe('createMember', () => {
   it('posts a JSON:API document and parses the created member', async () => {
     const { api, fetch } = clientReturning(
-      jsonApiResponse(201, { data: adaResource, included: [adaWallet] }),
+      jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
     )
 
     await expect(
