@@ -152,7 +152,7 @@ dashboard offered only Workers for a Git repository.
 **Decision.** `wrangler.jsonc` declares an assets-only Worker serving `dist`
 with single-page-application fallback. Workers Builds builds and deploys
 every push to `main`; the free plan fits. `docs/DEPLOYMENT.md` records the
-details.
+details. Since step 3.4, GitHub Actions deploys instead (D14).
 
 **Consequences.** There is no Worker script; one could later add server logic.
 
@@ -279,3 +279,42 @@ linting, which could disagree with the compiler.
 - Adopting the formatter reformatted the code once, in this step.
 - If `typescript-eslint` supports TypeScript 7 later, ESLint can be
   reconsidered.
+
+## D14. Check and deploy from one GitHub Actions workflow
+
+**Status.** Accepted in step 3.4. Replaces the deployment by Workers Builds
+of D9.
+
+**Context.** Workers Builds built and deployed every push to `main`, without
+running the tests or the linter, and could not wait for a GitHub check. A
+separate workflow that only checked would have let a failing commit reach
+production anyway. The API already deploys from a job that needs its checks.
+
+**Decision.**
+
+- One workflow, `.github/workflows/quality.yml`. Its `quality` job runs on
+  every push to `main` and every pull request: `npm ci`, `npm run quality`,
+  markdownlint on the documentation, and the build.
+- Its `deploy` job runs only on a push to `main`, after `quality` passes. It
+  builds the site with `.env.production` and runs `npx wrangler deploy`, with
+  the Wrangler version pinned in `package.json`. A concurrency group runs one
+  deployment at a time, without cancelling one that started.
+- Wrangler authenticates with the repository secrets `CLOUDFLARE_API_TOKEN`,
+  a token with the "Edit Cloudflare Workers" permissions, and
+  `CLOUDFLARE_ACCOUNT_ID`.
+- Workers Builds is disconnected from the repository, so each push deploys
+  once.
+
+**Reason.** Nothing reaches production without passing the tests and the
+linter, the frontend and the API follow the same flow, and GitHub's runners
+started faster than Workers Builds, whose environment once took minutes to
+start.
+
+**Consequences.**
+
+- The branch preview URLs of Workers Builds are gone; `wrangler versions
+  upload` could bring them back for pull requests if they are needed.
+- The token is a credential: it lives only in GitHub's secrets, and rotating
+  it means replacing that secret.
+- The repository still accepts direct pushes to `main`, so a failing check
+  shows after the push, but it blocks the deployment.

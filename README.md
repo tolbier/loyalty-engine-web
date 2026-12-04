@@ -63,7 +63,8 @@ reachable, and "API unreachable" when it is stopped or CORS blocks this origin.
 
 ## Deployment
 
-Each push to `main` deploys the site to Cloudflare as an assets-only Worker:
+Each push to `main` that passes the checks deploys the site, from GitHub
+Actions, to Cloudflare as an assets-only Worker:
 <https://loyalty-engine-web.ltoyos.workers.dev>. The demo is private for now:
 Cloudflare Access asks members of the Cloudflare account to sign in. It uses
 the API deployed on Fly.io. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) records
@@ -82,6 +83,11 @@ the plan, the settings, and the decisions.
 | `npm run format` | Formats the code and applies Biome's safe fixes |
 | `npm run typecheck` | Type-checks without building |
 | `npm run quality` | Runs lint, type check, and tests; run it before pushing |
+
+GitHub Actions runs the same checks on every push to `main` and every pull
+request (`.github/workflows/quality.yml`): `npm run quality`, markdownlint on
+the documentation, and the build. A push to `main` deploys only when they
+pass.
 
 VS Code recommends the Biome extension (`.vscode/extensions.json`), which
 shows its diagnostics while you type. To format and organize imports on save,

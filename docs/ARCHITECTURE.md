@@ -144,8 +144,22 @@ style: two spaces, single quotes, no semicolons, and 110 columns (D13).
 Markdown is left to markdownlint. `npm run quality` runs Biome, the type
 check, and the tests.
 
-## Deployment
+## Continuous integration and deployment
 
-Each push to `main` builds the site with Workers Builds and deploys it as an
-assets-only Worker, behind Cloudflare Access. [The deployment
-guide](DEPLOYMENT.md) records the settings.
+The `Quality` workflow of GitHub Actions has two jobs (D14):
+
+- `quality`, on every push to `main` and every pull request, installs the
+  dependencies with `npm ci` on the Node.js of `.node-version`, then runs
+  `npm run quality`, markdownlint on the documentation, and the build.
+- `deploy`, only on a push to `main` and only after `quality` passes, builds
+  the site and deploys it with `npx wrangler deploy` as an assets-only Worker,
+  behind Cloudflare Access. One deployment runs at a time.
+
+```mermaid
+flowchart LR
+  Push[push or pull request] --> Quality[quality: npm ci, npm run quality, markdownlint, build]
+  Quality -->|push to main| Deploy[deploy: build, wrangler deploy]
+  Deploy --> Worker[Cloudflare Worker]
+```
+
+[The deployment guide](DEPLOYMENT.md) records the settings.

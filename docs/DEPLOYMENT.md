@@ -2,8 +2,8 @@
 
 The web client is a static site, deployed as an assets-only Cloudflare Worker
 against the API deployed on Fly.io (`https://loyalty-engine-api.fly.dev`).
-Workers Builds builds it from GitHub. This document records the deployment as
-roadmap section 2 builds it; steps not yet done are marked as planned.
+Since step 3.4, GitHub Actions checks and deploys it (D14); section 2 deployed
+it with Workers Builds, as the sections below record.
 
 ## Why Workers and not Pages
 
@@ -64,6 +64,25 @@ Builds and asdf. asdf reads it when `legacy_version_file = yes` is set in
 `~/.asdfrc`; the README says so. There is no `.tool-versions`, and no
 `NODE_VERSION` build variable, so the version lives in one place.
 
+## Deployment from GitHub Actions
+
+Since step 3.4 the `deploy` job of `.github/workflows/quality.yml` deploys
+each push to `main` that passes the `quality` job: it builds the site and runs
+`npx wrangler deploy`. The Actions tab of the repository shows each run.
+
+| Repository secret | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | A Cloudflare API token from the "Edit Cloudflare Workers" template, limited to this account |
+| `CLOUDFLARE_ACCOUNT_ID` | The account id, shown in the dashboard's account home |
+
+To set them without showing their values, run `gh secret set
+CLOUDFLARE_API_TOKEN` and `gh secret set CLOUDFLARE_ACCOUNT_ID` in this
+repository and paste each value when asked.
+
+Workers Builds is disconnected from the repository in the Worker's Settings,
+under Build, so it no longer builds on push. The table below records how it
+was configured in section 2.
+
 ## The Worker
 
 | Setting | Value |
@@ -76,8 +95,9 @@ Builds and asdf. asdf reads it when `legacy_version_file = yes` is set in
 | Build variables | None: the API base URL comes from `.env.production` |
 | Production URL | <https://loyalty-engine-web.ltoyos.workers.dev> |
 
-Each push to `main` builds and deploys production; the Worker's Deployments
-tab in the dashboard shows each build and its log.
+Until step 3.4 each push to `main` built and deployed production this way; the
+Worker's Deployments tab still lists every deployment, including those from
+GitHub Actions.
 
 ## API base URL
 

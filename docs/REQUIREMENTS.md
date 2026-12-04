@@ -151,8 +151,9 @@ deployment is documented.
   API's decision on identity and access (its section 7).
 - [x] **3.3** Configure Biome as linter and formatter, instead of ESLint,
   which does not support TypeScript 7, and add one quality command.
-- [ ] **3.4** Add a GitHub Actions workflow running lint, type check, tests,
-  and build.
+- [x] **3.4** Add a GitHub Actions workflow running lint, type check, tests,
+  and build, which deploys `main` with Wrangler only when they pass, replacing
+  Workers Builds.
 - [ ] **3.5** Decide server-state handling, plain hooks or TanStack Query,
   before the views grow, and record the reason.
 
