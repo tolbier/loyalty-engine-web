@@ -317,8 +317,9 @@ start.
   upload` could bring them back for pull requests if they are needed.
 - The token is a credential: it lives only in GitHub's secrets, and rotating
   it means replacing that secret.
-- The repository still accepts direct pushes to `main`, so a failing check
-  shows after the push, but it blocks the deployment.
+- At first the repository accepted direct pushes to `main`, so a failing check
+  showed only after the push. D16 now requires a pull request that passes
+  `quality`.
 
 ## D15. Keep server state in TanStack Query
 
@@ -363,3 +364,29 @@ deciding what to show; the library decides when to fetch.
 - Data seen once is shown from the cache while it refetches, for example when
   going back to a page of members.
 - The bundle grows by about 35 kB, 10 kB compressed.
+
+## D16. Merge into main only through pull requests that pass CI
+
+**Status.** Accepted in step 3.6.
+
+**Context.** Since D14 the deployment waits for `quality`, but commits were
+pushed straight to `main`, so a commit that broke the tests or the linter
+still landed there. The API merges only pull requests that pass its checks.
+
+**Decision.** A repository ruleset, "main: pull requests that pass CI", the
+same as the API's, protects the default branch:
+
+- changes arrive through pull requests, merged only by squash, with no
+  required approvals, since one person works on the project;
+- the `quality` check must pass;
+- `main` cannot be deleted or force-pushed.
+
+The repository allows auto-merge and deletes merged branches. Each ticket has
+its branch, such as `rm-4-1`, and its pull request, merged automatically when
+`quality` passes; the push to `main` that the merge creates deploys it (D14).
+
+**Reason.** `main` stays green and deployable, both repositories follow one
+flow, and each change keeps its pull request with its checks and its ticket.
+
+**Consequences.** A change waits about a minute for CI before it reaches
+`main`; the merge creates one squashed commit per pull request.

@@ -86,8 +86,8 @@ the plan, the settings, and the decisions.
 
 GitHub Actions runs the same checks on every push to `main` and every pull
 request (`.github/workflows/quality.yml`): `npm run quality`, markdownlint on
-the documentation, and the build. A push to `main` deploys only when they
-pass.
+the documentation, and the build. Changes reach `main` only through pull
+requests that pass them, and each merge deploys the site (D16).
 
 VS Code recommends the Biome extension (`.vscode/extensions.json`), which
 shows its diagnostics while you type. To format and organize imports on save,
