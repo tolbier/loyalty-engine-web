@@ -162,6 +162,12 @@ optional reference, keeps one key per intent like the points form, and shows
 The history's key sits under `['members']`, so the invalidation after a
 movement or a reversal refreshes balances and history together.
 
+Balances and history change only from confirmed API responses: no view updates
+them optimistically, a pending movement or reversal leaves them as they are, and
+a failed one neither changes nor refetches them. Only the `onSuccess` of a
+mutation invalidates `['members']`, and the views then show what the API
+returns.
+
 ## Errors
 
 | Error | When | Shown as |

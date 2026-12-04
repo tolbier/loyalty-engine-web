@@ -177,7 +177,7 @@ Starts after the API serves its endpoints under `/api/v1` (API step 7.3).
   balance and other domain errors from the API.
 - [x] **4.4** Show the wallet's transaction history, paginated, and reverse a
   transaction from it.
-- [ ] **4.5** Refresh the balance and history only from confirmed API
+- [x] **4.5** Refresh the balance and history only from confirmed API
   responses.
 - [ ] **4.6** Add the dashboard: a concise overview of members and points
   activity, limited to what the API exposes.
