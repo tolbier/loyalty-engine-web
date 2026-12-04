@@ -1,7 +1,7 @@
 // Cloudflare Workers configuration: an assets-only Worker serving the Vite
 // build. There is no Worker script, so every request is a free static asset
-// request. Build variables such as VITE_API_BASE_URL are set in the dashboard
-// under Settings > Build; see docs/DEPLOYMENT.md.
+// request. VITE_API_BASE_URL comes from .env.production at build time; see
+// docs/DEPLOYMENT.md.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "loyalty-engine-web",
@@ -10,6 +10,10 @@
   // build its own preview URL. Explicit, so they do not depend on defaults.
   "workers_dev": true,
   "preview_urls": true,
+  // The app's host on the project's domain, next to the API at api.; wrangler
+  // deploy creates its DNS record and certificate. Cloudflare Access guards it
+  // with its own application until sign-in replaces Access.
+  "routes": [{ "pattern": "app.loyalty-engine.tolbier.com", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     // Unknown paths return index.html, so client-side routes keep working.

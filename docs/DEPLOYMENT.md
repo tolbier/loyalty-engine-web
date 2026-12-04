@@ -93,7 +93,7 @@ was configured in section 2.
 | Deploy command | `npx wrangler deploy` |
 | Preview command | `npx wrangler preview`, for branches other than `main` |
 | Build variables | None: the API base URL comes from `.env.production` |
-| Production URL | <https://loyalty-engine-web.ltoyos.workers.dev> |
+| Production URLs | <https://app.loyalty-engine.tolbier.com>, and <https://loyalty-engine-web.ltoyos.workers.dev> |
 
 Until step 3.4 each push to `main` built and deployed production this way; the
 Worker's Deployments tab still lists every deployment, including those from
@@ -101,9 +101,11 @@ GitHub Actions.
 
 ## API base URL
 
-`.env.production` sets `VITE_API_BASE_URL=https://loyalty-engine-api.fly.dev`.
-`vite build` loads it, so every Cloudflare build embeds the deployed API's base
-URL without a build variable in the dashboard. The value is not a secret: it
+`.env.production` sets `VITE_API_BASE_URL=https://api.loyalty-engine.tolbier.com`,
+the API at `api.` of the project's domain since step 5.1, on the same site as
+the app so the session cookie of sign-in can reach it.
+`vite build` loads it, so every build embeds the deployed API's base URL
+without a build variable in the dashboard. The value is not a secret: it
 ends up in the public JavaScript. `npm run dev` reads `.env.development`, the
 local API, instead; a local `npm run build` uses `.env.production` too.
 
@@ -126,6 +128,14 @@ Cloudflare Access, on the free Zero Trust plan, guards the Worker:
 | Scope | All traffic: production and preview URLs |
 | Policy | Cloudflare account: only members of this Cloudflare account |
 | Login | `empty-hill-49eb.cloudflareaccess.com` |
+
+Since step 5.1 the Worker also serves the custom domain
+`app.loyalty-engine.tolbier.com`, declared in `wrangler.jsonc`: `wrangler
+deploy` creates its DNS record in the `tolbier.com` zone and its certificate.
+The Access application of the Worker covers only the `workers.dev` URLs, so
+the custom domain has its own self-hosted Access application, created in
+Zero Trust under Access controls > Applications before the domain went live,
+with the same policy: only members of this Cloudflare account.
 
 A request without an Access session gets a 302 to that login, for the page,
 its assets, and any other path. To let someone in, invite them to the
