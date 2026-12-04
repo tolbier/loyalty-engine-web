@@ -67,8 +67,9 @@ Contract details that affect the frontend:
 
 Section 1 is the minimal application: it shows what the API exposes today and
 creates members. Section 2 deploys it to production. Section 3 hardens the
-foundation. Sections 4 to 6 follow the API roadmap and are refined before they
-start.
+foundation. Sections 4 to 9 follow the API roadmap and are refined before they
+start. The GitHub Project's backlog orders the tickets of this repository and
+of the API together.
 
 ### 1. Minimal application (MVP)
 
@@ -143,63 +144,108 @@ deployment is documented.
 - [ ] **3.1** Create `docs/ARCHITECTURE.md` and `docs/DECISIONS.md`, recording
   the decisions taken in sections 1 and 2 and how the brief's project guidance
   applies to a React frontend.
-- [ ] **3.2** Split the client into a workspace of apps, one per audience of
-  the API's use cases: move the current client into the partner app, extract
-  the shared API client and UI components into packages, and keep its tests
-  and deployment. The operator and wallet apps are created when their API
-  sections start.
-- [ ] **3.3** Configure ESLint and a formatter for the workspace, and add one
-  quality command.
+- [ ] **3.2** Organize the client as one app with a section per role, Partner,
+  Operator, and Wallet, with React Router: the current client becomes the
+  Partner section, and the other sections are added when their API sections
+  start. This replaces the workspace of one app per audience, following the
+  API's decision on identity and access (its section 7).
+- [ ] **3.3** Configure ESLint and a formatter, and add one quality command.
 - [ ] **3.4** Add a GitHub Actions workflow running lint, type check, tests,
-  and build for every app.
-- [ ] **3.5** Decide routing (React Router) and server-state handling (plain
-  hooks or TanStack Query) before the views grow, and record the reason.
+  and build.
+- [ ] **3.5** Decide server-state handling, plain hooks or TanStack Query,
+  before the views grow, and record the reason.
 
 Acceptance: CI is green and the decisions are documented, without presenting
 planned behavior as implemented.
 
-### 4. Points ledger (Sprint 3)
+### 4. Points ledger in the Partner section
 
-Starts after API roadmap step 6.13 defines the earn, redeem, and history
-endpoints.
+Starts after the API serves its endpoints under `/api/v1` (API step 7.3).
 
-- [ ] **4.1** Align with the API's idempotency-key contract: generate one key
+- [ ] **4.1** Move the API client to `/api/v1`.
+- [ ] **4.2** Align with the API's idempotency-key contract: generate one key
   per user intent and reuse it on retries of that intent.
-- [ ] **4.2** Add the transaction form to earn or redeem points, accepting only
+- [ ] **4.3** Add the transaction form to earn or redeem points, accepting only
   positive integers, disabling double submission, and showing insufficient
   balance and other domain errors from the API.
-- [ ] **4.3** Show the wallet's transaction history, paginated.
-- [ ] **4.4** Refresh the balance and history only from confirmed API
+- [ ] **4.4** Show the wallet's transaction history, paginated, and reverse a
+  transaction from it.
+- [ ] **4.5** Refresh the balance and history only from confirmed API
   responses.
-- [ ] **4.5** Add the dashboard: a concise overview of members and points
+- [ ] **4.6** Add the dashboard: a concise overview of members and points
   activity, limited to what the API exposes.
-- [ ] **4.6** Test success, validation, insufficient balance, network failure,
+- [ ] **4.7** Test success, validation, insufficient balance, network failure,
   and retry with the same key.
 
 Acceptance: the three views of the brief, dashboard, member details, and
 transaction form, work against the local API.
 
-### 5. Real-time updates (Sprint 5)
+### 5. Domain and sign-in
 
-Starts after API roadmap section 11 defines topics and payloads.
+Starts with the API's domain and sign-in (API steps 7.4 and 7.5).
 
-- [ ] **5.1** Add a Phoenix Channels client and decide where the socket lives
+- [ ] **5.1** Serve the app at `app.` of the project's domain from the Worker,
+  and point `VITE_API_BASE_URL` to the API at `api.` of the same domain.
+- [ ] **5.2** Add sign-in with magic links: request the link, verify it, and
+  keep the session in the API's cookie, sending credentials and the CSRF
+  protection the API requires.
+- [ ] **5.3** Show only the sections the user's roles allow, and guard their
+  routes.
+- [ ] **5.4** Scope the Partner section to the user's partner (API steps 7.6
+  and 7.7): enrol a customer by customer reference and email instead of
+  creating a member.
+- [ ] **5.5** Let a partner user create and revoke the partner's API keys (API
+  step 7.8).
+- [ ] **5.6** Test sign-in, expired links, role-based navigation, and the
+  partner scope.
+
+Acceptance: a signed-in partner user works only with their partner's
+customers and ledger, and a visitor without a session sees only the sign-in.
+
+### 6. Operator section
+
+Starts after the API's operator views (API step 7.10).
+
+- [ ] **6.1** Add the Operator section: every partner, their programs, and
+  every member, with their balances.
+- [ ] **6.2** Test the operator views and that other roles cannot reach them.
+
+Acceptance: an operator sees every partner and member, and no other role
+reaches the section.
+
+### 7. Wallet section
+
+Starts after the API serves members (API section 8).
+
+- [ ] **7.1** Add the Wallet section: the member's balances in every program
+  and their history.
+- [ ] **7.2** Test the wallet views and that a member sees only their own data.
+
+Acceptance: a signed-in member sees their balances and history in every
+program.
+
+### 8. Real-time updates
+
+Starts after API roadmap section 12 defines topics and payloads.
+
+- [ ] **8.1** Add a Phoenix Channels client and decide where the socket lives
   in the component tree.
-- [ ] **5.2** Subscribe to the relevant wallet or member topic and update the
+- [ ] **8.2** Subscribe to the relevant wallet or member topic and update the
   view when a confirmed transaction event arrives.
-- [ ] **5.3** Handle disconnect and reconnect, refetching to recover missed
+- [ ] **8.3** Handle disconnect and reconnect, refetching to recover missed
   events.
-- [ ] **5.4** Test subscription, event handling, and reconnection.
+- [ ] **8.4** Test subscription, event handling, and reconnection.
 
 Acceptance: a movement made in one browser appears in another without a
 refresh.
 
-### 6. Portfolio milestone
+### 9. Portfolio milestone
 
-- [ ] **6.1** Make the demo public: with the API, add rate limiting and decide
-  on periodic resets or data isolation between visitors; show a notice that
-  the data is public and fictitious; then remove Cloudflare Access.
-- [ ] **6.2** Publish the architecture documentation and a demo walkthrough.
+- [ ] **9.1** Make the demo public: with the API (its section 13), apply rate
+  limiting and the reset or isolation of the demo data; show a notice that the
+  data is public and fictitious; then remove Cloudflare Access, which sign-in
+  replaces.
+- [ ] **9.2** Publish the architecture documentation and a demo walkthrough.
 
 Acceptance: visitors of the public demo cannot alter each other's data, and
 the project is documented for readers of the portfolio.
