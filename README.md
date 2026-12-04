@@ -30,7 +30,7 @@ Vite loads it from files in the repository, so no setup is needed:
 | File | Used by | Value |
 | --- | --- | --- |
 | `.env.development` | `npm run dev` | `http://localhost:4000`, the local API |
-| `.env.production` | `npm run build`, including Cloudflare | `https://loyalty-engine-api.fly.dev` |
+| `.env.production` | `npm run build`, including the deploy job | `https://api.loyalty-engine.tolbier.com` |
 
 Both are public URLs, not secrets. To point at another API on your machine,
 set the variable in an ignored `.env.local`, or in the environment, which
