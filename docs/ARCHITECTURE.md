@@ -177,4 +177,7 @@ flowchart LR
   Deploy --> Worker[Cloudflare Worker]
 ```
 
+A ruleset lets changes reach `main` only through squashed pull requests that
+pass `quality` (D16), so every push to `main` is a merge that passed CI.
+
 [The deployment guide](DEPLOYMENT.md) records the settings.

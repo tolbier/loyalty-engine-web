@@ -157,6 +157,8 @@ deployment is documented.
 - [x] **3.5** Decide server-state handling, plain hooks or TanStack Query,
   before the views grow, and record the reason: TanStack Query, with the
   current views moved to it.
+- [x] **3.6** Merge into `main` only through squashed pull requests that pass
+  the `quality` check, with a ruleset like the API's and auto-merge.
 
 Acceptance: CI is green and the decisions are documented, without presenting
 planned behavior as implemented.
