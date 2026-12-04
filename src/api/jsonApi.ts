@@ -1,5 +1,5 @@
 import type { ApiErrorObject } from './errors.ts'
-import type { Account, Collection, Health, Member, Page, Wallet } from './types.ts'
+import type { Account, Collection, Entry, Health, Member, Page, Transaction, Wallet } from './types.ts'
 
 /**
  * Parsers from JSON:API documents to the client's types. Each throws a
@@ -151,6 +151,40 @@ export function parseWalletCollection(body: unknown): Collection<Wallet> {
   const document = object(body, 'document')
   const accounts = includedAccounts(includedResources(document))
   return parseCollection(document, (value) => parseWallet(value, accounts))
+}
+
+function nullableString(value: unknown, what: string): string | null {
+  return value === null ? null : string(value, what)
+}
+
+const TRANSACTION_KINDS = ['earn', 'redeem', 'reversal'] as const
+
+function parseEntry(value: unknown): Entry {
+  const entry = object(value, 'entry')
+  return {
+    account: string(entry.account, 'entry account'),
+    amount: integer(entry.amount, 'entry amount'),
+    currency: string(entry.currency, 'entry currency'),
+  }
+}
+
+/** A transaction, with the member accounts it touched, from the document's `included`. */
+export function parseTransactionDocument(body: unknown): Transaction {
+  const document = object(body, 'document')
+  const data = resource(document.data, 'transactions')
+  const attributes = object(data.attributes, 'transaction attributes')
+  const kind = TRANSACTION_KINDS.find((known) => known === attributes.kind)
+  if (!kind) throw new FormatProblem('transaction kind is unknown')
+
+  return {
+    id: string(data.id, 'transaction id'),
+    kind,
+    externalReference: nullableString(attributes.externalReference, 'transaction externalReference'),
+    reason: nullableString(attributes.reason, 'transaction reason'),
+    insertedAt: string(attributes.insertedAt, 'transaction insertedAt'),
+    entries: array(attributes.entries, 'transaction entries').map(parseEntry),
+    accounts: [...includedAccounts(includedResources(document)).values()],
+  }
 }
 
 export function parseHealthDocument(body: unknown): Health {

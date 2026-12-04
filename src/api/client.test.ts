@@ -335,3 +335,76 @@ describe('getHealth', () => {
     })
   })
 })
+
+const earnResource = {
+  type: 'transactions',
+  id: 't-1',
+  attributes: {
+    kind: 'earn',
+    externalReference: 'order-42',
+    reason: null,
+    insertedAt: '2026-12-04T10:00:00Z',
+    entries: [
+      { account: 'a-pool', amount: -100, currency: 'DEMO' },
+      { account: 'a-1', amount: 100, currency: 'DEMO' },
+    ],
+  },
+  relationships: {
+    accounts: { data: [{ type: 'accounts', id: 'a-1' }] },
+    reverses: { data: null },
+  },
+  links: { self: '/api/v1/transactions/t-1' },
+}
+
+const earnedAccount = { ...adaAccount, attributes: { currency: 'DEMO', balance: 100 } }
+
+const earned = {
+  id: 't-1',
+  kind: 'earn',
+  externalReference: 'order-42',
+  reason: null,
+  insertedAt: '2026-12-04T10:00:00Z',
+  entries: [
+    { account: 'a-pool', amount: -100, currency: 'DEMO' },
+    { account: 'a-1', amount: 100, currency: 'DEMO' },
+  ],
+  accounts: [{ currency: 'DEMO', balance: 100 }],
+}
+
+describe.each([
+  ['earnPoints', 'earn'],
+  ['redeemPoints', 'redeem'],
+] as const)('%s', (action, route) => {
+  it(`posts a movement to /${route} with the intent's Idempotency-Key and parses the transaction`, async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(201, { data: earnResource, included: [earnedAccount] }),
+    )
+
+    await expect(
+      api[action]('w/1', { currency: 'DEMO', amount: 100, externalReference: 'order-42' }, 'key-1'),
+    ).resolves.toEqual(earned)
+
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe(`http://api.test/api/v1/wallets/w%2F1/${route}`)
+    expect(init?.method).toBe('POST')
+    expect(new Headers(init?.headers).get('Idempotency-Key')).toBe('key-1')
+    expect(JSON.parse(init?.body as string)).toEqual({
+      data: {
+        type: 'transactions',
+        attributes: { currency: 'DEMO', amount: 100, externalReference: 'order-42' },
+      },
+    })
+  })
+})
+
+describe('requests without a movement', () => {
+  it('send no Idempotency-Key', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
+    )
+
+    await api.createMember({ name: 'Ada Lovelace', email: 'ada@example.com' })
+
+    expect(new Headers(fetch.mock.calls[0]![1]?.headers).has('Idempotency-Key')).toBe(false)
+  })
+})

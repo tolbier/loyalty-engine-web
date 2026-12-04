@@ -41,3 +41,28 @@ export type Collection<T> = {
 export type Health = {
   status: string
 }
+
+/** The points to earn or redeem in one program's currency. */
+export type Movement = {
+  currency: string
+  amount: number
+  externalReference?: string
+}
+
+/** One double-entry posting of a transaction. */
+export type Entry = {
+  account: string
+  amount: number
+  currency: string
+}
+
+/** A ledger transaction, with the balances of the member accounts it touched. */
+export type Transaction = {
+  id: string
+  kind: 'earn' | 'redeem' | 'reversal'
+  externalReference: string | null
+  reason: string | null
+  insertedAt: string
+  entries: Entry[]
+  accounts: Account[]
+}
