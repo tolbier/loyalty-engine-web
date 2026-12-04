@@ -1,9 +1,10 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { App } from './App.tsx'
 import type { ApiClient } from './api/client.ts'
+import { ApiError } from './api/errors.ts'
 import type { Collection, Member, Page } from './api/types.ts'
 import { renderWithQueries } from './test/renderWithQueries.tsx'
 
@@ -296,6 +297,91 @@ describe('App', () => {
 
     expect(await screen.findByRole('cell', { name: '120 DEMO' })).toBeInTheDocument()
     expect(await screen.findByText('Reversed')).toBeInTheDocument()
+  })
+
+  it('refreshes balances and history only once the API confirms a movement', async () => {
+    const user = userEvent.setup()
+    const wallet = { id: 'w-1', memberId: 'ada', accounts: [{ currency: 'DEMO', balance: 120 }] }
+    const noPages = { first: null, prev: null, next: null, last: null }
+    let confirm: (() => void) | undefined
+    const reads = { wallets: 0, transactions: 0 }
+    renderAt(
+      '/partner/members/ada',
+      fakeApi({
+        getMember: () => Promise.resolve({ ...ada, wallets: [wallet] }),
+        listMemberWallets: () => {
+          reads.wallets++
+          return Promise.resolve({ items: [wallet], total: 1, pages: noPages })
+        },
+        listWalletTransactions: () => {
+          reads.transactions++
+          return Promise.resolve(emptyCollection())
+        },
+        earnPoints: () =>
+          new Promise((resolve) => {
+            confirm = () =>
+              resolve({
+                id: 't-1',
+                kind: 'earn',
+                externalReference: null,
+                reason: null,
+                insertedAt: '2026-12-04T10:00:00Z',
+                entries: [],
+                accounts: [{ currency: 'DEMO', balance: 150 }],
+                points: [{ amount: 30, currency: 'DEMO' }],
+                reverses: null,
+              })
+          }),
+      }),
+    )
+
+    expect(await screen.findByRole('cell', { name: '120 DEMO' })).toBeInTheDocument()
+    await screen.findByText('No transactions yet.')
+    await user.type(screen.getByLabelText('Amount'), '30')
+    await user.click(screen.getByRole('button', { name: 'Earn points' }))
+
+    expect(screen.getByRole('cell', { name: '120 DEMO' })).toBeInTheDocument()
+    expect(reads).toEqual({ wallets: 1, transactions: 1 })
+
+    confirm!()
+
+    await waitFor(() => expect(reads).toEqual({ wallets: 2, transactions: 2 }))
+  })
+
+  it('leaves balances and history untouched when a movement fails', async () => {
+    const user = userEvent.setup()
+    const wallet = { id: 'w-1', memberId: 'ada', accounts: [{ currency: 'DEMO', balance: 120 }] }
+    const noPages = { first: null, prev: null, next: null, last: null }
+    const reads = { wallets: 0, transactions: 0 }
+    renderAt(
+      '/partner/members/ada',
+      fakeApi({
+        getMember: () => Promise.resolve({ ...ada, wallets: [wallet] }),
+        listMemberWallets: () => {
+          reads.wallets++
+          return Promise.resolve({ items: [wallet], total: 1, pages: noPages })
+        },
+        listWalletTransactions: () => {
+          reads.transactions++
+          return Promise.resolve(emptyCollection())
+        },
+        redeemPoints: () =>
+          Promise.reject(
+            new ApiError(422, [
+              { status: 422, code: 'insufficient_balance', title: 'Unprocessable Content' },
+            ]),
+          ),
+      }),
+    )
+
+    await screen.findByText('No transactions yet.')
+    await user.click(screen.getByLabelText('Redeem'))
+    await user.type(screen.getByLabelText('Amount'), '500')
+    await user.click(screen.getByRole('button', { name: 'Redeem points' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The wallet does not have enough points.')
+    expect(screen.getByRole('cell', { name: '120 DEMO' })).toBeInTheDocument()
+    expect(reads).toEqual({ wallets: 1, transactions: 1 })
   })
 
   it('shows a not-found page for an unknown URL', () => {
