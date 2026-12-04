@@ -179,8 +179,9 @@ Starts after the API serves its endpoints under `/api/v1` (API step 7.3).
   transaction from it.
 - [x] **4.5** Refresh the balance and history only from confirmed API
   responses.
-- [ ] **4.6** Add the dashboard: a concise overview of members and points
-  activity, limited to what the API exposes.
+- [x] **4.6** Add the dashboard: a concise overview limited to what the API
+  exposes, which is the number of members and the latest ones; step 5.7 adds
+  the points activity once the API summarizes it.
 - [ ] **4.7** Test success, validation, insufficient balance, network failure,
   and retry with the same key.
 
@@ -206,6 +207,9 @@ Starts with the API's domain and sign-in (API steps 7.4 and 7.5).
   step 7.8).
 - [ ] **5.6** Test sign-in, expired links, role-based navigation, and the
   partner scope.
+- [ ] **5.7** Show the partner's points summary in the dashboard: points
+  earned, redeemed, and outstanding per program, and the latest transactions
+  (API step 7.11).
 
 Acceptance: a signed-in partner user works only with their partner's
 customers and ledger, and a visitor without a session sees only the sign-in.

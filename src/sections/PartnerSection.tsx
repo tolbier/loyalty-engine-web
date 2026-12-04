@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { ApiClient } from '../api/client.ts'
 import type { Page } from '../api/types.ts'
+import { Dashboard } from '../components/Dashboard.tsx'
 import { MemberDetails } from '../components/MemberDetails.tsx'
 import { MemberForm } from '../components/MemberForm.tsx'
 import { MemberList } from '../components/MemberList.tsx'
@@ -15,7 +16,7 @@ type Props = {
 const membersPath = '/partner'
 const memberPath = (id: string) => `${membersPath}/members/${encodeURIComponent(id)}`
 
-/** The partner staff's section: the members, and one member's details. */
+/** The partner staff's section: the overview and the members, and one member's details. */
 export function PartnerSection({ api }: Props) {
   return (
     <Routes>
@@ -42,6 +43,7 @@ function MembersRoute({ api }: Props) {
 
   return (
     <>
+      <Dashboard listMembers={api.listMembers} onSelect={(id) => navigate(memberPath(id))} />
       <MemberForm
         createMember={api.createMember}
         onCreated={() => queryClient.invalidateQueries({ queryKey: queryKeys.members.all })}

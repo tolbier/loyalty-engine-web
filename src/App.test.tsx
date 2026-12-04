@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -27,6 +27,9 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
 const noPages = { first: null, prev: null, next: null, last: null }
 const emptyCollection = <T,>(): Collection<T> => ({ items: [], total: 0, pages: noPages })
 const ada: Member = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
+
+/** The members list, apart from the overview that also names members. */
+const membersList = () => screen.findByRole('region', { name: 'Members' })
 
 /** Renders the app at a URL, as the browser would open it. */
 function renderAt(path: string, api: ApiClient) {
@@ -130,10 +133,12 @@ describe('App', () => {
     )
 
     await user.click((await screen.findAllByRole('button', { name: 'Next' }))[0]!)
-    await user.click(await screen.findByRole('button', { name: 'Alan Turing' }))
+    await user.click(await within(await membersList()).findByRole('button', { name: 'Alan Turing' }))
     await user.click(await screen.findByRole('button', { name: 'Back to members' }))
 
-    expect(await screen.findByRole('button', { name: 'Alan Turing' })).toBeInTheDocument()
+    expect(
+      await within(await membersList()).findByRole('button', { name: 'Alan Turing' }),
+    ).toBeInTheDocument()
     expect(screen.getAllByText('Page 2 of 2 · 2 members')).toHaveLength(2)
   })
 
@@ -157,13 +162,15 @@ describe('App', () => {
       }),
     )
 
-    expect(await screen.findByText('No members yet.')).toBeInTheDocument()
+    expect(await within(await membersList()).findByText('No members yet.')).toBeInTheDocument()
 
     await user.type(screen.getByLabelText('Name'), 'Ada Lovelace')
     await user.type(screen.getByLabelText('Email'), 'ada@example.com')
     await user.click(screen.getByRole('button', { name: 'Create member' }))
 
-    expect(await screen.findByRole('button', { name: 'Ada Lovelace' })).toBeInTheDocument()
+    expect(
+      await within(await membersList()).findByRole('button', { name: 'Ada Lovelace' }),
+    ).toBeInTheDocument()
   })
 
   it('opens the partner section from the root URL', async () => {
@@ -197,8 +204,8 @@ describe('App', () => {
       }),
     )
 
-    expect(await screen.findByText('No members yet.')).toBeInTheDocument()
-    expect(requested).toEqual([{ number: 2, size: 10 }])
+    expect(await within(await membersList()).findByText('No members yet.')).toBeInTheDocument()
+    expect(requested).toContainEqual({ number: 2, size: 10 })
   })
 
   it('goes back to the members from a member opened by its URL', async () => {
