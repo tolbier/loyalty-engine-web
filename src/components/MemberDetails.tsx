@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { ApiError } from '../api/errors.ts'
-import type { Collection, Member, Movement, Page, Transaction, Wallet } from '../api/types.ts'
+import type { Collection, Member, Movement, Page, Reversal, Transaction, Wallet } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
 import { TransactionForm } from './TransactionForm.tsx'
+import { TransactionHistory } from './TransactionHistory.tsx'
 import { WalletList } from './WalletList.tsx'
 
 type Props = {
@@ -12,6 +13,13 @@ type Props = {
   listMemberWallets: (memberId: string, page?: Page) => Promise<Collection<Wallet>>
   earnPoints: Move
   redeemPoints: Move
+  listWalletTransactions: (walletId: string, page?: Page) => Promise<Collection<Transaction>>
+  reverseTransaction: (
+    transactionId: string,
+    reversal: Reversal,
+    idempotencyKey: string,
+  ) => Promise<Transaction>
+  /** Called after any confirmed movement or reversal. */
   onMoved: (transaction: Transaction) => void
   onBack: () => void
 }
@@ -20,7 +28,8 @@ type Move = (walletId: string, movement: Movement, idempotencyKey: string) => Pr
 
 /**
  * One member, from GET /api/v1/members/:id, and their wallets, from their own
- * endpoint once the member is found, with the form that moves their points.
+ * endpoint once the member is found, with the form that moves their points
+ * and each wallet's transaction history.
  */
 export function MemberDetails({
   memberId,
@@ -28,6 +37,8 @@ export function MemberDetails({
   listMemberWallets,
   earnPoints,
   redeemPoints,
+  listWalletTransactions,
+  reverseTransaction,
   onMoved,
   onBack,
 }: Props) {
@@ -57,6 +68,15 @@ export function MemberDetails({
               onMoved={onMoved}
             />
           )}
+          {member.data.wallets.map((wallet) => (
+            <TransactionHistory
+              key={wallet.id}
+              walletId={wallet.id}
+              listWalletTransactions={listWalletTransactions}
+              reverseTransaction={reverseTransaction}
+              onReversed={onMoved}
+            />
+          ))}
         </>
       )}
     </section>

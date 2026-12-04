@@ -74,6 +74,8 @@ function MemberRoute({ api }: Props) {
       listMemberWallets={api.listMemberWallets}
       earnPoints={api.earnPoints}
       redeemPoints={api.redeemPoints}
+      listWalletTransactions={api.listWalletTransactions}
+      reverseTransaction={api.reverseTransaction}
       onMoved={() => queryClient.invalidateQueries({ queryKey: queryKeys.members.all })}
       onBack={back}
     />

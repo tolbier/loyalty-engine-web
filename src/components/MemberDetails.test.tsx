@@ -32,6 +32,10 @@ function renderDetails({
       listMemberWallets={listMemberWallets}
       earnPoints={() => Promise.reject(new Error('not used'))}
       redeemPoints={() => Promise.reject(new Error('not used'))}
+      listWalletTransactions={() =>
+        Promise.resolve({ items: [], total: 0, pages: { first: null, prev: null, next: null, last: null } })
+      }
+      reverseTransaction={() => Promise.reject(new Error('not used'))}
       onMoved={() => {}}
       onBack={onBack}
     />,

@@ -169,12 +169,19 @@ function parseEntry(value: unknown): Entry {
 }
 
 /** A transaction, with the member accounts it touched, from the document's `included`. */
-export function parseTransactionDocument(body: unknown): Transaction {
-  const document = object(body, 'document')
-  const data = resource(document.data, 'transactions')
+function parseTransaction(value: unknown, accounts: Map<string, Account>): Transaction {
+  const data = resource(value, 'transactions')
   const attributes = object(data.attributes, 'transaction attributes')
+  const relationships = object(data.relationships, 'transaction relationships')
   const kind = TRANSACTION_KINDS.find((known) => known === attributes.kind)
   if (!kind) throw new FormatProblem('transaction kind is unknown')
+
+  const accountIds = array(
+    object(relationships.accounts, 'transaction accounts').data,
+    'transaction accounts data',
+  ).map((ref) => string(object(ref, 'account reference').id, 'account reference id'))
+  const reverses = object(relationships.reverses, 'transaction reverses').data
+  const entries = array(attributes.entries, 'transaction entries').map(parseEntry)
 
   return {
     id: string(data.id, 'transaction id'),
@@ -182,9 +189,31 @@ export function parseTransactionDocument(body: unknown): Transaction {
     externalReference: nullableString(attributes.externalReference, 'transaction externalReference'),
     reason: nullableString(attributes.reason, 'transaction reason'),
     insertedAt: string(attributes.insertedAt, 'transaction insertedAt'),
-    entries: array(attributes.entries, 'transaction entries').map(parseEntry),
-    accounts: [...includedAccounts(includedResources(document)).values()],
+    entries,
+    accounts: accountIds.map((id) => {
+      const account = accounts.get(id)
+      if (!account) throw new FormatProblem(`account ${id} is not included`)
+      return account
+    }),
+    points: entries
+      .filter((entry) => accountIds.includes(entry.account))
+      .map(({ amount, currency }) => ({ amount, currency })),
+    reverses:
+      reverses === null
+        ? null
+        : string(object(reverses, 'reversed transaction').id, 'reversed transaction id'),
   }
+}
+
+export function parseTransactionDocument(body: unknown): Transaction {
+  const document = object(body, 'document')
+  return parseTransaction(document.data, includedAccounts(includedResources(document)))
+}
+
+export function parseTransactionCollection(body: unknown): Collection<Transaction> {
+  const document = object(body, 'document')
+  const accounts = includedAccounts(includedResources(document))
+  return parseCollection(document, (value) => parseTransaction(value, accounts))
 }
 
 export function parseHealthDocument(body: unknown): Health {

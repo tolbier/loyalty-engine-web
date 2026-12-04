@@ -369,6 +369,8 @@ const earned = {
     { account: 'a-1', amount: 100, currency: 'DEMO' },
   ],
   accounts: [{ currency: 'DEMO', balance: 100 }],
+  points: [{ amount: 100, currency: 'DEMO' }],
+  reverses: null,
 }
 
 describe.each([
@@ -406,5 +408,87 @@ describe('requests without a movement', () => {
     await api.createMember({ name: 'Ada Lovelace', email: 'ada@example.com' })
 
     expect(new Headers(fetch.mock.calls[0]![1]?.headers).has('Idempotency-Key')).toBe(false)
+  })
+})
+
+const reversalResource = {
+  ...earnResource,
+  id: 't-2',
+  attributes: {
+    ...earnResource.attributes,
+    kind: 'reversal',
+    reason: 'refund',
+    externalReference: null,
+    entries: [
+      { account: 'a-pool', amount: 100, currency: 'DEMO' },
+      { account: 'a-1', amount: -100, currency: 'DEMO' },
+    ],
+  },
+  relationships: {
+    accounts: { data: [{ type: 'accounts', id: 'a-1' }] },
+    reverses: { data: { type: 'transactions', id: 't-1' } },
+  },
+  links: { self: '/api/v1/transactions/t-2' },
+}
+
+describe('listWalletTransactions', () => {
+  it("requests a page of the wallet's transactions and parses each with its member points", async () => {
+    const reversedAccount = { ...adaAccount, attributes: { currency: 'DEMO', balance: 0 } }
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: [reversalResource, earnResource],
+        included: [reversedAccount],
+        links: {
+          first: '/api/v1/wallets/w-1/transactions?page[number]=1&page[size]=2',
+          prev: null,
+          next: '/api/v1/wallets/w-1/transactions?page[number]=2&page[size]=2',
+          last: '/api/v1/wallets/w-1/transactions?page[number]=2&page[size]=2',
+        },
+        meta: { total: 3 },
+      }),
+    )
+
+    const page = await api.listWalletTransactions('w/1', { number: 1, size: 2 })
+
+    expect(fetch.mock.calls[0]![0]).toBe(
+      'http://api.test/api/v1/wallets/w%2F1/transactions?page%5Bnumber%5D=1&page%5Bsize%5D=2',
+    )
+    expect(page.total).toBe(3)
+    expect(page.pages.next).toEqual({ number: 2, size: 2 })
+    expect(
+      page.items.map(({ id, kind, reason, reverses, points }) => ({ id, kind, reason, reverses, points })),
+    ).toEqual([
+      {
+        id: 't-2',
+        kind: 'reversal',
+        reason: 'refund',
+        reverses: 't-1',
+        points: [{ amount: -100, currency: 'DEMO' }],
+      },
+      { id: 't-1', kind: 'earn', reason: null, reverses: null, points: [{ amount: 100, currency: 'DEMO' }] },
+    ])
+  })
+})
+
+describe('reverseTransaction', () => {
+  it("posts the reason with the intent's Idempotency-Key and parses the reversal", async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(201, { data: reversalResource, included: [adaAccount] }),
+    )
+
+    const reversal = await api.reverseTransaction(
+      't/1',
+      { reason: 'refund', externalReference: 'rma-7' },
+      'key-2',
+    )
+
+    expect(reversal).toMatchObject({ id: 't-2', kind: 'reversal', reverses: 't-1' })
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/transactions/t%2F1/reversal')
+    expect(init?.method).toBe('POST')
+    expect(new Headers(init?.headers).get('Idempotency-Key')).toBe('key-2')
+    expect(JSON.parse(init?.body as string)).toEqual({
+      data: { type: 'transactions', attributes: { reason: 'refund', externalReference: 'rma-7' } },
+    })
   })
 })
