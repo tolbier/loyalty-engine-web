@@ -182,7 +182,7 @@ Starts after the API serves its endpoints under `/api/v1` (API step 7.3).
 - [x] **4.6** Add the dashboard: a concise overview limited to what the API
   exposes, which is the number of members and the latest ones; step 5.7 adds
   the points activity once the API summarizes it.
-- [ ] **4.7** Test success, validation, insufficient balance, network failure,
+- [x] **4.7** Test success, validation, insufficient balance, network failure,
   and retry with the same key.
 
 Acceptance: the three views of the brief, dashboard, member details, and
