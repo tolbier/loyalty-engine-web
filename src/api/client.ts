@@ -6,10 +6,21 @@ import {
   parseHealthDocument,
   parseMemberCollection,
   parseMemberDocument,
+  parseTransactionCollection,
   parseTransactionDocument,
   parseWalletCollection,
 } from './jsonApi.ts'
-import type { Collection, Health, Member, Movement, NewMember, Page, Transaction, Wallet } from './types.ts'
+import type {
+  Collection,
+  Health,
+  Member,
+  Movement,
+  NewMember,
+  Page,
+  Reversal,
+  Transaction,
+  Wallet,
+} from './types.ts'
 
 const JSON_API = 'application/vnd.api+json'
 
@@ -102,6 +113,24 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
     earnPoints: move('earn'),
 
     redeemPoints: move('redeem'),
+
+    listWalletTransactions: (walletId: string, page?: Page): Promise<Collection<Transaction>> =>
+      request(`${walletPath(walletId)}/transactions`, parseTransactionCollection, { page }),
+
+    reverseTransaction: (
+      transactionId: string,
+      reversal: Reversal,
+      idempotencyKey: string,
+    ): Promise<Transaction> =>
+      request(
+        `/api/v1/transactions/${encodeURIComponent(transactionId)}/reversal`,
+        parseTransactionDocument,
+        {
+          method: 'POST',
+          body: { data: { type: 'transactions', attributes: reversal } },
+          idempotencyKey,
+        },
+      ),
   }
 }
 

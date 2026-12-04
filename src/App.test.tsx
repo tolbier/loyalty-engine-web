@@ -17,6 +17,8 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     createMember: unused,
     earnPoints: unused,
     redeemPoints: unused,
+    listWalletTransactions: () => Promise.resolve(emptyCollection()),
+    reverseTransaction: unused,
     ...overrides,
   }
 }
@@ -238,6 +240,8 @@ describe('App', () => {
             insertedAt: '2026-12-04T10:00:00Z',
             entries: [],
             accounts: [{ currency: 'DEMO', balance }],
+            points: [],
+            reverses: null,
           })
         },
       }),
@@ -248,6 +252,50 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Earn points' }))
 
     expect(await screen.findByRole('cell', { name: '150 DEMO' })).toBeInTheDocument()
+  })
+
+  it('reverses a transaction from the history and reloads the balances and the history', async () => {
+    const user = userEvent.setup()
+    let balance = 150
+    let reversed = false
+    const wallet = () => ({ id: 'w-1', memberId: 'ada', accounts: [{ currency: 'DEMO', balance }] })
+    const noPages = { first: null, prev: null, next: null, last: null }
+    const tx = (id: string, kind: 'earn' | 'reversal', amount: number) => ({
+      id,
+      kind,
+      externalReference: null,
+      reason: kind === 'reversal' ? 'refund' : null,
+      insertedAt: '2026-12-04T10:00:00Z',
+      entries: [],
+      accounts: [{ currency: 'DEMO', balance }],
+      points: [{ amount, currency: 'DEMO' }],
+      reverses: kind === 'reversal' ? 't-1' : null,
+    })
+    renderAt(
+      '/partner/members/ada',
+      fakeApi({
+        getMember: () => Promise.resolve({ ...ada, wallets: [wallet()] }),
+        listMemberWallets: () => Promise.resolve({ items: [wallet()], total: 1, pages: noPages }),
+        listWalletTransactions: () => {
+          const items = reversed
+            ? [tx('t-2', 'reversal', -30), tx('t-1', 'earn', 30)]
+            : [tx('t-1', 'earn', 30)]
+          return Promise.resolve({ items, total: items.length, pages: noPages })
+        },
+        reverseTransaction: () => {
+          reversed = true
+          balance -= 30
+          return Promise.resolve(tx('t-2', 'reversal', -30))
+        },
+      }),
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Reverse transaction t-1' }))
+    await user.selectOptions(screen.getByLabelText('Reason'), 'refund')
+    await user.click(screen.getByRole('button', { name: 'Confirm reversal' }))
+
+    expect(await screen.findByRole('cell', { name: '120 DEMO' })).toBeInTheDocument()
+    expect(await screen.findByText('Reversed')).toBeInTheDocument()
   })
 
   it('shows a not-found page for an unknown URL', () => {

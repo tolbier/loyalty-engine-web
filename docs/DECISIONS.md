@@ -418,3 +418,22 @@ so only the form knows when an intent starts and ends.
 
 - Step 4.3's form uses `useIntentKey` and renews the key on success and when
   its fields change.
+
+## D18. Mirror the API's catalog of reversal reasons
+
+**Status.** Accepted in step 4.4.
+
+**Context.** A reversal requires a reason code from the API's catalog (its
+D32): `refund`, `reward_not_delivered`, `correction`, `fraud`, and `other`.
+The API has no endpoint that lists them, and a free-text field would let the
+user type a code the API rejects with `unknown_reason`.
+
+**Decision.** `api/types.ts` holds the codes as `REVERSAL_REASONS`, and the
+reversal form offers them in a select with readable names. An unknown code in
+a stored transaction is shown as is.
+
+**Reason.** The API's D32 never renames or deletes a reason, so the copy can
+only fall behind when a reason is added, never become wrong.
+
+**Consequences.** A reason added to the API needs a change here too, or an
+endpoint of reasons that the form reads instead.

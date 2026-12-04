@@ -107,6 +107,7 @@ already has the key, and refetches when the key is invalidated.
 | `['members', 'page', page]` | A page of members | `listMembers` |
 | `['members', 'one', id]` | A member | `getMember` |
 | `['members', 'one', id, 'wallets', page]` | A page of a member's wallets | `listMemberWallets` |
+| `['members', 'wallet', id, 'transactions', page]` | A page of a wallet's transactions | `listWalletTransactions` |
 
 ```mermaid
 sequenceDiagram
@@ -150,6 +151,16 @@ after a failure reuses it. A `422` shows next to its field by `source.pointer`,
 such as `too_large` or `unknown_currency`, and `insufficient_balance` as a
 message of the form. After a movement the Partner section invalidates every key
 under `['members']`, so the balances refetch.
+
+`TransactionHistory`, one per wallet on a member's page, lists the wallet's
+transactions newest first, a page at a time, with the points each one put
+into or took from the member, its reference, and its reversal reason. An earn
+or a redemption has a Reverse button, unless a reversal of it is on the same
+page. The reversal form asks for a reason from the API's catalog (D18) and an
+optional reference, keeps one key per intent like the points form, and shows
+`insufficient_balance`, `already_reversed`, and `not_reversible` as messages.
+The history's key sits under `['members']`, so the invalidation after a
+movement or a reversal refreshes balances and history together.
 
 ## Errors
 

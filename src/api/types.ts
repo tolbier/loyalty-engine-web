@@ -56,6 +56,12 @@ export type Entry = {
   currency: string
 }
 
+/** Points that a transaction put into (positive) or took from a member account. */
+export type Points = {
+  amount: number
+  currency: string
+}
+
 /** A ledger transaction, with the balances of the member accounts it touched. */
 export type Transaction = {
   id: string
@@ -65,4 +71,18 @@ export type Transaction = {
   insertedAt: string
   entries: Entry[]
   accounts: Account[]
+  /** The entries of the member accounts: what the member gained or lost. */
+  points: Points[]
+  /** The id of the transaction this one reverses, or null. */
+  reverses: string | null
+}
+
+/** The reason codes of the API's catalog (its D32), never renamed or deleted. */
+export const REVERSAL_REASONS = ['refund', 'reward_not_delivered', 'correction', 'fraud', 'other'] as const
+
+export type ReversalReason = (typeof REVERSAL_REASONS)[number]
+
+export type Reversal = {
+  reason: ReversalReason
+  externalReference?: string
 }

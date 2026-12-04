@@ -175,7 +175,7 @@ Starts after the API serves its endpoints under `/api/v1` (API step 7.3).
 - [x] **4.3** Add the transaction form to earn or redeem points, accepting only
   positive integers, disabling double submission, and showing insufficient
   balance and other domain errors from the API.
-- [ ] **4.4** Show the wallet's transaction history, paginated, and reverse a
+- [x] **4.4** Show the wallet's transaction history, paginated, and reverse a
   transaction from it.
 - [ ] **4.5** Refresh the balance and history only from confirmed API
   responses.

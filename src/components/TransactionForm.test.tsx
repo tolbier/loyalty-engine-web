@@ -21,6 +21,8 @@ const earned: Transaction = {
   insertedAt: '2026-12-04T10:00:00Z',
   entries: [],
   accounts: [{ currency: 'DEMO', balance: 220 }],
+  points: [],
+  reverses: null,
 }
 
 function domainError(code: string, pointer?: string, detail?: string) {
