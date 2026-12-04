@@ -30,6 +30,9 @@ function renderDetails({
       memberId="ada"
       getMember={getMember}
       listMemberWallets={listMemberWallets}
+      earnPoints={() => Promise.reject(new Error('not used'))}
+      redeemPoints={() => Promise.reject(new Error('not used'))}
+      onMoved={() => {}}
       onBack={onBack}
     />,
   )
@@ -80,5 +83,17 @@ describe('MemberDetails', () => {
     await user.click(screen.getByRole('button', { name: 'Back to members' }))
 
     expect(onBack).toHaveBeenCalled()
+  })
+
+  it('offers the points form only for a member with wallets', async () => {
+    const { unmount } = renderDetails({
+      getMember: () => Promise.resolve({ ...ada, wallets: adaWallets.items }),
+    })
+    expect(await screen.findByRole('heading', { name: 'Earn or redeem points' })).toBeInTheDocument()
+    unmount()
+
+    renderDetails()
+    expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Earn or redeem points' })).not.toBeInTheDocument()
   })
 })

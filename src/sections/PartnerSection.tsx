@@ -61,6 +61,7 @@ function MemberRoute({ api }: Props) {
   const { memberId = '' } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
+  const queryClient = useQueryClient()
 
   // Going back keeps the members page the user came from; a member opened
   // by its URL has no such page, so it goes to the first one.
@@ -71,6 +72,9 @@ function MemberRoute({ api }: Props) {
       memberId={memberId}
       getMember={api.getMember}
       listMemberWallets={api.listMemberWallets}
+      earnPoints={api.earnPoints}
+      redeemPoints={api.redeemPoints}
+      onMoved={() => queryClient.invalidateQueries({ queryKey: queryKeys.members.all })}
       onBack={back}
     />
   )

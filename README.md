@@ -102,8 +102,8 @@ configuration.
 src/
   config.ts       reads and validates VITE_API_BASE_URL
   api/            the only code that knows the API's URLs and JSON:API
-  components/     the views: API status, members, details, form
-  queries/        TanStack Query's client and the cache keys of the API's data
+  components/     the views: API status, members, details, forms
+  queries/        TanStack Query's client, the cache keys, and the intent key
   App.tsx         the layout and the routes of each section
   sections/       one per role, with its routes: Partner today
 ```

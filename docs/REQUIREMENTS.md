@@ -172,7 +172,7 @@ Starts after the API serves its endpoints under `/api/v1` (API step 7.3).
   this step is deployed, so the deployed site never breaks.
 - [x] **4.2** Align with the API's idempotency-key contract: generate one key
   per user intent and reuse it on retries of that intent.
-- [ ] **4.3** Add the transaction form to earn or redeem points, accepting only
+- [x] **4.3** Add the transaction form to earn or redeem points, accepting only
   positive integers, disabling double submission, and showing insufficient
   balance and other domain errors from the API.
 - [ ] **4.4** Show the wallet's transaction history, paginated, and reverse a
@@ -200,7 +200,8 @@ Starts with the API's domain and sign-in (API steps 7.4 and 7.5).
   routes.
 - [ ] **5.4** Scope the Partner section to the user's partner (API steps 7.6
   and 7.7): enrol a customer by customer reference and email instead of
-  creating a member.
+  creating a member, and choose the currency of the points form from the
+  partner's programs instead of typing it.
 - [ ] **5.5** Let a partner user create and revoke the partner's API keys (API
   step 7.8).
 - [ ] **5.6** Test sign-in, expired links, role-based navigation, and the

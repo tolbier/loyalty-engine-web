@@ -1,22 +1,36 @@
 import { useQuery } from '@tanstack/react-query'
 import { ApiError } from '../api/errors.ts'
-import type { Collection, Member, Page, Wallet } from '../api/types.ts'
+import type { Collection, Member, Movement, Page, Transaction, Wallet } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
+import { TransactionForm } from './TransactionForm.tsx'
 import { WalletList } from './WalletList.tsx'
 
 type Props = {
   memberId: string
   getMember: (id: string) => Promise<Member>
   listMemberWallets: (memberId: string, page?: Page) => Promise<Collection<Wallet>>
+  earnPoints: Move
+  redeemPoints: Move
+  onMoved: (transaction: Transaction) => void
   onBack: () => void
 }
 
+type Move = (walletId: string, movement: Movement, idempotencyKey: string) => Promise<Transaction>
+
 /**
  * One member, from GET /api/v1/members/:id, and their wallets, from their own
- * endpoint once the member is found.
+ * endpoint once the member is found, with the form that moves their points.
  */
-export function MemberDetails({ memberId, getMember, listMemberWallets, onBack }: Props) {
+export function MemberDetails({
+  memberId,
+  getMember,
+  listMemberWallets,
+  earnPoints,
+  redeemPoints,
+  onMoved,
+  onBack,
+}: Props) {
   const member = useQuery({ queryKey: queryKeys.members.one(memberId), queryFn: () => getMember(memberId) })
   const notFound = member.error instanceof ApiError && member.error.status === 404
 
@@ -35,6 +49,14 @@ export function MemberDetails({ memberId, getMember, listMemberWallets, onBack }
           <h2>{member.data.name}</h2>
           <p>{member.data.email}</p>
           <WalletList memberId={memberId} listMemberWallets={listMemberWallets} />
+          {member.data.wallets.length > 0 && (
+            <TransactionForm
+              wallets={member.data.wallets}
+              earnPoints={earnPoints}
+              redeemPoints={redeemPoints}
+              onMoved={onMoved}
+            />
+          )}
         </>
       )}
     </section>
