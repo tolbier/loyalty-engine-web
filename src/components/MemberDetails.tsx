@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { ApiError } from '../api/errors.ts'
 import type { Collection, Member, Page, Wallet } from '../api/types.ts'
+import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
 import { WalletList } from './WalletList.tsx'
 
@@ -11,47 +12,28 @@ type Props = {
   onBack: () => void
 }
 
-type State =
-  | { kind: 'loading' }
-  | { kind: 'loaded'; member: Member }
-  | { kind: 'not-found' }
-  | { kind: 'failed'; reason: string }
-
 /**
  * One member, from GET /api/members/:id, and their wallets, from their own
  * endpoint once the member is found.
  */
 export function MemberDetails({ memberId, getMember, listMemberWallets, onBack }: Props) {
-  const [state, setState] = useState<State>({ kind: 'loading' })
-
-  useEffect(() => {
-    let active = true
-    setState({ kind: 'loading' })
-    getMember(memberId).then(
-      (member) => active && setState({ kind: 'loaded', member }),
-      (error: unknown) => {
-        if (!active) return
-        if (error instanceof ApiError && error.status === 404) setState({ kind: 'not-found' })
-        else setState({ kind: 'failed', reason: describeError(error) })
-      },
-    )
-    return () => {
-      active = false
-    }
-  }, [getMember, memberId])
+  const member = useQuery({ queryKey: queryKeys.members.one(memberId), queryFn: () => getMember(memberId) })
+  const notFound = member.error instanceof ApiError && member.error.status === 404
 
   return (
     <section>
       <button type="button" onClick={onBack}>
         Back to members
       </button>
-      {state.kind === 'loading' && <p>Loading member…</p>}
-      {state.kind === 'not-found' && <p role="alert">Member not found.</p>}
-      {state.kind === 'failed' && <p role="alert">Could not load the member: {state.reason}.</p>}
-      {state.kind === 'loaded' && (
+      {member.isPending && <p>Loading member…</p>}
+      {notFound && <p role="alert">Member not found.</p>}
+      {member.isError && !notFound && (
+        <p role="alert">Could not load the member: {describeError(member.error)}.</p>
+      )}
+      {member.isSuccess && (
         <>
-          <h2>{state.member.name}</h2>
-          <p>{state.member.email}</p>
+          <h2>{member.data.name}</h2>
+          <p>{member.data.email}</p>
           <WalletList memberId={memberId} listMemberWallets={listMemberWallets} />
         </>
       )}

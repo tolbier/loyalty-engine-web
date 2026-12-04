@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NetworkError } from '../api/errors.ts'
 import type { Collection, Member, Wallet } from '../api/types.ts'
+import { renderWithQueries } from '../test/renderWithQueries.tsx'
 import { MemberDetails } from './MemberDetails.tsx'
 
 const ada: Member = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
@@ -24,7 +25,7 @@ function renderDetails({
   listMemberWallets?: (id: string) => Promise<Collection<Wallet>>
   onBack?: () => void
 } = {}) {
-  return render(
+  return renderWithQueries(
     <MemberDetails
       memberId="ada"
       getMember={getMember}

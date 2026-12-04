@@ -154,8 +154,9 @@ deployment is documented.
 - [x] **3.4** Add a GitHub Actions workflow running lint, type check, tests,
   and build, which deploys `main` with Wrangler only when they pass, replacing
   Workers Builds.
-- [ ] **3.5** Decide server-state handling, plain hooks or TanStack Query,
-  before the views grow, and record the reason.
+- [x] **3.5** Decide server-state handling, plain hooks or TanStack Query,
+  before the views grow, and record the reason: TanStack Query, with the
+  current views moved to it.
 
 Acceptance: CI is green and the decisions are documented, without presenting
 planned behavior as implemented.

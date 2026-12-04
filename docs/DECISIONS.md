@@ -95,7 +95,8 @@ could later generate these types.
 ## D6. Use built-in React state, with no router or state library
 
 **Status.** Accepted in steps 1.5 and 1.6. D12 moved the selected member and
-the members page into the URL in step 3.2; step 3.5 decides on server state.
+the members page into the URL in step 3.2, and D15 moved the server state to
+TanStack Query in step 3.5.
 
 **Context.** The brief starts without Redux and with React's own tools, and
 the MVP has two views: the members and one member's details.
@@ -318,3 +319,47 @@ start.
   it means replacing that secret.
 - The repository still accepts direct pushes to `main`, so a failing check
   shows after the push, but it blocks the deployment.
+
+## D15. Keep server state in TanStack Query
+
+**Status.** Accepted in step 3.5. Replaces the effects and state of D6 for
+data from the API.
+
+**Context.** Each view loaded its data in a `useEffect`, kept it in
+`useState`, and ignored late answers with a flag; creating a member reloaded
+the list through a key passed down from its section. The ledger of section 4
+writes and must then refresh the balance, the history, and the dashboard,
+sign-in adds the current user to every view, and section 8 refreshes data on
+real-time events. Doing that by hand would grow a cache of our own.
+
+**Decision.**
+
+- TanStack Query holds the data of the API. Reads use `useQuery` with a key
+  from `queryKeys` in `src/queries/keys.ts`, and a function of the API client
+  as the query function, so the client, its types, and its errors stay as
+  they are (D4).
+- Writes use `useMutation`. After the API confirms one, the section
+  invalidates the keys it changes, such as every page of members after a
+  creation, and the views refetch. No optimistic updates: the app still shows
+  only what the API confirms (D8).
+- `createQueryClient` in `src/queries/queryClient.ts` sets the policy: a read
+  is retried once after a network failure, an answer of the API is final,
+  and a write is never retried on its own, since the idempotency keys of
+  step 4.2 decide when retrying is safe.
+- `main.tsx` provides one client to the app. Tests render with a fresh client
+  that never retries, through `renderWithQueries`, and keep passing fake API
+  functions (D7).
+- React Router stays in its declarative mode; its loaders and actions are not
+  used.
+
+**Reason.** Caching, invalidation after writes, deduplication, and races are
+what TanStack Query is built for, and the brief names it. The views keep
+deciding what to show; the library decides when to fetch.
+
+**Consequences.**
+
+- Views render from a query's `isPending`, `isError`, and `data` instead of
+  their own union states; the not-found state of a member is a 404 error.
+- Data seen once is shown from the cache while it refetches, for example when
+  going back to a page of members.
+- The bundle grows by about 35 kB, 10 kB compressed.

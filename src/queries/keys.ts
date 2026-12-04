@@ -1,0 +1,15 @@
+import type { Page } from '../api/types.ts'
+
+/**
+ * The cache keys of the API's resources. A key's prefix covers everything
+ * below it, so invalidating `members.all` refreshes every page of members.
+ */
+export const queryKeys = {
+  health: ['health'] as const,
+  members: {
+    all: ['members'] as const,
+    page: (page: Page | undefined) => ['members', 'page', page ?? null] as const,
+    one: (id: string) => ['members', 'one', id] as const,
+    wallets: (id: string, page: Page | undefined) => ['members', 'one', id, 'wallets', page ?? null] as const,
+  },
+}

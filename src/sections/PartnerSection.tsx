@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { ApiClient } from '../api/client.ts'
 import type { Page } from '../api/types.ts'
 import { MemberDetails } from '../components/MemberDetails.tsx'
 import { MemberForm } from '../components/MemberForm.tsx'
 import { MemberList } from '../components/MemberList.tsx'
+import { queryKeys } from '../queries/keys.ts'
 
 type Props = {
   api: ApiClient
@@ -34,7 +36,7 @@ function pageFrom(params: URLSearchParams): Page | undefined {
 function MembersRoute({ api }: Props) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const [reloadKey, setReloadKey] = useState(0)
+  const queryClient = useQueryClient()
   // The list reloads when its page changes, so keep the object while the URL does.
   const page = useMemo(() => pageFrom(params), [params])
 
@@ -42,7 +44,7 @@ function MembersRoute({ api }: Props) {
     <>
       <MemberForm
         createMember={api.createMember}
-        onCreated={() => setReloadKey((key) => key + 1)}
+        onCreated={() => queryClient.invalidateQueries({ queryKey: queryKeys.members.all })}
         onView={(id) => navigate(memberPath(id))}
       />
       <MemberList
@@ -50,7 +52,6 @@ function MembersRoute({ api }: Props) {
         page={page}
         onPageChange={({ number, size }) => setParams({ page: String(number), size: String(size) })}
         onSelect={(id) => navigate(memberPath(id))}
-        reloadKey={reloadKey}
       />
     </>
   )

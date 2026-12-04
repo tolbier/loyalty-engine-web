@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { App } from './App.tsx'
 import type { ApiClient } from './api/client.ts'
 import type { Collection, Member, Page } from './api/types.ts'
+import { renderWithQueries } from './test/renderWithQueries.tsx'
 
 function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
   const unused = () => Promise.reject(new Error('not used in this test'))
@@ -24,7 +25,7 @@ const ada: Member = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com',
 
 /** Renders the app at a URL, as the browser would open it. */
 function renderAt(path: string, api: ApiClient) {
-  return render(
+  return renderWithQueries(
     <MemoryRouter initialEntries={[path]}>
       <App api={api} />
     </MemoryRouter>,

@@ -1,8 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { NetworkError } from '../api/errors.ts'
 import type { Collection, Page, Wallet } from '../api/types.ts'
+import { renderWithQueries } from '../test/renderWithQueries.tsx'
 import { WalletList } from './WalletList.tsx'
 
 function wallets(items: Wallet[], { total = items.length, number = 1, last = 1 } = {}): Collection<Wallet> {
@@ -25,14 +26,14 @@ const w3: Wallet = { id: 'w-3', memberId: 'ada', accounts: [{ currency: 'ACME', 
 
 describe('WalletList', () => {
   it('shows that the wallets are loading while the request is pending', () => {
-    render(<WalletList memberId="ada" listMemberWallets={() => new Promise(() => {})} />)
+    renderWithQueries(<WalletList memberId="ada" listMemberWallets={() => new Promise(() => {})} />)
 
     expect(screen.getByText('Loading wallets…')).toBeInTheDocument()
   })
 
   it('requests the wallets of the member and shows their balances', async () => {
     const listMemberWallets = vi.fn(() => Promise.resolve(wallets([w1, w2])))
-    render(<WalletList memberId="ada" listMemberWallets={listMemberWallets} />)
+    renderWithQueries(<WalletList memberId="ada" listMemberWallets={listMemberWallets} />)
 
     const table = await screen.findByRole('table', { name: 'Wallets' })
     const rows = within(table).getAllByRole('row')
@@ -50,13 +51,15 @@ describe('WalletList', () => {
   })
 
   it('shows a message when the member has no wallets', async () => {
-    render(<WalletList memberId="ada" listMemberWallets={() => Promise.resolve(wallets([]))} />)
+    renderWithQueries(<WalletList memberId="ada" listMemberWallets={() => Promise.resolve(wallets([]))} />)
 
     expect(await screen.findByText('This member has no wallets.')).toBeInTheDocument()
   })
 
   it('shows an error when the wallets cannot be loaded', async () => {
-    render(<WalletList memberId="ada" listMemberWallets={() => Promise.reject(new NetworkError())} />)
+    renderWithQueries(
+      <WalletList memberId="ada" listMemberWallets={() => Promise.reject(new NetworkError())} />,
+    )
 
     expect(
       await screen.findByText('Could not load the wallets: the API could not be reached.'),
@@ -72,7 +75,7 @@ describe('WalletList', () => {
           : wallets([w1, w2], { total: 3, number: 1, last: 2 }),
       ),
     )
-    render(<WalletList memberId="ada" listMemberWallets={listMemberWallets} />)
+    renderWithQueries(<WalletList memberId="ada" listMemberWallets={listMemberWallets} />)
 
     expect(await screen.findByText('Page 1 of 2 · 3 wallets')).toBeInTheDocument()
 

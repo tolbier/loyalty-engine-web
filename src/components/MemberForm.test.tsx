@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NetworkError } from '../api/errors.ts'
 import type { Member, NewMember } from '../api/types.ts'
+import { renderWithQueries } from '../test/renderWithQueries.tsx'
 import { MemberForm } from './MemberForm.tsx'
 
 const ada: Member = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
@@ -12,7 +13,7 @@ function setup(createMember: (member: NewMember) => Promise<Member> = () => Prom
   const onCreated = vi.fn()
   const onView = vi.fn()
   const create = vi.fn(createMember)
-  render(<MemberForm createMember={create} onCreated={onCreated} onView={onView} />)
+  renderWithQueries(<MemberForm createMember={create} onCreated={onCreated} onView={onView} />)
 
   const fill = async (name: string, email: string) => {
     if (name) await user.type(screen.getByLabelText('Name'), name)

@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { ApiError } from '../api/errors.ts'
 import type { Member, NewMember } from '../api/types.ts'
@@ -49,10 +50,22 @@ export function MemberForm({ createMember, onCreated, onView }: Props) {
   const [values, setValues] = useState<NewMember>({ name: '', email: '' })
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
-  const [pending, setPending] = useState(false)
-  const [created, setCreated] = useState<Member | null>(null)
+  const creation = useMutation({
+    mutationFn: (member: NewMember) => createMember(member),
+    onSuccess: (confirmed) => {
+      setValues({ name: '', email: '' })
+      onCreated(confirmed)
+    },
+    onError: (error) => {
+      const serverErrors = fieldErrorsFrom(error)
+      if (serverErrors) setFieldErrors(serverErrors)
+      else setFormError(`Could not create the member: ${describeError(error)}.`)
+    },
+  })
+  const pending = creation.isPending
+  const created = creation.data
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending) return
 
@@ -60,22 +73,10 @@ export function MemberForm({ createMember, onCreated, onView }: Props) {
     const localErrors = checkLocally(member)
     setFieldErrors(localErrors)
     setFormError(null)
-    setCreated(null)
+    creation.reset()
     if (Object.keys(localErrors).length > 0) return
 
-    setPending(true)
-    try {
-      const confirmed = await createMember(member)
-      setValues({ name: '', email: '' })
-      setCreated(confirmed)
-      onCreated(confirmed)
-    } catch (error) {
-      const serverErrors = fieldErrorsFrom(error)
-      if (serverErrors) setFieldErrors(serverErrors)
-      else setFormError(`Could not create the member: ${describeError(error)}.`)
-    } finally {
-      setPending(false)
-    }
+    creation.mutate(member)
   }
 
   const field = (name: Field, label: string, type: string) => {

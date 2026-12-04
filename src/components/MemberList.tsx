@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import type { Collection, Member, Page } from '../api/types.ts'
+import { queryKeys } from '../queries/keys.ts'
 import { formatBalances } from './balances.ts'
 import { describeError } from './describeError.ts'
 import { Pagination } from './Pagination.tsx'
@@ -10,42 +11,20 @@ type Props = {
   page: Page | undefined
   onPageChange: (page: Page) => void
   onSelect: (memberId: string) => void
-  /** Changing it reloads the current page, for example after a member is created. */
-  reloadKey?: number
 }
-
-type State =
-  | { kind: 'loading' }
-  | { kind: 'loaded'; members: Collection<Member> }
-  | { kind: 'failed'; reason: string }
 
 const points = (member: Member) => formatBalances(member.wallets.flatMap((wallet) => wallet.accounts))
 
 /** The members, a page at a time, with navigation from the API's pagination links. */
-export function MemberList({ listMembers, page, onPageChange, onSelect, reloadKey = 0 }: Props) {
-  const [state, setState] = useState<State>({ kind: 'loading' })
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reloadKey only triggers a reload
-  useEffect(() => {
-    let active = true
-    setState({ kind: 'loading' })
-    listMembers(page).then(
-      (members) => active && setState({ kind: 'loaded', members }),
-      (error: unknown) => active && setState({ kind: 'failed', reason: describeError(error) }),
-    )
-    return () => {
-      active = false
-    }
-  }, [listMembers, page, reloadKey])
+export function MemberList({ listMembers, page, onPageChange, onSelect }: Props) {
+  const members = useQuery({ queryKey: queryKeys.members.page(page), queryFn: () => listMembers(page) })
 
   return (
     <section aria-labelledby="members-heading">
       <h2 id="members-heading">Members</h2>
-      {state.kind === 'loading' && <p>Loading members…</p>}
-      {state.kind === 'failed' && <p role="alert">Could not load members: {state.reason}.</p>}
-      {state.kind === 'loaded' && (
-        <MembersPage members={state.members} onPage={onPageChange} onSelect={onSelect} />
-      )}
+      {members.isPending && <p>Loading members…</p>}
+      {members.isError && <p role="alert">Could not load members: {describeError(members.error)}.</p>}
+      {members.isSuccess && <MembersPage members={members.data} onPage={onPageChange} onSelect={onSelect} />}
     </section>
   )
 }

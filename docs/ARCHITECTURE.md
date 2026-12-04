@@ -23,7 +23,7 @@ directly. Cloudflare Access guards the site, not the API (D10).
 
 ```text
 src/
-  main.tsx        renders App with the configured API client
+  main.tsx        renders App with the API client, the query client, and the router
   config.ts       reads and validates VITE_API_BASE_URL
   App.tsx         the layout, the sections' navigation, and their routes
   api/
@@ -31,19 +31,22 @@ src/
     jsonApi.ts    parsers from JSON:API documents to the client's types
     types.ts      Member, Wallet, Account, Collection, Page, Health
     errors.ts     ApiError, NetworkError, ResponseFormatError
+  queries/        the query client's policy and the cache keys of the API's data
   sections/       one folder of routes per role: PartnerSection today
   components/     the views and their pure helpers
-  test/setup.ts   jest-dom matchers and cleanup for the tests
+  test/           jest-dom setup, and renderWithQueries for component tests
 ```
 
 ```mermaid
 flowchart TD
   Main[main.tsx] --> Client[api/client.ts]
-  Main -->|BrowserRouter| App[App.tsx]
+  Main -->|QueryClientProvider, BrowserRouter| App[App.tsx]
+  Main --> QueryClient[queries/queryClient.ts]
   Client --> Config[config.ts]
   Client --> Parsers[api/jsonApi.ts]
   App -->|API client| Sections[sections]
   Sections -->|API functions as props| Views[components]
+  Views -->|useQuery, useMutation| Keys[queries/keys.ts]
   Views --> Types[api/types.ts and errors.ts]
 ```
 
@@ -91,31 +94,42 @@ members comes from the URL, and a member's details go back to it.
 
 ## Data flow
 
-A view calls its API function in an effect when it mounts or its input, such
-as the page in the URL, changes, and renders a state that is
-loading, loaded, or failed, ignoring answers that arrive after it changed.
+TanStack Query holds the data of the API (D15). A view asks for its data with
+`useQuery`, a key from `queryKeys`, and a function of the API client, and
+renders whether it is pending, failed, or loaded. The cache answers when it
+already has the key, and refetches when the key is invalidated.
+
+| Key | Data | Function |
+| --- | --- | --- |
+| `['health']` | Readiness of the API | `getHealth` |
+| `['members', 'page', page]` | A page of members | `listMembers` |
+| `['members', 'one', id]` | A member | `getMember` |
+| `['members', 'one', id, 'wallets', page]` | A page of a member's wallets | `listMemberWallets` |
 
 ```mermaid
 sequenceDiagram
   participant View as Component
+  participant Cache as Query cache
   participant Client as API client
   participant Api as API
-  View->>View: state = loading
-  View->>Client: listMembers(page)
-  Client->>Api: GET /api/members?page[number]&page[size]
-  Api-->>Client: JSON:API document or error document
-  alt success
-    Client-->>View: Collection of Member
-    View->>View: state = loaded
-  else error
-    Client-->>View: ApiError, NetworkError, or ResponseFormatError
-    View->>View: state = failed, with describeError
+  View->>Cache: useQuery(['members', 'page', page])
+  alt cached
+    Cache-->>View: data, refetched in the background when stale
+  else not cached
+    Cache->>Client: listMembers(page)
+    Client->>Api: GET /api/members?page[number]&page[size]
+    Api-->>Client: JSON:API document or error document
+    Client-->>Cache: Collection of Member, or a typed error
+    Cache-->>View: data or error
   end
 ```
 
-A write follows the same flow: the form disables itself while pending, and
-the list reloads only after the API returns the created member. A validation
-error's `source.pointer` places its message on the field.
+A write uses `useMutation`: the form disables itself while pending, and after
+the API returns the created member, the Partner section invalidates every key
+under `['members']`, so the list refetches. A validation error's
+`source.pointer` places its message on the field. A read is retried once
+after a network failure; an answer of the API is final, and writes are never
+retried on their own.
 
 ## Errors
 
@@ -134,8 +148,9 @@ is missing or not an http(s) URL (D3).
 ## Tests
 
 Vitest runs in jsdom with React Testing Library. Tests sit next to their code.
-Component tests use fake API functions, and the client's tests a fake `fetch`
-(D7), so `npm test` needs neither the API nor configuration.
+Component tests use fake API functions, rendered with `renderWithQueries`, a
+fresh query client that never retries, and the client's tests a fake `fetch`
+(D7, D15), so `npm test` needs neither the API nor configuration.
 
 ## Code quality
 
