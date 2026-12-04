@@ -139,7 +139,17 @@ retried on their own.
 `Idempotency-Key`, and resolve with the transaction and the new balances of the
 member accounts it touched. The key is one per user intent (D17): a form takes
 it from `useIntentKey`, reuses it on the user's retries, and renews it once
-the intent is settled. No form calls them yet; step 4.3 adds the first.
+the intent is settled.
+
+`TransactionForm`, on a member's page when the member has wallets, earns or
+redeems points in one of them. It accepts only positive whole amounts, fills the
+currency from the wallet's first account, or leaves it to be typed until step
+5.4 offers the partner's programs, disables itself while a request is pending,
+and renews the key after a success or any change of the movement, so a retry
+after a failure reuses it. A `422` shows next to its field by `source.pointer`,
+such as `too_large` or `unknown_currency`, and `insufficient_balance` as a
+message of the form. After a movement the Partner section invalidates every key
+under `['members']`, so the balances refetch.
 
 ## Errors
 

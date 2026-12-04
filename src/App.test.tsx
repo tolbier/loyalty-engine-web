@@ -214,6 +214,42 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument()
   })
 
+  it('earns points for a member and reloads the wallet balances', async () => {
+    const user = userEvent.setup()
+    let balance = 120
+    const wallet = () => ({ id: 'w-1', memberId: 'ada', accounts: [{ currency: 'DEMO', balance }] })
+    renderAt(
+      '/partner/members/ada',
+      fakeApi({
+        getMember: () => Promise.resolve({ ...ada, wallets: [wallet()] }),
+        listMemberWallets: () =>
+          Promise.resolve({
+            items: [wallet()],
+            total: 1,
+            pages: { first: null, prev: null, next: null, last: null },
+          }),
+        earnPoints: (_walletId, { amount }) => {
+          balance += amount
+          return Promise.resolve({
+            id: 't-1',
+            kind: 'earn',
+            externalReference: null,
+            reason: null,
+            insertedAt: '2026-12-04T10:00:00Z',
+            entries: [],
+            accounts: [{ currency: 'DEMO', balance }],
+          })
+        },
+      }),
+    )
+
+    expect(await screen.findByRole('cell', { name: '120 DEMO' })).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Amount'), '30')
+    await user.click(screen.getByRole('button', { name: 'Earn points' }))
+
+    expect(await screen.findByRole('cell', { name: '150 DEMO' })).toBeInTheDocument()
+  })
+
   it('shows a not-found page for an unknown URL', () => {
     renderAt('/nowhere', fakeApi())
 
