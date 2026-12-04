@@ -25,12 +25,13 @@ directly. Cloudflare Access guards the site, not the API (D10).
 src/
   main.tsx        renders App with the configured API client
   config.ts       reads and validates VITE_API_BASE_URL
-  App.tsx         holds the selected member and the members page
+  App.tsx         the layout, the sections' navigation, and their routes
   api/
     client.ts     URLs, headers, and the request flow
     jsonApi.ts    parsers from JSON:API documents to the client's types
     types.ts      Member, Wallet, Account, Collection, Page, Health
     errors.ts     ApiError, NetworkError, ResponseFormatError
+  sections/       one folder of routes per role: PartnerSection today
   components/     the views and their pure helpers
   test/setup.ts   jest-dom matchers and cleanup for the tests
 ```
@@ -38,15 +39,40 @@ src/
 ```mermaid
 flowchart TD
   Main[main.tsx] --> Client[api/client.ts]
-  Main --> App[App.tsx]
+  Main -->|BrowserRouter| App[App.tsx]
   Client --> Config[config.ts]
   Client --> Parsers[api/jsonApi.ts]
-  App -->|API functions as props| Views[components]
+  App -->|API client| Sections[sections]
+  Sections -->|API functions as props| Views[components]
   Views --> Types[api/types.ts and errors.ts]
 ```
 
-Only `src/api/` knows the API's URLs and documents (D4). Components receive
-the API functions they use as props, so they never import the client.
+Only `src/api/` knows the API's URLs and documents (D4). Sections receive the
+client from `App`, and components the API functions they use as props, so
+they never import the client.
+
+## Routes
+
+The app has one section per role, each under its own path (D12). Only the
+Partner section exists.
+
+| Path | Shows |
+| --- | --- |
+| `/` | Redirects to `/partner` |
+| `/partner` | The member form and the first page of members |
+| `/partner?page=2&size=10` | That page of members |
+| `/partner/members/:id` | A member's details, wallets, and balances |
+| Any other path | A not-found page with a link to the Partner section |
+
+```mermaid
+flowchart TD
+  Root["/"] -->|redirect| Partner["/partner?page&size"]
+  Partner -->|select or create a member| Member["/partner/members/:id"]
+  Member -->|back| Partner
+  Unknown["unknown path"] --> NotFound[not-found page]
+```
+
+A navigation above the routes links each section and marks the current one.
 
 ## Views
 
@@ -59,12 +85,14 @@ the API functions they use as props, so they never import the client.
 | `MemberDetails` | A member, their wallets, and balances, or not found | `getMember`, `listMemberWallets` |
 | `WalletList` | Each wallet's balances per currency | None |
 
-`App` switches between the members view (form and list) and a member's
-details with plain state (D6). There is no router yet.
+`PartnerSection` shows the members view, the form and the list, at
+`/partner`, and a member's details at `/partner/members/:id`. The page of
+members comes from the URL, and a member's details go back to it.
 
 ## Data flow
 
-A view calls its API function in an effect, and renders a state that is
+A view calls its API function in an effect when it mounts or its input, such
+as the page in the URL, changes, and renders a state that is
 loading, loaded, or failed, ignoring answers that arrive after it changed.
 
 ```mermaid

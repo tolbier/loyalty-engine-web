@@ -94,8 +94,8 @@ could later generate these types.
 
 ## D6. Use built-in React state, with no router or state library
 
-**Status.** Accepted in steps 1.5 and 1.6. Step 3.2 adds React Router, and
-step 3.5 decides on server state.
+**Status.** Accepted in steps 1.5 and 1.6. D12 moved the selected member and
+the members page into the URL in step 3.2; step 3.5 decides on server state.
 
 **Context.** The brief starts without Redux and with React's own tools, and
 the MVP has two views: the members and one member's details.
@@ -106,8 +106,8 @@ the MVP has two views: the members and one member's details.
 ignoring answers that arrive after it changed. Creating a member reloads the
 list through a key.
 
-**Consequences.** There are no URLs per view, so a reload shows the members
-list again; step 3.2 adds routes.
+**Consequences.** There were no URLs per view, so a reload showed the members
+list again, until D12.
 
 ## D7. Test with fake API functions, next to the code
 
@@ -202,3 +202,42 @@ they mean in React.
 
 **Consequences.** New sections follow the same shape: functions of the API
 client passed to views, union states, and tests with fakes.
+
+## D12. Organize one app in sections per role with React Router
+
+**Status.** Accepted in step 3.2.
+
+**Context.** The roadmap first planned one app per audience: partners,
+operators, and members. The API's D42 gives people one identity with roles
+and one sign-in, so a user with several roles would have had to switch apps.
+The MVP also kept its view in state, so a reload or a shared link lost it.
+
+**Decision.**
+
+- One app with a section per role, each under its own path: `/partner` now,
+  and `/operator` and `/wallet` when their API sections start. `/` opens the
+  Partner section until sign-in chooses the section from the user's roles
+  (step 5.3). A navigation lists the sections, and an unknown path shows a
+  not-found page.
+- React Router, in its declarative mode: `BrowserRouter` in `main.tsx`,
+  `Routes` in `App` and in each section. Its data mode, with loaders and
+  actions, is left out until step 3.5 decides on server state.
+- The URL holds what identifies a view: `/partner?page=2&size=10` for a page
+  of members and `/partner/members/:id` for a member. Going back from a member
+  returns to the page the user came from, or to the first one when the member
+  was opened by its URL.
+- Each section lives in `src/sections/` and passes the API client's functions
+  to the components, as before (D4, D11).
+
+**Reason.** One sign-in for several roles needs one app, and sections keep
+each role's views apart without the cost of several builds and deployments.
+URLs make every view reloadable and shareable. React Router is the router the
+brief names; its declarative mode is enough for views that already load their
+own data.
+
+**Consequences.**
+
+- The Worker already answers every path with `index.html` (D9), so deep links
+  work in production.
+- Section 5 guards each section's routes by role, and the Operator and Wallet
+  sections add their own routes.

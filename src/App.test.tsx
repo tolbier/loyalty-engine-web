@@ -1,8 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { App } from './App.tsx'
 import type { ApiClient } from './api/client.ts'
+import type { Collection, Member, Page } from './api/types.ts'
 
 function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
   const unused = () => Promise.reject(new Error('not used in this test'))
@@ -16,9 +18,22 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
   }
 }
 
+const noPages = { first: null, prev: null, next: null, last: null }
+const emptyCollection = <T,>(): Collection<T> => ({ items: [], total: 0, pages: noPages })
+const ada: Member = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
+
+/** Renders the app at a URL, as the browser would open it. */
+function renderAt(path: string, api: ApiClient) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <App api={api} />
+    </MemoryRouter>,
+  )
+}
+
 describe('App', () => {
   it('renders the application title', () => {
-    render(<App api={fakeApi()} />)
+    renderAt('/', fakeApi())
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Loyalty Engine' }),
@@ -26,24 +41,23 @@ describe('App', () => {
   })
 
   it('shows the members', async () => {
-    render(
-      <App
-        api={fakeApi({
+    renderAt(
+      '/',
+      fakeApi({
           listMembers: () =>
             Promise.resolve({
               items: [{ id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }],
               total: 1,
               pages: { first: null, prev: null, next: null, last: null },
             }),
-        })}
-      />,
+      }),
     )
 
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
   })
 
   it('shows the API status', async () => {
-    render(<App api={fakeApi()} />)
+    renderAt('/', fakeApi())
 
     expect(await screen.findByText('API available')).toBeInTheDocument()
   })
@@ -51,9 +65,9 @@ describe('App', () => {
   it('opens the details of a selected member and goes back to the list', async () => {
     const user = userEvent.setup()
     const ada = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
-    render(
-      <App
-        api={fakeApi({
+    renderAt(
+      '/',
+      fakeApi({
           listMembers: () =>
             Promise.resolve({
               items: [ada],
@@ -67,8 +81,7 @@ describe('App', () => {
               total: 0,
               pages: { first: null, prev: null, next: null, last: null },
             }),
-        })}
-      />,
+      }),
     )
 
     await user.click(await screen.findByRole('button', { name: 'Ada Lovelace' }))
@@ -85,9 +98,9 @@ describe('App', () => {
     const user = userEvent.setup()
     const member = (id: string, name: string) => ({ id, name, email: `${id}@example.com`, wallets: [] })
     const page = (number: number) => ({ number, size: 1 })
-    render(
-      <App
-        api={fakeApi({
+    renderAt(
+      '/',
+      fakeApi({
           listMembers: (requested) =>
             Promise.resolve(
               requested?.number === 2
@@ -109,8 +122,7 @@ describe('App', () => {
               total: 0,
               pages: { first: null, prev: null, next: null, last: null },
             }),
-        })}
-      />,
+      }),
     )
 
     await user.click((await screen.findAllByRole('button', { name: 'Next' }))[0]!)
@@ -125,9 +137,9 @@ describe('App', () => {
     const user = userEvent.setup()
     const ada = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
     let created = false
-    render(
-      <App
-        api={fakeApi({
+    renderAt(
+      '/',
+      fakeApi({
           listMembers: () =>
             Promise.resolve({
               items: created ? [ada] : [],
@@ -138,8 +150,7 @@ describe('App', () => {
             created = true
             return Promise.resolve(ada)
           },
-        })}
-      />,
+      }),
     )
 
     expect(await screen.findByText('No members yet.')).toBeInTheDocument()
@@ -149,5 +160,63 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Create member' }))
 
     expect(await screen.findByRole('button', { name: 'Ada Lovelace' })).toBeInTheDocument()
+  })
+
+  it('opens the partner section from the root URL', async () => {
+    renderAt('/', fakeApi({ listMembers: () => Promise.resolve(emptyCollection<Member>()) }))
+
+    expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Partner' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('opens a member from its URL', async () => {
+    renderAt(
+      '/partner/members/ada',
+      fakeApi({
+        getMember: (id) => (id === 'ada' ? Promise.resolve(ada) : Promise.reject(new Error(id))),
+        listMemberWallets: () => Promise.resolve(emptyCollection()),
+      }),
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeInTheDocument()
+  })
+
+  it('opens the members page of the URL', async () => {
+    const requested: (Page | undefined)[] = []
+    renderAt(
+      '/partner?page=2&size=10',
+      fakeApi({
+        listMembers: (page) => {
+          requested.push(page)
+          return Promise.resolve(emptyCollection<Member>())
+        },
+      }),
+    )
+
+    expect(await screen.findByText('No members yet.')).toBeInTheDocument()
+    expect(requested).toEqual([{ number: 2, size: 10 }])
+  })
+
+  it('goes back to the members from a member opened by its URL', async () => {
+    const user = userEvent.setup()
+    renderAt(
+      '/partner/members/ada',
+      fakeApi({
+        getMember: () => Promise.resolve(ada),
+        listMemberWallets: () => Promise.resolve(emptyCollection()),
+        listMembers: () => Promise.resolve(emptyCollection<Member>()),
+      }),
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Back to members' }))
+
+    expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument()
+  })
+
+  it('shows a not-found page for an unknown URL', () => {
+    renderAt('/nowhere', fakeApi())
+
+    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to the partner section' })).toHaveAttribute('href', '/partner')
   })
 })

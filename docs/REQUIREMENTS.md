@@ -144,7 +144,7 @@ deployment is documented.
 - [x] **3.1** Create `docs/ARCHITECTURE.md` and `docs/DECISIONS.md`, recording
   the decisions taken in sections 1 and 2 and how the project's engineering
   principles apply to a React frontend.
-- [ ] **3.2** Organize the client as one app with a section per role, Partner,
+- [x] **3.2** Organize the client as one app with a section per role, Partner,
   Operator, and Wallet, with React Router: the current client becomes the
   Partner section, and the other sections are added when their API sections
   start. This replaces the workspace of one app per audience, following the

@@ -89,7 +89,8 @@ src/
   config.ts       reads and validates VITE_API_BASE_URL
   api/            the only code that knows the API's URLs and JSON:API
   components/     the views: API status, members, details, form
-  App.tsx         chooses between the members and a member's details
+  App.tsx         the layout and the routes of each section
+  sections/       one per role, with its routes: Partner today
 ```
 
 Tests sit next to the code they test, as `*.test.ts` and `*.test.tsx`.
