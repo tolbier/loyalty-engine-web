@@ -1,0 +1,204 @@
+# Design decisions
+
+This document records the design decisions of the web client, their reasons,
+and their consequences. A decision describes what was agreed; see
+[the architecture](ARCHITECTURE.md) for the current state. Decisions shared
+with the API, such as its contract or identity and access, live in
+[the API's decisions](https://github.com/tolbier/loyalty-engine-api/blob/main/docs/DECISIONS.md).
+
+## D1. Keep decisions in this document
+
+**Status.** Accepted in step 3.1.
+
+**Context.** Sections 1 and 2 took their decisions in the roadmap, the README,
+and `docs/DEPLOYMENT.md`, with no single place that explains why.
+
+**Decision.** Record each decision here, numbered, with its context, decision,
+reason, and consequences. A later decision that changes an earlier one says so
+and leaves the earlier one as history. The roadmap states what to build; this
+document, why.
+
+**Consequences.** Each roadmap step that makes a design choice adds or updates
+a decision. D2 to D10 record, after the fact, the decisions of sections 1
+and 2.
+
+## D2. Build a standalone React, TypeScript, and Vite application
+
+**Status.** Accepted in step 1.1.
+
+**Context.** The brief asks for two independent applications: the frontend has
+its own repository, dependencies, build, and deployment, and never imports
+backend code.
+
+**Decision.** A React application in TypeScript, built by Vite and tested with
+Vitest and React Testing Library. TypeScript is strict. Node.js is pinned in
+`.node-version` and npm in `packageManager`, so local runs and Workers Builds
+use the same versions (D9).
+
+**Consequences.** The client reaches the API only over HTTP, and its types for
+the API are its own (D5).
+
+## D3. Read the API base URL from committed environment files
+
+**Status.** Accepted in step 1.2; production URL since step 2.3.
+
+**Context.** The brief forbids a hard-coded production URL, and the build runs
+on Cloudflare, where build variables cannot differ between production and
+previews.
+
+**Decision.** `VITE_API_BASE_URL` comes from `.env.development` for
+`npm run dev` and `.env.production` for every build, both committed, since the
+URL is public and ends up in the JavaScript. An ignored `.env.local` or the
+environment overrides it. `config.ts` validates it on load: a missing value,
+or one that is not an http(s) URL, fails with a message that says so.
+
+**Consequences.** Preview builds call the production API, whose CORS rejects
+their origins, so previews only show the interface. The tests set their own
+URL in `vite.config.ts`.
+
+## D4. Keep the API behind one client module
+
+**Status.** Accepted in step 1.3.
+
+**Context.** Components that build URLs or read JSON:API would spread the
+contract through the views and make them hard to test.
+
+**Decision.** `src/api/` is the only code that knows the API's URLs, headers,
+and JSON:API documents. `createApiClient` returns one function per operation,
+which resolves with typed values or rejects with one of three errors:
+`ApiError` with the error objects when the API answers with an error
+document, `NetworkError` when no response arrives, including CORS failures,
+and `ResponseFormatError` when a response has another shape. Components
+receive only the functions they use, as props, and `App` passes them from the
+one client built in `main.tsx`.
+
+**Consequences.** A change of the API's contract touches `src/api/` only, and
+components are tested with fake functions (D7).
+
+## D5. Parse responses by hand into the client's own types
+
+**Status.** Accepted in step 1.3; wallet accounts since step 2.7.
+
+**Context.** The API had no machine-readable description when the client
+started, and JSON:API spreads a resource across `data`, `relationships`, and
+`included`.
+
+**Decision.** `jsonApi.ts` parses each document into the types of `types.ts`,
+resolving included wallets and accounts, and throws a `FormatProblem`, turned
+into a `ResponseFormatError`, when a field is missing or of another type.
+The client never trusts a response's shape.
+
+**Consequences.** The parsers fail loudly when the API changes, as with its
+wallet accounts in step 2.7. The API's `openapi.json`, from its step 6.25,
+could later generate these types.
+
+## D6. Use built-in React state, with no router or state library
+
+**Status.** Accepted in steps 1.5 and 1.6. Step 3.2 adds React Router, and
+step 3.5 decides on server state.
+
+**Context.** The brief starts without Redux and with React's own tools, and
+the MVP has two views: the members and one member's details.
+
+**Decision.** `App` holds the selected member and the members page in
+`useState`, so going back keeps the page. Each view loads its data in a
+`useEffect` and models its state as a union of loading, loaded, and failed,
+ignoring answers that arrive after it changed. Creating a member reloads the
+list through a key.
+
+**Consequences.** There are no URLs per view, so a reload shows the members
+list again; step 3.2 adds routes.
+
+## D7. Test with fake API functions, next to the code
+
+**Status.** Accepted in step 1.8.
+
+**Context.** The brief asks for TDD and for component and interaction tests of
+user-visible behavior.
+
+**Decision.** Tests sit next to their code as `*.test.ts` and `*.test.tsx`.
+Component tests pass fake functions for the API calls, which return or reject
+with the client's own values and errors, instead of mocking the network with
+a library. The client's own tests pass a fake `fetch`.
+
+**Consequences.** The tests need neither the API nor configuration, and they
+check what a user sees. The contract with the real API is not checked by
+these tests; the API's request files and OpenAPI document cover its side.
+
+## D8. Show only what the API confirms
+
+**Status.** Accepted in step 1.7.
+
+**Context.** The brief says the client must not assume a request succeeded
+until the backend confirms it, and that the backend enforces every rule.
+
+**Decision.** No optimistic updates: the form shows the new member, and the
+list includes it, only after the API answers with it. The form disables
+itself while a request is pending. Validation errors appear on their fields
+through each error's `source.pointer`; other errors appear as a short reason
+from `describeError`. Client-side checks only help the user and never replace
+the API's.
+
+**Consequences.** Every write shows a pending state, and the ledger views of
+section 4 follow the same rule.
+
+## D9. Deploy as an assets-only Cloudflare Worker
+
+**Status.** Accepted in steps 2.1 and 2.2.
+
+**Context.** The brief suggests Cloudflare Pages, but on 2026-12-02 the
+dashboard offered only Workers for a Git repository.
+
+**Decision.** `wrangler.jsonc` declares an assets-only Worker serving `dist`
+with single-page-application fallback. Workers Builds builds and deploys
+every push to `main`; the free plan fits. `docs/DEPLOYMENT.md` records the
+details.
+
+**Consequences.** There is no Worker script; one could later add server logic.
+
+## D10. Keep the demo private behind Cloudflare Access
+
+**Status.** Accepted in step 2.5.
+
+**Context.** The deployed API lets anyone read every member's email and
+create members, with no rate limiting.
+
+**Decision.** Cloudflare Access lets only members of the Cloudflare account
+reach the site, its previews included. It hides the interface; it does not
+protect the API, which any HTTP client still reaches.
+
+**Consequences.** The API's section 7 adds sign-in and authorization (its
+D42), and Access stays until the public demo of the web client's step 9.1.
+A custom domain needs its own Access application (step 5.1).
+
+## D11. Follow the project's engineering principles in a React client
+
+**Status.** Accepted in step 3.1.
+
+**Context.** The API's documents already define the project's architecture
+and principles: clear boundaries, explicit interfaces, domain language, tests
+first, clean code, and current documentation. The client needs to state what
+they mean in React.
+
+**Decision.** In this client it means:
+
+- **Boundaries.** `src/api/` is the boundary with the outside world (D4);
+  `config.ts` the one place that reads configuration (D3); components only
+  render and handle interaction.
+- **Interfaces.** Components declare the API functions they need as props, the
+  client's counterpart of the backend's ports, so they are tested with fakes
+  and do not know the client exists.
+- **Domain language.** Types and components use the API's terms, such as
+  members, wallets, accounts, and currencies, and later transactions and
+  partners.
+- **Errors.** Failures are typed values, and every view shows loading, empty,
+  and error states explicitly.
+- **Tests first.** Each step starts from a failing test of visible behavior
+  (D7).
+- **Small, readable modules.** One component per file, with pure helpers,
+  such as `formatBalances`, apart from the components.
+- **Documentation.** This document, the architecture, the roadmap, and the
+  deployment guide stay current with each change, free of markdownlint errors.
+
+**Consequences.** New sections follow the same shape: functions of the API
+client passed to views, union states, and tests with fakes.

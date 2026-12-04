@@ -6,7 +6,11 @@ balances, and creates members. It talks to
 [loyalty-engine-api](https://github.com/tolbier/loyalty-engine-api) over HTTP
 with JSON:API, and shows only what the API confirms.
 
-The roadmap is in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+The roadmap is in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md),
+[the architecture](docs/ARCHITECTURE.md) describes the current structure,
+[the decisions](docs/DECISIONS.md) record why, and
+[the deployment](docs/DEPLOYMENT.md) how the site is served. The brief is in
+[docs/CHALLENGE.md](docs/CHALLENGE.md).
 
 ## Prerequisites
 
