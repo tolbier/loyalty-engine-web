@@ -199,6 +199,20 @@ Component tests use fake API functions, rendered with `renderWithQueries`, a
 fresh query client that never retries, and the client's tests a fake `fetch`
 (D7, D15), so `npm test` needs neither the API nor configuration.
 
+`src/ledger.test.tsx` runs the app with the real API client over a fake
+`fetch`: an in-memory API that applies the API's idempotency rule. It covers
+the ledger views end to end, including an earn that the API applies but whose
+answer is lost, retried with the same `Idempotency-Key` and applied once.
+
+| Case | Points form | Reversal |
+| --- | --- | --- |
+| Success | `ledger.test.tsx`, `TransactionForm.test.tsx` | `TransactionHistory.test.tsx`, `App.test.tsx` |
+| Validation | Amount and `422` fields | Required reason |
+| Insufficient balance | `ledger.test.tsx`, `TransactionForm.test.tsx` | `TransactionHistory.test.tsx` |
+| Network failure | `ledger.test.tsx`, `TransactionForm.test.tsx` | `TransactionHistory.test.tsx` |
+| Retry with the same key | `ledger.test.tsx`, over HTTP | `TransactionHistory.test.tsx` |
+| Refresh only when confirmed | `App.test.tsx` | `App.test.tsx` |
+
 ## Code quality
 
 Biome lints and formats the code, configured in `biome.json` to match its
