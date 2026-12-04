@@ -13,7 +13,7 @@ type Props = {
 }
 
 /**
- * One member, from GET /api/members/:id, and their wallets, from their own
+ * One member, from GET /api/v1/members/:id, and their wallets, from their own
  * endpoint once the member is found.
  */
 export function MemberDetails({ memberId, getMember, listMemberWallets, onBack }: Props) {

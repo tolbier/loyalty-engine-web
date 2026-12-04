@@ -25,10 +25,10 @@ const adaResource = {
   relationships: {
     wallets: {
       data: [{ type: 'wallets', id: 'w-1' }],
-      links: { related: '/api/members/m-1/wallets' },
+      links: { related: '/api/v1/members/m-1/wallets' },
     },
   },
-  links: { self: '/api/members/m-1' },
+  links: { self: '/api/v1/members/m-1' },
 }
 
 const adaWallet = {
@@ -38,7 +38,7 @@ const adaWallet = {
     member: { data: { type: 'members', id: 'm-1' } },
     accounts: { data: [{ type: 'accounts', id: 'a-1' }] },
   },
-  links: { self: '/api/wallets/w-1' },
+  links: { self: '/api/v1/wallets/w-1' },
 }
 
 const adaAccount = {
@@ -64,7 +64,7 @@ describe('getMember', () => {
     await expect(api.getMember('m-1')).resolves.toEqual(ada)
 
     const [url, init] = fetch.mock.calls[0]!
-    expect(url).toBe('http://api.test/api/members/m-1')
+    expect(url).toBe('http://api.test/api/v1/members/m-1')
     expect(new Headers(init?.headers).get('Accept')).toBe(JSON_API)
   })
 
@@ -75,7 +75,7 @@ describe('getMember', () => {
 
     await api.getMember('a/b')
 
-    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/members/a%2Fb')
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/members/a%2Fb')
   })
 
   it('turns an error document into an ApiError with its status and errors', async () => {
@@ -123,10 +123,10 @@ describe('listMembers', () => {
         data: [adaResource],
         included: [adaWallet, adaAccount],
         links: {
-          first: '/api/members?page[number]=1&page[size]=2',
-          prev: '/api/members?page[number]=1&page[size]=2',
+          first: '/api/v1/members?page[number]=1&page[size]=2',
+          prev: '/api/v1/members?page[number]=1&page[size]=2',
           next: null,
-          last: '/api/members?page[number]=2&page[size]=2',
+          last: '/api/v1/members?page[number]=2&page[size]=2',
         },
         meta: { total: 3 },
       }),
@@ -142,7 +142,7 @@ describe('listMembers', () => {
         last: { number: 2, size: 2 },
       },
     })
-    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/members?page%5Bnumber%5D=2&page%5Bsize%5D=2')
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/members?page%5Bnumber%5D=2&page%5Bsize%5D=2')
   })
 
   it('uses the API default page when none is given', async () => {
@@ -150,10 +150,10 @@ describe('listMembers', () => {
       jsonApiResponse(200, {
         data: [],
         links: {
-          first: '/api/members?page[number]=1&page[size]=20',
+          first: '/api/v1/members?page[number]=1&page[size]=20',
           prev: null,
           next: null,
-          last: '/api/members?page[number]=1&page[size]=20',
+          last: '/api/v1/members?page[number]=1&page[size]=20',
         },
         meta: { total: 0 },
       }),
@@ -163,40 +163,40 @@ describe('listMembers', () => {
       items: [],
       total: 0,
     })
-    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/members')
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/members')
   })
 })
 
 describe('listMembers against the deployed API', () => {
   it('parses a wallet without accounts, as the API sends it before any movement', async () => {
-    // Copied from GET /api/members?page[size]=1 of the deployed API.
+    // Copied from GET /api/v1/members?page[size]=1 of the deployed API.
     const { api } = clientReturning(
       jsonApiResponse(200, {
         data: [
           {
             attributes: { name: 'Demo Member', email: 'demo@example.com' },
             id: '80234634-b7f2-4fb8-91b9-e19d5818636d',
-            links: { self: '/api/members/80234634-b7f2-4fb8-91b9-e19d5818636d' },
+            links: { self: '/api/v1/members/80234634-b7f2-4fb8-91b9-e19d5818636d' },
             type: 'members',
             relationships: {
               wallets: {
                 data: [{ id: 'c7a5a32c-f5ec-4125-a19b-0a7a1ff29bd5', type: 'wallets' }],
-                links: { related: '/api/members/80234634-b7f2-4fb8-91b9-e19d5818636d/wallets' },
+                links: { related: '/api/v1/members/80234634-b7f2-4fb8-91b9-e19d5818636d/wallets' },
               },
             },
           },
         ],
         links: {
-          first: '/api/members?page[number]=1&page[size]=1',
-          last: '/api/members?page[number]=123&page[size]=1',
-          next: '/api/members?page[number]=2&page[size]=1',
+          first: '/api/v1/members?page[number]=1&page[size]=1',
+          last: '/api/v1/members?page[number]=123&page[size]=1',
+          next: '/api/v1/members?page[number]=2&page[size]=1',
           prev: null,
         },
         meta: { total: 123 },
         included: [
           {
             id: 'c7a5a32c-f5ec-4125-a19b-0a7a1ff29bd5',
-            links: { self: '/api/wallets/c7a5a32c-f5ec-4125-a19b-0a7a1ff29bd5' },
+            links: { self: '/api/v1/wallets/c7a5a32c-f5ec-4125-a19b-0a7a1ff29bd5' },
             type: 'wallets',
             relationships: {
               member: { data: { id: '80234634-b7f2-4fb8-91b9-e19d5818636d', type: 'members' } },
@@ -224,7 +224,7 @@ describe('listMembers with an invalid pagination link', () => {
     const { api } = clientReturning(
       jsonApiResponse(200, {
         data: [],
-        links: { first: '/api/members', prev: null, next: null, last: '/api/members' },
+        links: { first: '/api/v1/members', prev: null, next: null, last: '/api/v1/members' },
         meta: { total: 0 },
       }),
     )
@@ -243,10 +243,10 @@ describe('listMemberWallets', () => {
         data: [adaWallet],
         included: [adaAccount],
         links: {
-          first: '/api/members/m-1/wallets?page[number]=1&page[size]=20',
+          first: '/api/v1/members/m-1/wallets?page[number]=1&page[size]=20',
           prev: null,
           next: null,
-          last: '/api/members/m-1/wallets?page[number]=1&page[size]=20',
+          last: '/api/v1/members/m-1/wallets?page[number]=1&page[size]=20',
         },
         meta: { total: 1 },
       }),
@@ -256,7 +256,7 @@ describe('listMemberWallets', () => {
       items: [{ id: 'w-1', memberId: 'm-1', accounts: [{ currency: 'ACME', balance: 120 }] }],
       total: 1,
     })
-    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/members/m-1/wallets')
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/members/m-1/wallets')
   })
 })
 
@@ -269,7 +269,7 @@ describe('createMember', () => {
     await expect(api.createMember({ name: 'Ada Lovelace', email: 'ada@example.com' })).resolves.toEqual(ada)
 
     const [url, init] = fetch.mock.calls[0]!
-    expect(url).toBe('http://api.test/api/members')
+    expect(url).toBe('http://api.test/api/v1/members')
     expect(init?.method).toBe('POST')
     expect(new Headers(init?.headers).get('Content-Type')).toBe(JSON_API)
     expect(JSON.parse(init?.body as string)).toEqual({

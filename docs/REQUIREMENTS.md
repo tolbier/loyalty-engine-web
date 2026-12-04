@@ -167,7 +167,7 @@ planned behavior as implemented.
 
 Starts after the API serves its endpoints under `/api/v1` (API step 7.3).
 
-- [ ] **4.1** Move the API client to `/api/v1`. The API serves `/api` and
+- [x] **4.1** Move the API client to `/api/v1`. The API serves `/api` and
   `/api/v1` during the transition, and retires `/api` in its step 7.4 once
   this step is deployed, so the deployed site never breaks.
 - [ ] **4.2** Align with the API's idempotency-key contract: generate one key

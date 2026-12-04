@@ -11,7 +11,7 @@ type Props = {
   listMemberWallets: (memberId: string, page?: Page) => Promise<Collection<Wallet>>
 }
 
-/** A member's wallets and balances, from GET /api/members/:id/wallets, a page at a time. */
+/** A member's wallets and balances, from GET /api/v1/members/:id/wallets, a page at a time. */
 export function WalletList({ memberId, listMemberWallets }: Props) {
   const [page, setPage] = useState<Page | undefined>(undefined)
   const wallets = useQuery({

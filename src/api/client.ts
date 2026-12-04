@@ -67,13 +67,13 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
     }
   }
 
-  const memberPath = (id: string) => `/api/members/${encodeURIComponent(id)}`
+  const memberPath = (id: string) => `/api/v1/members/${encodeURIComponent(id)}`
 
   return {
     getHealth: (): Promise<Health> => request('/api/health', parseHealthDocument),
 
     listMembers: (page?: Page): Promise<Collection<Member>> =>
-      request('/api/members', parseMemberCollection, { page }),
+      request('/api/v1/members', parseMemberCollection, { page }),
 
     getMember: (id: string): Promise<Member> => request(memberPath(id), parseMemberDocument),
 
@@ -81,7 +81,7 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
       request(`${memberPath(memberId)}/wallets`, parseWalletCollection, { page }),
 
     createMember: (member: NewMember): Promise<Member> =>
-      request('/api/members', parseMemberDocument, {
+      request('/api/v1/members', parseMemberDocument, {
         method: 'POST',
         body: { data: { type: 'members', attributes: member } },
       }),
