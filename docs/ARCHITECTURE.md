@@ -50,7 +50,9 @@ flowchart TD
   Views --> Types[api/types.ts and errors.ts]
 ```
 
-Only `src/api/` knows the API's URLs and documents (D4). Sections receive the
+Only `src/api/` knows the API's URLs and documents (D4). It calls the resources
+under `/api/v1` and the health check at `/api/health`, which the API keeps
+unversioned. Sections receive the
 client from `App`, and components the API functions they use as props, so
 they never import the client.
 
@@ -117,7 +119,7 @@ sequenceDiagram
     Cache-->>View: data, refetched in the background when stale
   else not cached
     Cache->>Client: listMembers(page)
-    Client->>Api: GET /api/members?page[number]&page[size]
+    Client->>Api: GET /api/v1/members?page[number]&page[size]
     Api-->>Client: JSON:API document or error document
     Client-->>Cache: Collection of Member, or a typed error
     Cache-->>View: data or error
