@@ -64,7 +64,7 @@ Partner section exists.
 | Path | Shows |
 | --- | --- |
 | `/` | Redirects to `/partner` |
-| `/partner` | The member form and the first page of members |
+| `/partner` | The overview, the member form, and the first page of members |
 | `/partner?page=2&size=10` | That page of members |
 | `/partner/members/:id` | A member's details, wallets, and balances |
 | Any other path | A not-found page with a link to the Partner section |
@@ -84,15 +84,25 @@ A navigation above the routes links each section and marks the current one.
 | Component | Shows | API call |
 | --- | --- | --- |
 | `ApiStatus` | Whether the API is available | `getHealth` |
+| `Dashboard` | The number of members and the latest five, newest first | `listMembers` |
 | `MemberForm` | The member creation form, with errors on their fields | `createMember` |
 | `MemberList` | A page of members with their points, and navigation | `listMembers` |
 | `Pagination` | Previous and next, from the collection's links | None |
 | `MemberDetails` | A member, their wallets, and balances, or not found | `getMember`, `listMemberWallets` |
 | `WalletList` | Each wallet's balances per currency | None |
+| `TransactionForm` | The form to earn or redeem points in a wallet | `earnPoints`, `redeemPoints` |
+| `TransactionHistory` | A page of a wallet's transactions, and the reversal form | `listWalletTransactions`, `reverseTransaction` |
 
-`PartnerSection` shows the members view, the form and the list, at
-`/partner`, and a member's details at `/partner/members/:id`. The page of
-members comes from the URL, and a member's details go back to it.
+`PartnerSection` shows the members view, the overview, the form, and the
+list, at `/partner`, and a member's details at `/partner/members/:id`. The
+page of members comes from the URL, and a member's details go back to it.
+
+The overview shows only what the API exposes, the number of members and the
+latest ones; the points activity waits for the API's partner summary (steps
+7.11 of the API and 5.7). The API lists members in their order of insertion,
+so the overview reads the last page of five, and the one before it when the
+last holds fewer. Its keys are pages of `['members']`, so a new member
+refreshes it.
 
 ## Data flow
 
