@@ -78,6 +78,14 @@ the plan, the settings, and the decisions.
 | `npm run test:watch` | Runs the tests on every change |
 | `npm run build` | Type-checks and builds the static site into `dist/` |
 | `npm run preview` | Serves the build locally |
+| `npm run lint` | Checks lint, formatting, and import order with Biome |
+| `npm run format` | Formats the code and applies Biome's safe fixes |
+| `npm run typecheck` | Type-checks without building |
+| `npm run quality` | Runs lint, type check, and tests; run it before pushing |
+
+VS Code recommends the Biome extension (`.vscode/extensions.json`), which
+shows its diagnostics while you type. To format and organize imports on save,
+set `biomejs.biome` as the default formatter in your own settings.
 
 The tests use a fake API client, so they need neither the API nor the
 configuration.

@@ -241,3 +241,41 @@ own data.
   work in production.
 - Section 5 guards each section's routes by role, and the Operator and Wallet
   sections add their own routes.
+
+## D13. Lint and format with Biome
+
+**Status.** Accepted in step 3.3.
+
+**Context.** The roadmap planned ESLint and a formatter. The project uses
+TypeScript 7, the compiler rewritten in Go, which ships no JavaScript API;
+`typescript-eslint`, which ESLint needs to read TypeScript, supports only
+TypeScript below 6.1.
+
+**Decision.**
+
+- Biome, pinned to an exact version, lints and formats TypeScript, JSX, and
+  JSON with one configuration, `biome.json`. It parses TypeScript itself, so
+  it does not depend on the compiler. Markdown stays with markdownlint.
+- Its recommended rules apply, with its React and test domains, and its
+  organize imports action. The formatter follows the code's existing style:
+  two spaces, single quotes, no semicolons, trailing commas, and 110 columns.
+- Tests may use non-null assertions, since their indexes into mock calls are
+  known; application code checks instead, as `main.tsx` does for its root
+  element.
+- An intentional exception is a `biome-ignore` comment with its reason, such
+  as the reload key of `MemberList`.
+- `npm run quality` runs `biome check`, `tsc -b`, and the tests; CI runs the
+  same command (step 3.4).
+
+**Reason.** Biome works with TypeScript 7 today, replaces two tools with one,
+and runs in milliseconds. Oxlint with Prettier would also work, with two
+tools to configure; ESLint would need a second, older TypeScript only for
+linting, which could disagree with the compiler.
+
+**Consequences.**
+
+- Biome has no type-aware rules, such as floating promises; `tsc` with strict
+  options remains the type check.
+- Adopting the formatter reformatted the code once, in this step.
+- If `typescript-eslint` supports TypeScript 7 later, ESLint can be
+  reconsidered.

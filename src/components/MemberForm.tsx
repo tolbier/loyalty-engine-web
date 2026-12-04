@@ -19,7 +19,8 @@ const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function checkLocally({ name, email }: NewMember): FieldErrors {
   const errors: FieldErrors = {}
   if (!name) errors.name = 'Name is required.'
-  else if ([...name].length > MAX_NAME_LENGTH) errors.name = `Name must be at most ${MAX_NAME_LENGTH} characters.`
+  else if ([...name].length > MAX_NAME_LENGTH)
+    errors.name = `Name must be at most ${MAX_NAME_LENGTH} characters.`
   if (!email) errors.email = 'Email is required.'
   else if (!EMAIL_FORMAT.test(email)) errors.email = 'Email is not valid.'
   return errors
@@ -37,7 +38,8 @@ function fieldErrorsFrom(error: unknown): FieldErrors | null {
   for (const e of error.errors) {
     const field = e.pointer ? FIELD_POINTERS[e.pointer] : undefined
     if (!field) return null
-    errors[field] = e.code === 'taken' && field === 'email' ? 'This email is already used.' : (e.detail ?? e.title)
+    errors[field] =
+      e.code === 'taken' && field === 'email' ? 'This email is already used.' : (e.detail ?? e.title)
   }
   return errors
 }

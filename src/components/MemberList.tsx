@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Collection, Member, Page } from '../api/types.ts'
-import { describeError } from './describeError.ts'
 import { formatBalances } from './balances.ts'
+import { describeError } from './describeError.ts'
 import { Pagination } from './Pagination.tsx'
 
 type Props = {
@@ -25,6 +25,7 @@ const points = (member: Member) => formatBalances(member.wallets.flatMap((wallet
 export function MemberList({ listMembers, page, onPageChange, onSelect, reloadKey = 0 }: Props) {
   const [state, setState] = useState<State>({ kind: 'loading' })
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reloadKey only triggers a reload
   useEffect(() => {
     let active = true
     setState({ kind: 'loading' })
@@ -42,7 +43,9 @@ export function MemberList({ listMembers, page, onPageChange, onSelect, reloadKe
       <h2 id="members-heading">Members</h2>
       {state.kind === 'loading' && <p>Loading members…</p>}
       {state.kind === 'failed' && <p role="alert">Could not load members: {state.reason}.</p>}
-      {state.kind === 'loaded' && <MembersPage members={state.members} onPage={onPageChange} onSelect={onSelect} />}
+      {state.kind === 'loaded' && (
+        <MembersPage members={state.members} onPage={onPageChange} onSelect={onSelect} />
+      )}
     </section>
   )
 }

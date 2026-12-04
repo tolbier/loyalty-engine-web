@@ -35,21 +35,19 @@ describe('App', () => {
   it('renders the application title', () => {
     renderAt('/', fakeApi())
 
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Loyalty Engine' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Loyalty Engine' })).toBeInTheDocument()
   })
 
   it('shows the members', async () => {
     renderAt(
       '/',
       fakeApi({
-          listMembers: () =>
-            Promise.resolve({
-              items: [{ id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }],
-              total: 1,
-              pages: { first: null, prev: null, next: null, last: null },
-            }),
+        listMembers: () =>
+          Promise.resolve({
+            items: [{ id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }],
+            total: 1,
+            pages: { first: null, prev: null, next: null, last: null },
+          }),
       }),
     )
 
@@ -68,19 +66,19 @@ describe('App', () => {
     renderAt(
       '/',
       fakeApi({
-          listMembers: () =>
-            Promise.resolve({
-              items: [ada],
-              total: 1,
-              pages: { first: null, prev: null, next: null, last: null },
-            }),
-          getMember: () => Promise.resolve(ada),
-          listMemberWallets: () =>
-            Promise.resolve({
-              items: [],
-              total: 0,
-              pages: { first: null, prev: null, next: null, last: null },
-            }),
+        listMembers: () =>
+          Promise.resolve({
+            items: [ada],
+            total: 1,
+            pages: { first: null, prev: null, next: null, last: null },
+          }),
+        getMember: () => Promise.resolve(ada),
+        listMemberWallets: () =>
+          Promise.resolve({
+            items: [],
+            total: 0,
+            pages: { first: null, prev: null, next: null, last: null },
+          }),
       }),
     )
 
@@ -101,27 +99,27 @@ describe('App', () => {
     renderAt(
       '/',
       fakeApi({
-          listMembers: (requested) =>
-            Promise.resolve(
-              requested?.number === 2
-                ? {
-                    items: [member('alan', 'Alan Turing')],
-                    total: 2,
-                    pages: { first: page(1), prev: page(1), next: null, last: page(2) },
-                  }
-                : {
-                    items: [member('ada', 'Ada Lovelace')],
-                    total: 2,
-                    pages: { first: page(1), prev: null, next: page(2), last: page(2) },
-                  },
-            ),
-          getMember: () => Promise.resolve(member('alan', 'Alan Turing')),
-          listMemberWallets: () =>
-            Promise.resolve({
-              items: [],
-              total: 0,
-              pages: { first: null, prev: null, next: null, last: null },
-            }),
+        listMembers: (requested) =>
+          Promise.resolve(
+            requested?.number === 2
+              ? {
+                  items: [member('alan', 'Alan Turing')],
+                  total: 2,
+                  pages: { first: page(1), prev: page(1), next: null, last: page(2) },
+                }
+              : {
+                  items: [member('ada', 'Ada Lovelace')],
+                  total: 2,
+                  pages: { first: page(1), prev: null, next: page(2), last: page(2) },
+                },
+          ),
+        getMember: () => Promise.resolve(member('alan', 'Alan Turing')),
+        listMemberWallets: () =>
+          Promise.resolve({
+            items: [],
+            total: 0,
+            pages: { first: null, prev: null, next: null, last: null },
+          }),
       }),
     )
 
@@ -140,16 +138,16 @@ describe('App', () => {
     renderAt(
       '/',
       fakeApi({
-          listMembers: () =>
-            Promise.resolve({
-              items: created ? [ada] : [],
-              total: created ? 1 : 0,
-              pages: { first: null, prev: null, next: null, last: null },
-            }),
-          createMember: () => {
-            created = true
-            return Promise.resolve(ada)
-          },
+        listMembers: () =>
+          Promise.resolve({
+            items: created ? [ada] : [],
+            total: created ? 1 : 0,
+            pages: { first: null, prev: null, next: null, last: null },
+          }),
+        createMember: () => {
+          created = true
+          return Promise.resolve(ada)
+        },
       }),
     )
 
@@ -217,6 +215,9 @@ describe('App', () => {
     renderAt('/nowhere', fakeApi())
 
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Go to the partner section' })).toHaveAttribute('href', '/partner')
+    expect(screen.getByRole('link', { name: 'Go to the partner section' })).toHaveAttribute(
+      'href',
+      '/partner',
+    )
   })
 })

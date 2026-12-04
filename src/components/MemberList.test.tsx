@@ -59,7 +59,13 @@ describe('MemberList', () => {
     render(<PagedMemberList onSelect={() => {}} listMembers={listMembers} />)
 
     const rows = await screen.findAllByRole('row')
-    expect(rows.slice(1).map((row) => within(row).getAllByRole('cell').map((c) => c.textContent))).toEqual([
+    expect(
+      rows.slice(1).map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((c) => c.textContent),
+      ),
+    ).toEqual([
       ['Ada Lovelace', 'ada@example.com', '120 ACME'],
       ['Alan Turing', 'alan@example.com', '15 ACME'],
     ])
@@ -86,9 +92,7 @@ describe('MemberList', () => {
     ])
     render(<PagedMemberList onSelect={() => {}} listMembers={() => Promise.reject(error)} />)
 
-    expect(
-      await screen.findByText('Could not load members: the API answered 500.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Could not load members: the API answered 500.')).toBeInTheDocument()
   })
 
   it('shows the page and the total from the API', async () => {
@@ -213,4 +217,3 @@ describe('MemberList pages beyond the expected', () => {
     expect(onPageChange).toHaveBeenCalledWith({ number: 1, size: 2 })
   })
 })
-

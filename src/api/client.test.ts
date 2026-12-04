@@ -13,9 +13,7 @@ function jsonApiResponse(status: number, body: unknown): Response {
 
 function clientReturning(response: Response | Error) {
   const fetch = vi.fn<typeof globalThis.fetch>(() =>
-    response instanceof Error
-      ? Promise.reject(response)
-      : Promise.resolve(response),
+    response instanceof Error ? Promise.reject(response) : Promise.resolve(response),
   )
   return { api: createApiClient({ baseUrl: 'http://api.test', fetch }), fetch }
 }
@@ -103,19 +101,13 @@ describe('getMember', () => {
   })
 
   it('rejects a document that is not a member with a ResponseFormatError', async () => {
-    const { api } = clientReturning(
-      jsonApiResponse(200, { data: { type: 'members', id: 'm-1' } }),
-    )
+    const { api } = clientReturning(jsonApiResponse(200, { data: { type: 'members', id: 'm-1' } }))
 
-    await expect(api.getMember('m-1')).rejects.toBeInstanceOf(
-      ResponseFormatError,
-    )
+    await expect(api.getMember('m-1')).rejects.toBeInstanceOf(ResponseFormatError)
   })
 
   it('rejects an error status without an error document with a ResponseFormatError', async () => {
-    const { api } = clientReturning(
-      new Response('<html>Bad Gateway</html>', { status: 502 }),
-    )
+    const { api } = clientReturning(new Response('<html>Bad Gateway</html>', { status: 502 }))
 
     await expect(api.getMember('m-1')).rejects.toMatchObject({
       name: 'ResponseFormatError',
@@ -150,9 +142,7 @@ describe('listMembers', () => {
         last: { number: 2, size: 2 },
       },
     })
-    expect(fetch.mock.calls[0]![0]).toBe(
-      'http://api.test/api/members?page%5Bnumber%5D=2&page%5Bsize%5D=2',
-    )
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/members?page%5Bnumber%5D=2&page%5Bsize%5D=2')
   })
 
   it('uses the API default page when none is given', async () => {
@@ -266,9 +256,7 @@ describe('listMemberWallets', () => {
       items: [{ id: 'w-1', memberId: 'm-1', accounts: [{ currency: 'ACME', balance: 120 }] }],
       total: 1,
     })
-    expect(fetch.mock.calls[0]![0]).toBe(
-      'http://api.test/api/members/m-1/wallets',
-    )
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/members/m-1/wallets')
   })
 })
 
@@ -278,9 +266,7 @@ describe('createMember', () => {
       jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
     )
 
-    await expect(
-      api.createMember({ name: 'Ada Lovelace', email: 'ada@example.com' }),
-    ).resolves.toEqual(ada)
+    await expect(api.createMember({ name: 'Ada Lovelace', email: 'ada@example.com' })).resolves.toEqual(ada)
 
     const [url, init] = fetch.mock.calls[0]!
     expect(url).toBe('http://api.test/api/members')
@@ -309,9 +295,7 @@ describe('createMember', () => {
       }),
     )
 
-    await expect(
-      api.createMember({ name: 'Ada', email: 'ada@example.com' }),
-    ).rejects.toMatchObject({
+    await expect(api.createMember({ name: 'Ada', email: 'ada@example.com' })).rejects.toMatchObject({
       status: 422,
       errors: [
         {
@@ -326,9 +310,7 @@ describe('createMember', () => {
 
 describe('getHealth', () => {
   it('returns the status of an available API', async () => {
-    const { api, fetch } = clientReturning(
-      jsonApiResponse(200, { meta: { status: 'ok' } }),
-    )
+    const { api, fetch } = clientReturning(jsonApiResponse(200, { meta: { status: 'ok' } }))
 
     await expect(api.getHealth()).resolves.toEqual({ status: 'ok' })
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/health')

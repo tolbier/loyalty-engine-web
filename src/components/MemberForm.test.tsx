@@ -80,9 +80,7 @@ describe('MemberForm', () => {
     await fill('x'.repeat(101), 'ada@example')
     await submit()
 
-    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription(
-      'Name must be at most 100 characters.',
-    )
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Name must be at most 100 characters.')
     expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Email is not valid.')
     expect(create).not.toHaveBeenCalled()
   })

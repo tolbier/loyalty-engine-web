@@ -54,7 +54,10 @@ describe('MemberDetails', () => {
   })
 
   it('shows a not-found state for an unknown member, without wallets', async () => {
-    renderDetails({ getMember: () => Promise.reject(notFound), listMemberWallets: () => Promise.reject(notFound) })
+    renderDetails({
+      getMember: () => Promise.reject(notFound),
+      listMemberWallets: () => Promise.reject(notFound),
+    })
 
     expect(await screen.findByText('Member not found.')).toBeInTheDocument()
     expect(screen.queryByText(/wallets/i)).not.toBeInTheDocument()

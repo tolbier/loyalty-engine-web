@@ -149,7 +149,8 @@ deployment is documented.
   Partner section, and the other sections are added when their API sections
   start. This replaces the workspace of one app per audience, following the
   API's decision on identity and access (its section 7).
-- [ ] **3.3** Configure ESLint and a formatter, and add one quality command.
+- [x] **3.3** Configure Biome as linter and formatter, instead of ESLint,
+  which does not support TypeScript 7, and add one quality command.
 - [ ] **3.4** Add a GitHub Actions workflow running lint, type check, tests,
   and build.
 - [ ] **3.5** Decide server-state handling, plain hooks or TanStack Query,

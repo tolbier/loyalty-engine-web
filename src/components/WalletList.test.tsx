@@ -5,10 +5,7 @@ import { NetworkError } from '../api/errors.ts'
 import type { Collection, Page, Wallet } from '../api/types.ts'
 import { WalletList } from './WalletList.tsx'
 
-function wallets(
-  items: Wallet[],
-  { total = items.length, number = 1, last = 1 } = {},
-): Collection<Wallet> {
+function wallets(items: Wallet[], { total = items.length, number = 1, last = 1 } = {}): Collection<Wallet> {
   const page = (n: number): Page => ({ number: n, size: 2 })
   return {
     items,
@@ -39,7 +36,13 @@ describe('WalletList', () => {
 
     const table = await screen.findByRole('table', { name: 'Wallets' })
     const rows = within(table).getAllByRole('row')
-    expect(rows.slice(1).map((row) => within(row).getAllByRole('cell').map((c) => c.textContent))).toEqual([
+    expect(
+      rows.slice(1).map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((c) => c.textContent),
+      ),
+    ).toEqual([
       ['w-1', '120 ACME'],
       ['w-2', 'No points'],
     ])

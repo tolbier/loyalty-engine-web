@@ -137,6 +137,13 @@ Vitest runs in jsdom with React Testing Library. Tests sit next to their code.
 Component tests use fake API functions, and the client's tests a fake `fetch`
 (D7), so `npm test` needs neither the API nor configuration.
 
+## Code quality
+
+Biome lints and formats the code, configured in `biome.json` to match its
+style: two spaces, single quotes, no semicolons, and 110 columns (D13).
+Markdown is left to markdownlint. `npm run quality` runs Biome, the type
+check, and the tests.
+
 ## Deployment
 
 Each push to `main` builds the site with Workers Builds and deploys it as an

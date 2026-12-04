@@ -4,9 +4,7 @@ export function readApiBaseUrl(env: ApiEnv): string {
   const value = env.VITE_API_BASE_URL?.trim()
 
   if (!value) {
-    throw new Error(
-      'VITE_API_BASE_URL is not set; see .env.development and .env.production',
-    )
+    throw new Error('VITE_API_BASE_URL is not set; see .env.development and .env.production')
   }
 
   if (!URL.canParse(value) || !/^https?:$/.test(new URL(value).protocol)) {
