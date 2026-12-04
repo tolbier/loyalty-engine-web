@@ -15,6 +15,8 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     getMember: unused,
     listMemberWallets: unused,
     createMember: unused,
+    earnPoints: unused,
+    redeemPoints: unused,
     ...overrides,
   }
 }

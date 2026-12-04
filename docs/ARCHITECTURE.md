@@ -133,6 +133,14 @@ under `['members']`, so the list refetches. A validation error's
 after a network failure; an answer of the API is final, and writes are never
 retried on their own.
 
+### Points movements
+
+`earnPoints` and `redeemPoints` post a movement to a wallet with an
+`Idempotency-Key`, and resolve with the transaction and the new balances of the
+member accounts it touched. The key is one per user intent (D17): a form takes
+it from `useIntentKey`, reuses it on the user's retries, and renews it once
+the intent is settled. No form calls them yet; step 4.3 adds the first.
+
 ## Errors
 
 | Error | When | Shown as |

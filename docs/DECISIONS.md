@@ -390,3 +390,31 @@ flow, and each change keeps its pull request with its checks and its ticket.
 
 **Consequences.** A change waits about a minute for CI before it reaches
 `main`; the merge creates one squashed commit per pull request.
+
+## D17. Send one idempotency key per user intent
+
+**Status.** Accepted in step 4.2.
+
+**Context.** The API requires an `Idempotency-Key` header on every points
+movement and applies a movement once per key; a repeated key with another
+request answers `422` `idempotency_key_reused` (the API's D28). A client that
+made a new key on each click would apply a retried earn twice, and one that
+kept a key forever would be refused its next movement.
+
+**Decision.**
+
+- The API client's `earnPoints` and `redeemPoints` take the key as a required
+  argument and send it in `Idempotency-Key`; other requests send none.
+- `useIntentKey` holds a random UUID per form. Retries of a submission, such
+  as after a network error, reuse it; the form calls `renew` once the intent
+  is settled, after a success or when the user changes the movement.
+- Mutations stay without automatic retries (D15); the user retries, with the
+  same key.
+
+**Reason.** The key belongs to what the user means to do, not to a request,
+so only the form knows when an intent starts and ends.
+
+**Consequences.**
+
+- Step 4.3's form uses `useIntentKey` and renews the key on success and when
+  its fields change.

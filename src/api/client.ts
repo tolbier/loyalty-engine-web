@@ -6,9 +6,10 @@ import {
   parseHealthDocument,
   parseMemberCollection,
   parseMemberDocument,
+  parseTransactionDocument,
   parseWalletCollection,
 } from './jsonApi.ts'
-import type { Collection, Health, Member, NewMember, Page, Wallet } from './types.ts'
+import type { Collection, Health, Member, Movement, NewMember, Page, Transaction, Wallet } from './types.ts'
 
 const JSON_API = 'application/vnd.api+json'
 
@@ -27,7 +28,7 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
   async function request<T>(
     path: string,
     parse: (body: unknown) => T,
-    init: { method?: string; body?: unknown; page?: Page } = {},
+    init: { method?: string; body?: unknown; page?: Page; idempotencyKey?: string } = {},
   ): Promise<T> {
     const url = new URL(baseUrl + path)
     if (init.page) {
@@ -37,6 +38,7 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
 
     const headers: Record<string, string> = { Accept: JSON_API }
     if (init.body !== undefined) headers['Content-Type'] = JSON_API
+    if (init.idempotencyKey !== undefined) headers['Idempotency-Key'] = init.idempotencyKey
 
     let response: Response
     try {
@@ -68,6 +70,17 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
   }
 
   const memberPath = (id: string) => `/api/v1/members/${encodeURIComponent(id)}`
+  const walletPath = (id: string) => `/api/v1/wallets/${encodeURIComponent(id)}`
+
+  // Every movement carries the key of its intent, so a retry is applied once (D17).
+  const move =
+    (action: 'earn' | 'redeem') =>
+    (walletId: string, movement: Movement, idempotencyKey: string): Promise<Transaction> =>
+      request(`${walletPath(walletId)}/${action}`, parseTransactionDocument, {
+        method: 'POST',
+        body: { data: { type: 'transactions', attributes: movement } },
+        idempotencyKey,
+      })
 
   return {
     getHealth: (): Promise<Health> => request('/api/health', parseHealthDocument),
@@ -85,6 +98,10 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
         method: 'POST',
         body: { data: { type: 'members', attributes: member } },
       }),
+
+    earnPoints: move('earn'),
+
+    redeemPoints: move('redeem'),
   }
 }
 
