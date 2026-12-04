@@ -131,7 +131,9 @@ Cloudflare Access, on the free Zero Trust plan, guards the Worker:
 
 Since step 5.1 the Worker also serves the custom domain
 `app.loyalty-engine.tolbier.com`, declared in `wrangler.jsonc`: `wrangler
-deploy` creates its DNS record in the `tolbier.com` zone and its certificate.
+deploy` creates its DNS record in the `tolbier.com` zone and its certificate,
+issued by Google Trust Services for that exact name, so a second-level name
+needs no paid certificate.
 The Access application of the Worker covers only the `workers.dev` URLs, so
 the custom domain has its own self-hosted Access application, created in
 Zero Trust under Access controls > Applications before the domain went live,
