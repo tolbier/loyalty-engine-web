@@ -224,9 +224,20 @@ Starts after the API's operator views (API step 7.10).
   every member, with their balances and enrolments, each with its details
   (API step 7.10, D22).
 - [ ] **6.2** Test the operator views and that other roles cannot reach them.
+- [ ] **6.3** Let an operator onboard a partner from the Operator section: its
+  first program and first user, who gets an invitation (API step 7.13).
+- [ ] **6.4** Let an operator choose the partner the Partner section acts for,
+  with a visible notice of whom they act for (API step 7.17).
+- [ ] **6.5** Show the platform's summary in the Operator section, and each
+  partner's activity in its details (API step 7.18).
+- [ ] **6.6** Search members by email in the Operator section (API step 7.19).
+- [ ] **6.7** Run the ledger reconciliation and show its discrepancies in the
+  Operator section (API step 7.20).
+- [ ] **6.8** Show the audit log in the Operator section (API step 7.21).
 
-Acceptance: an operator sees every partner and member, and no other role
-reaches the section.
+Acceptance: an operator sees every partner and member, onboards partners, acts
+for any partner with every action recorded, and checks the platform's totals,
+reconciliation, and audit log, and no other role reaches the section.
 
 ### 7. Wallet section
 
