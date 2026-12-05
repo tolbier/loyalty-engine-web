@@ -66,8 +66,8 @@ and operators, who land on the Operator section first (D20, D22).
 | Path | Shows |
 | --- | --- |
 | `/` | Redirects to the user's first section, to `/sign-in` without a session, or says no section is open |
-| `/operator` | The onboarding form, and every partner, a page at a time, with its programs and members |
-| `/operator/partners/:id` | A partner's programs and number of members, and *Manage as* |
+| `/operator` | The platform's summary, the onboarding form, and every partner, a page at a time, with its programs and members |
+| `/operator/partners/:id` | A partner's programs and number of members, *Manage as*, and its activity |
 | `/operator/partners/:id/manage/*` | The Partner section for that partner, under the notice *Acting for* |
 | `/operator/members` | Every member, with their partners and balances in every program |
 | `/operator/members/:id` | A member's enrolments, each opening its partner, and balances |
@@ -172,6 +172,7 @@ already has the key, and refetches when the key is invalidated.
 | `['health']` | Readiness of the API | `getHealth` |
 | `['partner', scope, 'members', 'page', page]` | A page of members | `listMembers` |
 | `['partner', scope, 'members', 'one', id]` | A member | `getMember` |
+| `['operator', 'partners', 'summary']` | The platform's summary, which an onboarding refreshes | `getPlatformSummary` |
 | `['operator', 'partners', page]`, `['operator', 'partner', id]` | The operator's pages and details of partners; an onboarding invalidates every page under `['operator', 'partners']` | `listAllPartners`, `getAnyPartner` |
 | `['operator', 'members', page]`, `['operator', 'member', id]` | The operator's pages and details of members | `listAllMembers`, `getAnyMember` |
 | `['partner', scope, 'members', 'activity']` | The partner's activity summary | `getActivity` |
@@ -371,6 +372,15 @@ partner's name, stays above every page of the section, with *Change partner*
 back to the partners list. At `/partner` an operator still acts for the demo
 partner. `App.test.tsx` covers managing two partners in turn, each with its
 own data, and the client's tests the header.
+
+Since step 6.5 the partners page opens with `PlatformSummary`, from `GET
+/api/v1/operator/summary` (API step 7.18, API D53): the number of partners
+and members and each program's net points with its partner. A partner's
+details show its activity with the Partner section's `Dashboard`, read with
+`api.forPartner(id)` inside its `PartnerScope`, so it shares the cache of
+managing that partner; a latest transaction opens its member in the Operator
+section. `OperatorViews.test.tsx` covers the summary, and `App.test.tsx` the
+two pages.
 
 ## Code quality
 

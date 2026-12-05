@@ -11,11 +11,13 @@ import {
   useSearchParams,
 } from 'react-router'
 import type { ApiClient } from '../api/client.ts'
+import { Dashboard } from '../components/Dashboard.tsx'
 import { OnboardingForm } from '../components/OnboardingForm.tsx'
 import { OperatorMemberDetails } from '../components/OperatorMemberDetails.tsx'
 import { OperatorMemberList } from '../components/OperatorMemberList.tsx'
 import { OperatorPartnerDetails } from '../components/OperatorPartnerDetails.tsx'
 import { OperatorPartnerList } from '../components/OperatorPartnerList.tsx'
+import { PlatformSummary } from '../components/PlatformSummary.tsx'
 import { queryKeys } from '../queries/keys.ts'
 import { PartnerScope } from '../queries/partnerScope.tsx'
 import { PartnerSection } from './PartnerSection.tsx'
@@ -35,7 +37,8 @@ const memberPath = (id: string) => `${membersPath}/${encodeURIComponent(id)}`
  * The operator's section (API D49): every partner, with its programs and
  * number of members, and every member, with every enrolment and their
  * balances in every program, each with its details. An operator onboards a
- * partner above the partners list and lands on its details (API D51), and
+ * partner below the platform's summary and lands on its details, which show
+ * its activity (API D51, D53), and
  * manages any partner in the Partner section, under that partner's path, with
  * a notice of whom they act for (API D52).
  */
@@ -74,6 +77,7 @@ function PartnersRoute({ api }: Props) {
 
   return (
     <>
+      <PlatformSummary getPlatformSummary={api.getPlatformSummary} />
       <OnboardingForm
         onboardPartner={api.onboardPartner}
         onCreated={(partner) => {
@@ -91,16 +95,26 @@ function PartnersRoute({ api }: Props) {
   )
 }
 
+/**
+ * A partner's details, then its activity as its own overview shows it, read
+ * for that partner (API D52, D53), whose members open in this section.
+ */
 function PartnerRoute({ api }: Props) {
   const { partnerId = '' } = useParams()
   const navigate = useNavigate()
+  const scoped = useMemo(() => api.forPartner(partnerId), [api, partnerId])
   return (
-    <OperatorPartnerDetails
-      partnerId={partnerId}
-      getAnyPartner={api.getAnyPartner}
-      onBack={useBack(partnersPath)}
-      onManage={(id) => navigate(managePath(id))}
-    />
+    <>
+      <OperatorPartnerDetails
+        partnerId={partnerId}
+        getAnyPartner={api.getAnyPartner}
+        onBack={useBack(partnersPath)}
+        onManage={(id) => navigate(managePath(id))}
+      />
+      <PartnerScope partnerId={partnerId}>
+        <Dashboard getActivity={scoped.getActivity} onSelect={(id) => navigate(memberPath(id))} />
+      </PartnerScope>
+    </>
   )
 }
 

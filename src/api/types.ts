@@ -153,6 +153,16 @@ export type Activity = {
   latestTransactions: ActivityTransaction[]
 }
 
+/** A program's net points on the platform, with the partner that owns it (API D53). */
+export type PlatformProgram = ProgramActivity & { partnerId: string; partnerName: string }
+
+/** The platform's summary of GET /api/v1/operator/summary (API D53). */
+export type PlatformSummary = {
+  partnerCount: number
+  memberCount: number
+  programs: PlatformProgram[]
+}
+
 /** The reason codes of the API's catalog (its D32), never renamed or deleted. */
 export const REVERSAL_REASONS = ['refund', 'reward_not_delivered', 'correction', 'fraud', 'other'] as const
 

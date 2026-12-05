@@ -883,3 +883,57 @@ describe('operator views', () => {
     await expect(api.getAnyPartner('p-1')).rejects.toBeInstanceOf(ResponseFormatError)
   })
 })
+
+describe('getPlatformSummary', () => {
+  it("parses the platform's counts and each program's totals with its partner", async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: {
+          type: 'platformSummaries',
+          id: 'platform',
+          attributes: {
+            partnerCount: 2,
+            memberCount: 5,
+            programs: [
+              {
+                partnerId: 'p-1',
+                partnerName: 'Acme',
+                name: 'Acme Points',
+                currency: 'ACME',
+                earned: 100,
+                redeemed: 30,
+                outstanding: 70,
+              },
+            ],
+          },
+          links: { self: '/api/v1/operator/summary' },
+        },
+      }),
+    )
+
+    await expect(api.getPlatformSummary()).resolves.toEqual({
+      partnerCount: 2,
+      memberCount: 5,
+      programs: [
+        {
+          partnerId: 'p-1',
+          partnerName: 'Acme',
+          name: 'Acme Points',
+          currency: 'ACME',
+          earned: 100,
+          redeemed: 30,
+          outstanding: 70,
+        },
+      ],
+    })
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/operator/summary')
+  })
+
+  it('rejects a document of another type with a ResponseFormatError', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(200, { data: { type: 'activities', id: 'platform', attributes: {} } }),
+    )
+
+    await expect(api.getPlatformSummary()).rejects.toBeInstanceOf(ResponseFormatError)
+  })
+})
