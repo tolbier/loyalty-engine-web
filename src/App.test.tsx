@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { App } from './App.tsx'
 import type { ApiClient } from './api/client.ts'
 import { ApiError } from './api/errors.ts'
-import type { Collection, Member, Page, Session } from './api/types.ts'
+import type { Collection, Member, OperatorPartner, Page, Session } from './api/types.ts'
 import { renderWithQueries } from './test/renderWithQueries.tsx'
 
 const sessionWith = (roles: string[]): Session => ({
@@ -21,6 +21,10 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
   return {
     getHealth: () => Promise.resolve({ status: 'ok' }),
     listMembers: unused,
+    listAllPartners: () => Promise.resolve(emptyCollection()),
+    getAnyPartner: unused,
+    listAllMembers: () => Promise.resolve(emptyCollection()),
+    getAnyMember: unused,
     getActivity: () => Promise.resolve({ memberCount: 0, programs: [], latestTransactions: [] }),
     getMember: unused,
     listMemberWallets: unused,
@@ -71,7 +75,7 @@ describe('App', () => {
 
   it('shows the members', async () => {
     renderAt(
-      '/',
+      '/partner',
       fakeApi({
         listMembers: () =>
           Promise.resolve({
@@ -95,7 +99,7 @@ describe('App', () => {
     const user = userEvent.setup()
     const ada = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
     renderAt(
-      '/',
+      '/partner',
       fakeApi({
         listMembers: () =>
           Promise.resolve({
@@ -128,7 +132,7 @@ describe('App', () => {
     const member = (id: string, name: string) => ({ id, name, email: `${id}@example.com`, wallets: [] })
     const page = (number: number) => ({ number, size: 1 })
     renderAt(
-      '/',
+      '/partner',
       fakeApi({
         listMembers: (requested) =>
           Promise.resolve(
@@ -169,7 +173,7 @@ describe('App', () => {
     const ada = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
     let created = false
     renderAt(
-      '/',
+      '/partner',
       fakeApi({
         listMembers: () =>
           Promise.resolve({
@@ -197,7 +201,13 @@ describe('App', () => {
   })
 
   it('opens the partner section from the root URL', async () => {
-    renderAt('/', fakeApi({ listMembers: () => Promise.resolve(emptyCollection<Member>()) }))
+    renderAt(
+      '/',
+      fakeApi({
+        getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])),
+        listMembers: () => Promise.resolve(emptyCollection<Member>()),
+      }),
+    )
 
     expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Partner' })).toHaveAttribute('aria-current', 'page')
@@ -539,5 +549,60 @@ describe('App', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not check your session')
     expect(screen.queryByRole('heading', { name: 'Overview' })).not.toBeInTheDocument()
+  })
+
+  it('opens the Operator section to an operator from the root URL, with the Partner section too', async () => {
+    renderAt('/', fakeApi())
+
+    const nav = await screen.findByRole('navigation', { name: 'Sections' })
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Operator', 'Partner'])
+    expect(await screen.findByRole('heading', { name: 'Partners' })).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'Operator' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it("opens a member from the operator's members, and their partner from it", async () => {
+    const user = userEvent.setup()
+    const page = { first: null, prev: null, next: null, last: null }
+    renderAt(
+      '/operator/members',
+      fakeApi({
+        listAllMembers: () =>
+          Promise.resolve({
+            items: [{ id: 'm-1', email: 'ada@example.com', enrolments: [], wallets: [] }],
+            total: 1,
+            pages: page,
+          }),
+        getAnyMember: () =>
+          Promise.resolve({
+            id: 'm-1',
+            email: 'ada@example.com',
+            enrolments: [{ partnerId: 'p-1', partnerName: 'Acme', customerReference: 'C-1', name: 'Ada' }],
+            wallets: [],
+          }),
+        getAnyPartner: () => Promise.resolve({ id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }),
+      }),
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'ada@example.com' }))
+    await user.click(await screen.findByRole('button', { name: 'Acme' }))
+
+    expect(await screen.findByRole('heading', { name: 'Acme' })).toBeInTheDocument()
+    expect(screen.getByText('1 member')).toBeInTheDocument()
+  })
+
+  it('keeps a partner user out of the Operator section', async () => {
+    const listAllPartners = vi.fn(() => Promise.resolve(emptyCollection<OperatorPartner>()))
+    renderAt(
+      '/operator',
+      fakeApi({ getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])), listAllPartners }),
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Section not available' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Operator' })).not.toBeInTheDocument()
+    expect(listAllPartners).not.toHaveBeenCalled()
   })
 })

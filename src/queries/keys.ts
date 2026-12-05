@@ -12,6 +12,13 @@ export const queryKeys = {
   apiKeys: ['apiKeys'] as const,
   // The signed-in partner's programs, which a movement does not change.
   programs: ['programs'] as const,
+  // The operator's views of every partner and member (API D49).
+  operator: {
+    partners: (page: Page | undefined) => ['operator', 'partners', page ?? null] as const,
+    partner: (id: string) => ['operator', 'partner', id] as const,
+    members: (page: Page | undefined) => ['operator', 'members', page ?? null] as const,
+    member: (id: string) => ['operator', 'member', id] as const,
+  },
   members: {
     all: ['members'] as const,
     page: (page: Page | undefined) => ['members', 'page', page ?? null] as const,

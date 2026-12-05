@@ -67,8 +67,9 @@ you@example.com --operator`, request a link at <http://localhost:5173/sign-in>,
 and open the email in the API's local mailbox at
 <http://localhost:4000/dev/mailbox>: its link comes back to this app's sign-in
 page. Every section requires signing in, and shows only to the roles it allows:
-the Partner section to partner users and, until their own section exists,
-operators. The Partner section shows only the user's partner: its members, the
+the Operator section to operators, with every partner and every member of the
+platform, and the Partner section to partner users and operators. The Partner
+section shows only the user's partner: its members, the
 customers it enrols, and its programs, in which points move. A partner user also
 manages the partner's API keys, which its systems send to the API, at *Partner ›
 API keys*. An operator sees the demo partner. To work as a partner user, create

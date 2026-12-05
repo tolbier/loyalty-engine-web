@@ -11,6 +11,10 @@ import {
   parseMemberCollection,
   parseMemberDocument,
   parseNothing,
+  parseOperatorMemberCollection,
+  parseOperatorMemberDocument,
+  parseOperatorPartnerCollection,
+  parseOperatorPartnerDocument,
   parseProgramCollection,
   parseSessionDocument,
   parseTransactionCollection,
@@ -26,6 +30,8 @@ import type {
   Member,
   Movement,
   NewEnrolment,
+  OperatorMember,
+  OperatorPartner,
   Page,
   Program,
   Reversal,
@@ -150,6 +156,18 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
       }),
 
     // A partner has a few programs; the largest page holds them all (API D45).
+    listAllPartners: (page?: Page): Promise<Collection<OperatorPartner>> =>
+      request('/api/v1/operator/partners', parseOperatorPartnerCollection, { page }),
+
+    getAnyPartner: (id: string): Promise<OperatorPartner> =>
+      request(`/api/v1/operator/partners/${encodeURIComponent(id)}`, parseOperatorPartnerDocument),
+
+    listAllMembers: (page?: Page): Promise<Collection<OperatorMember>> =>
+      request('/api/v1/operator/members', parseOperatorMemberCollection, { page }),
+
+    getAnyMember: (id: string): Promise<OperatorMember> =>
+      request(`/api/v1/operator/members/${encodeURIComponent(id)}`, parseOperatorMemberDocument),
+
     getActivity: (): Promise<Activity> => request('/api/v1/activity', parseActivityDocument),
 
     listPrograms: (): Promise<Collection<Program>> =>

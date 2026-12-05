@@ -29,10 +29,10 @@ src/
   api/
     client.ts     URLs, headers, and the request flow
     jsonApi.ts    parsers from JSON:API documents to the client's types
-    types.ts      Member, Wallet, Account, Activity, Collection, Page, Health, Session
+    types.ts      Member, Wallet, Account, Activity, OperatorPartner, OperatorMember, Collection, Page, Health, Session
     errors.ts     ApiError, NetworkError, ResponseFormatError
   queries/        the query client's policy and the cache keys of the API's data
-  sections/       the sections, the roles that open them, their guard, and PartnerSection
+  sections/       the sections, the roles that open them, their guard, OperatorSection, and PartnerSection
   session/        the session of the API's cookie, its bar, and the sign-in page
   components/     the views and their pure helpers
   test/           jest-dom setup, and renderWithQueries for component tests
@@ -59,12 +59,17 @@ they never import the client.
 
 ## Routes
 
-The app has one section per role, each under its own path (D12). Only the
-Partner section exists, open to partner users and operators (D20).
+The app has one section per role, each under its own path (D12). The
+Operator section opens to operators, and the Partner section to partner users
+and operators, who land on the Operator section first (D20, D22).
 
 | Path | Shows |
 | --- | --- |
 | `/` | Redirects to the user's first section, to `/sign-in` without a session, or says no section is open |
+| `/operator` | Every partner, a page at a time, with its programs and members |
+| `/operator/partners/:id` | A partner's programs and number of members |
+| `/operator/members` | Every member, with their partners and balances in every program |
+| `/operator/members/:id` | A member's enrolments, each opening its partner, and balances |
 | `/partner` | The overview, the member form, and the first page of members |
 | `/partner?page=2&size=10` | That page of members |
 | `/partner/members/:id` | A member's details, wallets, and balances |
@@ -74,7 +79,12 @@ Partner section exists, open to partner users and operators (D20).
 
 ```mermaid
 flowchart TD
-  Root["/"] -->|first allowed section| Partner["/partner?page&size"]
+  Root["/"] -->|operator| Operator["/operator?page&size"]
+  Root -->|partner user| Partner["/partner?page&size"]
+  Operator -->|select a partner| OperatorPartner["/operator/partners/:id"]
+  Operator -->|Members| OperatorMembers["/operator/members"]
+  OperatorMembers -->|select a member| OperatorMember["/operator/members/:id"]
+  OperatorMember -->|select an enrolment's partner| OperatorPartner
   Root -->|no session| Request
   Root -->|no allowed section| NoSections[no sections message]
   Partner -->|no session| Request
@@ -102,6 +112,10 @@ access on its endpoints, which until then still answer without a session.
 | Component | Shows | API call |
 | --- | --- | --- |
 | `ApiStatus` | Whether the API is available | `getHealth` |
+| `OperatorPartnerList` | Every partner with its programs and number of members, a page at a time | `listAllPartners` |
+| `OperatorPartnerDetails` | A partner's programs and number of members, or not found | `getAnyPartner` |
+| `OperatorMemberList` | Every member with their partners and balances in every program, a page at a time | `listAllMembers` |
+| `OperatorMemberDetails` | A member's balances and enrolments, each opening its partner, or not found | `getAnyMember` |
 | `Dashboard` | The number of members, the points earned, redeemed, and outstanding per program, and the latest transactions, each opening its member | `getActivity` |
 | `EnrolmentForm` | *Enrol a customer*: customer reference, name, and email (API D46), with errors on their fields | `enrolMember` |
 | `MemberList` | A page of members with their points, and navigation | `listMembers` |
@@ -120,7 +134,7 @@ page of members comes from the URL, and a member's details go back to it.
 
 Since step 5.4 the section shows only the signed-in user's partner: the API
 scopes every endpoint to the partner of the user's session (API D45, D48), or
-to the demo partner for an operator until the Operator section exists, so the
+to the demo partner for an operator, who also has the Operator section, so the
 client sends no partner. A partner enrols its customers with *Enrol a
 customer*: a customer reference and an email link the customer to the member
 with that email, or to a new one with a wallet (API D46). A taken email means
@@ -154,6 +168,8 @@ already has the key, and refetches when the key is invalidated.
 | `['health']` | Readiness of the API | `getHealth` |
 | `['members', 'page', page]` | A page of members | `listMembers` |
 | `['members', 'one', id]` | A member | `getMember` |
+| `['operator', 'partners', page]`, `['operator', 'partner', id]` | The operator's pages and details of partners | `listAllPartners`, `getAnyPartner` |
+| `['operator', 'members', page]`, `['operator', 'member', id]` | The operator's pages and details of members | `listAllMembers`, `getAnyMember` |
 | `['members', 'activity']` | The partner's activity summary | `getActivity` |
 | `['members', 'one', id, 'wallets', page]` | A page of a member's wallets | `listMemberWallets` |
 | `['apiKeys']` | The partner's API keys, without secrets | `listApiKeys` |

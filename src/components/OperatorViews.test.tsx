@@ -1,0 +1,198 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { ApiError, NetworkError } from '../api/errors.ts'
+import type { Collection, OperatorMember, OperatorPartner } from '../api/types.ts'
+import { renderWithQueries } from '../test/renderWithQueries.tsx'
+import { OperatorMemberDetails } from './OperatorMemberDetails.tsx'
+import { OperatorMemberList } from './OperatorMemberList.tsx'
+import { OperatorPartnerDetails } from './OperatorPartnerDetails.tsx'
+import { OperatorPartnerList } from './OperatorPartnerList.tsx'
+
+const acme: OperatorPartner = {
+  id: 'p-1',
+  name: 'Acme',
+  memberCount: 3,
+  programs: [
+    { id: 'pr-1', name: 'Acme Points', currency: 'ACME' },
+    { id: 'pr-2', name: 'Acme Miles', currency: 'MILES' },
+  ],
+}
+
+const ada: OperatorMember = {
+  id: 'm-1',
+  email: 'ada@example.com',
+  enrolments: [
+    { partnerId: 'p-1', partnerName: 'Acme', customerReference: 'C-1', name: 'Ada' },
+    { partnerId: 'p-2', partnerName: 'Globex', customerReference: 'G-7', name: 'Ada L.' },
+  ],
+  wallets: [
+    {
+      id: 'w-1',
+      memberId: 'm-1',
+      accounts: [
+        { currency: 'ACME', balance: 120 },
+        { currency: 'GLOB', balance: 5 },
+      ],
+    },
+  ],
+}
+
+const pageOf = <T,>(items: T[], next = false): Collection<T> => ({
+  items,
+  total: next ? 40 : items.length,
+  pages: {
+    first: { number: 1, size: 20 },
+    prev: null,
+    next: next ? { number: 2, size: 20 } : null,
+    last: { number: next ? 2 : 1, size: 20 },
+  },
+})
+
+const rowsOf = (table: HTMLElement) =>
+  within(table)
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) =>
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    )
+
+describe('OperatorPartnerList', () => {
+  it('lists every partner with its programs and members, and opens one', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    renderWithQueries(
+      <OperatorPartnerList
+        listAllPartners={() => Promise.resolve(pageOf([acme]))}
+        page={undefined}
+        onPageChange={vi.fn()}
+        onSelect={onSelect}
+      />,
+    )
+
+    const table = await screen.findByRole('table', { name: 'Partners' })
+    expect(rowsOf(table)).toEqual([['Acme', 'Acme Points (ACME), Acme Miles (MILES)', '3']])
+    await user.click(within(table).getByRole('button', { name: 'Acme' }))
+    expect(onSelect).toHaveBeenCalledWith('p-1')
+  })
+
+  it('asks for the next page', async () => {
+    const user = userEvent.setup()
+    const onPageChange = vi.fn()
+    renderWithQueries(
+      <OperatorPartnerList
+        listAllPartners={() => Promise.resolve(pageOf([acme], true))}
+        page={undefined}
+        onPageChange={onPageChange}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    await user.click((await screen.findAllByRole('button', { name: 'Next' }))[0]!)
+    expect(onPageChange).toHaveBeenCalledWith({ number: 2, size: 20 })
+  })
+
+  it('shows an error when the partners cannot be loaded', async () => {
+    renderWithQueries(
+      <OperatorPartnerList
+        listAllPartners={() => Promise.reject(new NetworkError())}
+        page={undefined}
+        onPageChange={vi.fn()}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load partners')
+  })
+})
+
+describe('OperatorPartnerDetails', () => {
+  it("shows a partner's programs and number of members", async () => {
+    renderWithQueries(
+      <OperatorPartnerDetails partnerId="p-1" getAnyPartner={() => Promise.resolve(acme)} onBack={vi.fn()} />,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Acme' })).toBeInTheDocument()
+    expect(screen.getByText('3 members')).toBeInTheDocument()
+    expect(rowsOf(screen.getByRole('table', { name: 'Programs' }))).toEqual([
+      ['Acme Points', 'ACME'],
+      ['Acme Miles', 'MILES'],
+    ])
+  })
+
+  it('says when the partner does not exist', async () => {
+    renderWithQueries(
+      <OperatorPartnerDetails
+        partnerId="p-9"
+        getAnyPartner={() =>
+          Promise.reject(new ApiError(404, [{ status: 404, code: 'not_found', title: 'Not Found' }]))
+        }
+        onBack={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText('Partner not found.')).toBeInTheDocument()
+  })
+})
+
+describe('OperatorMemberList', () => {
+  it('lists every member with their partners and balances, and opens one', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    renderWithQueries(
+      <OperatorMemberList
+        listAllMembers={() => Promise.resolve(pageOf([ada]))}
+        page={undefined}
+        onPageChange={vi.fn()}
+        onSelect={onSelect}
+      />,
+    )
+
+    const table = await screen.findByRole('table', { name: 'Members' })
+    expect(rowsOf(table)).toEqual([['ada@example.com', 'Acme, Globex', '120 ACME, 5 GLOB']])
+    await user.click(within(table).getByRole('button', { name: 'ada@example.com' }))
+    expect(onSelect).toHaveBeenCalledWith('m-1')
+  })
+})
+
+describe('OperatorMemberDetails', () => {
+  it("shows a member's enrolments and balances, and opens an enrolment's partner", async () => {
+    const user = userEvent.setup()
+    const onPartner = vi.fn()
+    renderWithQueries(
+      <OperatorMemberDetails
+        memberId="m-1"
+        getAnyMember={() => Promise.resolve(ada)}
+        onPartner={onPartner}
+        onBack={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'ada@example.com' })).toBeInTheDocument()
+    expect(screen.getByText('120 ACME, 5 GLOB')).toBeInTheDocument()
+    const enrolments = screen.getByRole('table', { name: 'Enrolments' })
+    expect(rowsOf(enrolments)).toEqual([
+      ['Acme', 'C-1', 'Ada'],
+      ['Globex', 'G-7', 'Ada L.'],
+    ])
+    await user.click(within(enrolments).getByRole('button', { name: 'Globex' }))
+    expect(onPartner).toHaveBeenCalledWith('p-2')
+  })
+
+  it('says when the member does not exist', async () => {
+    renderWithQueries(
+      <OperatorMemberDetails
+        memberId="m-9"
+        getAnyMember={() =>
+          Promise.reject(new ApiError(404, [{ status: 404, code: 'not_found', title: 'Not Found' }]))
+        }
+        onPartner={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText('Member not found.')).toBeInTheDocument()
+  })
+})

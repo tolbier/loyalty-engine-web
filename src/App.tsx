@@ -1,7 +1,8 @@
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router'
 import type { ApiClient } from './api/client.ts'
 import { ApiStatus } from './components/ApiStatus.tsx'
-import { partnerSection, sectionsFor } from './sections/access.ts'
+import { operatorSection, partnerSection, sectionsFor } from './sections/access.ts'
+import { OperatorSection } from './sections/OperatorSection.tsx'
 import { PartnerSection } from './sections/PartnerSection.tsx'
 import { SectionGuard, SessionGate } from './sections/SectionGuard.tsx'
 import { SessionBar } from './session/SessionBar.tsx'
@@ -16,8 +17,8 @@ type Props = {
  * The app's layout and its sections, one per role, with the session of the
  * API's cookie and the sign-in page of its magic links. Each section opens
  * only to the roles that `sections/access.ts` allows, and a visitor without a
- * session goes to the sign-in page. Only the Partner section exists yet; the
- * Operator and Wallet sections arrive with their API sections.
+ * session goes to the sign-in page. The Operator and Partner sections exist;
+ * the Wallet section arrives with its API section.
  */
 export function App({ api }: Props) {
   return (
@@ -28,6 +29,14 @@ export function App({ api }: Props) {
       <SectionNav api={api} />
       <Routes>
         <Route index element={<Home api={api} />} />
+        <Route
+          path="operator/*"
+          element={
+            <SectionGuard api={api} section={operatorSection}>
+              <OperatorSection api={api} />
+            </SectionGuard>
+          }
+        />
         <Route
           path="partner/*"
           element={
