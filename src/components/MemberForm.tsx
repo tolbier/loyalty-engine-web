@@ -14,11 +14,16 @@ type Field = keyof NewMember
 type FieldErrors = Partial<Record<Field, string>>
 
 // Mirrors the API's rules for a quicker answer; the API still decides.
-const MAX_NAME_LENGTH = 100
+const MAX_LENGTH = 100
+const MAX_NAME_LENGTH = MAX_LENGTH
 const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const EMPTY: NewMember = { customerReference: '', name: '', email: '' }
 
-function checkLocally({ name, email }: NewMember): FieldErrors {
+function checkLocally({ customerReference, name, email }: NewMember): FieldErrors {
   const errors: FieldErrors = {}
+  if (!customerReference) errors.customerReference = 'Customer reference is required.'
+  else if ([...customerReference].length > MAX_LENGTH)
+    errors.customerReference = `Customer reference must be at most ${MAX_LENGTH} characters.`
   if (!name) errors.name = 'Name is required.'
   else if ([...name].length > MAX_NAME_LENGTH)
     errors.name = `Name must be at most ${MAX_NAME_LENGTH} characters.`
@@ -28,8 +33,15 @@ function checkLocally({ name, email }: NewMember): FieldErrors {
 }
 
 const FIELD_POINTERS: Record<string, Field> = {
+  '/data/attributes/customerReference': 'customerReference',
   '/data/attributes/name': 'name',
   '/data/attributes/email': 'email',
+}
+
+const TAKEN: Record<Field, string> = {
+  customerReference: 'This customer reference is already used.',
+  name: 'This name is already used.',
+  email: 'This email is already used.',
 }
 
 /** Field errors from a 422, by source.pointer; null when the error is not one. */
@@ -39,21 +51,20 @@ function fieldErrorsFrom(error: unknown): FieldErrors | null {
   for (const e of error.errors) {
     const field = e.pointer ? FIELD_POINTERS[e.pointer] : undefined
     if (!field) return null
-    errors[field] =
-      e.code === 'taken' && field === 'email' ? 'This email is already used.' : (e.detail ?? e.title)
+    errors[field] = e.code === 'taken' ? TAKEN[field] : (e.detail ?? e.title)
   }
   return errors
 }
 
 /** Creates a member; reports it only after the API confirms the creation. */
 export function MemberForm({ createMember, onCreated, onView }: Props) {
-  const [values, setValues] = useState<NewMember>({ name: '', email: '' })
+  const [values, setValues] = useState<NewMember>(EMPTY)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const creation = useMutation({
     mutationFn: (member: NewMember) => createMember(member),
     onSuccess: (confirmed) => {
-      setValues({ name: '', email: '' })
+      setValues(EMPTY)
       onCreated(confirmed)
     },
     onError: (error) => {
@@ -69,7 +80,11 @@ export function MemberForm({ createMember, onCreated, onView }: Props) {
     event.preventDefault()
     if (pending) return
 
-    const member = { name: values.name.trim(), email: values.email.trim() }
+    const member = {
+      customerReference: values.customerReference.trim(),
+      name: values.name.trim(),
+      email: values.email.trim(),
+    }
     const localErrors = checkLocally(member)
     setFieldErrors(localErrors)
     setFormError(null)
@@ -102,6 +117,7 @@ export function MemberForm({ createMember, onCreated, onView }: Props) {
     <section aria-labelledby="new-member-heading">
       <h2 id="new-member-heading">New member</h2>
       <form onSubmit={submit} noValidate>
+        {field('customerReference', 'Customer reference', 'text')}
         {field('name', 'Name', 'text')}
         {field('email', 'Email', 'email')}
         <button type="submit" disabled={pending}>

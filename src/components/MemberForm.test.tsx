@@ -15,7 +15,8 @@ function setup(createMember: (member: NewMember) => Promise<Member> = () => Prom
   const create = vi.fn(createMember)
   renderWithQueries(<MemberForm createMember={create} onCreated={onCreated} onView={onView} />)
 
-  const fill = async (name: string, email: string) => {
+  const fill = async (name: string, email: string, reference = 'C-1') => {
+    if (reference) await user.type(screen.getByLabelText('Customer reference'), reference)
     if (name) await user.type(screen.getByLabelText('Name'), name)
     if (email) await user.type(screen.getByLabelText('Email'), email)
   }
@@ -34,14 +35,19 @@ describe('MemberForm', () => {
   it('creates the member with the trimmed values and reports it once the API confirms', async () => {
     const { create, onCreated, fill, submit } = setup()
 
-    await fill('  Ada Lovelace ', ' ada@example.com ')
+    await fill('  Ada Lovelace ', ' ada@example.com ', ' C-1 ')
     await submit()
 
-    expect(create).toHaveBeenCalledWith({ name: 'Ada Lovelace', email: 'ada@example.com' })
+    expect(create).toHaveBeenCalledWith({
+      customerReference: 'C-1',
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+    })
     expect(await screen.findByText('Ada Lovelace was created.')).toBeInTheDocument()
     expect(onCreated).toHaveBeenCalledWith(ada)
     expect(screen.getByLabelText('Name')).toHaveValue('')
     expect(screen.getByLabelText('Email')).toHaveValue('')
+    expect(screen.getByLabelText('Customer reference')).toHaveValue('')
   })
 
   it('opens the created member', async () => {
@@ -69,6 +75,9 @@ describe('MemberForm', () => {
 
     await submit()
 
+    expect(screen.getByLabelText('Customer reference')).toHaveAccessibleDescription(
+      'Customer reference is required.',
+    )
     expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Name is required.')
     expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Email is required.')
     expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true')
@@ -135,6 +144,19 @@ describe('MemberForm', () => {
       'Could not create the member: the API answered 422.',
     )
     expect(screen.getByLabelText('Name')).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('shows a customer reference the partner already uses on its field', async () => {
+    const { fill, submit } = setup(() =>
+      Promise.reject(validationError('taken', 'customerReference', 'customerReference is already used')),
+    )
+
+    await fill('Ada Lovelace', 'ada@example.com')
+    await submit()
+
+    expect(await screen.findByLabelText('Customer reference')).toHaveAccessibleDescription(
+      'This customer reference is already used.',
+    )
   })
 
   it('clears previous errors when the member is then created', async () => {
