@@ -1,10 +1,13 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { ApiClient } from '../api/client.ts'
+import { OnboardingForm } from '../components/OnboardingForm.tsx'
 import { OperatorMemberDetails } from '../components/OperatorMemberDetails.tsx'
 import { OperatorMemberList } from '../components/OperatorMemberList.tsx'
 import { OperatorPartnerDetails } from '../components/OperatorPartnerDetails.tsx'
 import { OperatorPartnerList } from '../components/OperatorPartnerList.tsx'
+import { queryKeys } from '../queries/keys.ts'
 import { pageFrom } from './pageFrom.ts'
 
 type Props = {
@@ -19,7 +22,8 @@ const memberPath = (id: string) => `${membersPath}/${encodeURIComponent(id)}`
 /**
  * The operator's section (API D49): every partner, with its programs and
  * number of members, and every member, with every enrolment and their
- * balances in every program, each with its details.
+ * balances in every program, each with its details. An operator onboards a
+ * partner above the partners list and lands on its details (API D51).
  */
 export function OperatorSection({ api }: Props) {
   return (
@@ -51,14 +55,24 @@ function PartnersRoute({ api }: Props) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const page = useMemo(() => pageFrom(params), [params])
+  const queryClient = useQueryClient()
 
   return (
-    <OperatorPartnerList
-      listAllPartners={api.listAllPartners}
-      page={page}
-      onPageChange={({ number, size }) => setParams({ page: String(number), size: String(size) })}
-      onSelect={(id) => navigate(partnerPath(id))}
-    />
+    <>
+      <OnboardingForm
+        onboardPartner={api.onboardPartner}
+        onCreated={(partner) => {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.operator.allPartners })
+          navigate(partnerPath(partner.id))
+        }}
+      />
+      <OperatorPartnerList
+        listAllPartners={api.listAllPartners}
+        page={page}
+        onPageChange={({ number, size }) => setParams({ page: String(number), size: String(size) })}
+        onSelect={(id) => navigate(partnerPath(id))}
+      />
+    </>
   )
 }
 

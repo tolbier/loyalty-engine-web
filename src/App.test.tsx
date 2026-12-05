@@ -23,6 +23,7 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     listMembers: unused,
     listAllPartners: () => Promise.resolve(emptyCollection()),
     getAnyPartner: unused,
+    onboardPartner: unused,
     listAllMembers: () => Promise.resolve(emptyCollection()),
     getAnyMember: unused,
     getActivity: () => Promise.resolve({ memberCount: 0, programs: [], latestTransactions: [] }),
@@ -643,6 +644,25 @@ describe('App', () => {
     await user.click(await screen.findByRole('button', { name: 'Back to partners' }))
 
     expect(await screen.findByRole('heading', { name: 'Partners' })).toBeInTheDocument()
+  })
+
+  it('opens the details of a partner the operator onboards', async () => {
+    const user = userEvent.setup()
+    const globex = { id: 'p-2', name: 'Globex', memberCount: 0, programs: [] }
+    renderAt(
+      '/operator',
+      fakeApi({
+        onboardPartner: () => Promise.resolve(globex),
+        getAnyPartner: () => Promise.resolve(globex),
+      }),
+    )
+
+    await user.type(await screen.findByLabelText('Partner name'), 'Globex')
+    await user.type(screen.getByLabelText('Currency'), 'GLOB')
+    await user.click(screen.getByRole('button', { name: 'Onboard partner' }))
+
+    expect(await screen.findByRole('button', { name: 'Back to partners' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Globex' })).toBeInTheDocument()
   })
 
   it('sends an operator whose session expires in the Operator section to the sign-in page', async () => {

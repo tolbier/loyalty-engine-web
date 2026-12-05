@@ -14,6 +14,8 @@ export const queryKeys = {
   programs: ['programs'] as const,
   // The operator's views of every partner and member (API D49).
   operator: {
+    // Every partner page, which an onboarding changes.
+    allPartners: ['operator', 'partners'] as const,
     partners: (page: Page | undefined) => ['operator', 'partners', page ?? null] as const,
     partner: (id: string) => ['operator', 'partner', id] as const,
     members: (page: Page | undefined) => ['operator', 'members', page ?? null] as const,
