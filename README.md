@@ -2,7 +2,8 @@
 
 React + TypeScript frontend for Loyalty Engine. It shows whether the API is
 available, lists members with their points, shows a member's wallets and
-balances, and creates members. It talks to
+balances, creates members and moves their points, and signs users in with
+magic links. It talks to
 [loyalty-engine-api](https://github.com/tolbier/loyalty-engine-api) over HTTP
 with JSON:API, and shows only what the API confirms.
 
@@ -61,6 +62,12 @@ npm run dev
 Open <http://localhost:5173>. The page shows "API available" when the API is
 reachable, and "API unreachable" when it is stopped or CORS blocks this origin.
 
+To sign in, create a user in the API with
+`mix loyalty_engine.create_user you@example.com --operator`, request a link
+at <http://localhost:5173/sign-in>, and open the email in the API's local
+mailbox at <http://localhost:4000/dev/mailbox>: its link comes back to this
+app's sign-in page.
+
 ## Deployment
 
 Each push to `main` that passes the checks deploys the site, from GitHub
@@ -106,6 +113,7 @@ src/
   queries/        TanStack Query's client, the cache keys, and the intent key
   App.tsx         the layout and the routes of each section
   sections/       one per role, with its routes: Partner today
+  session/        the session of the API's cookie and the sign-in page
 ```
 
 Tests sit next to the code they test, as `*.test.ts` and `*.test.tsx`.

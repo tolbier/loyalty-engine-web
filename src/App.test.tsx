@@ -20,6 +20,11 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     redeemPoints: unused,
     listWalletTransactions: () => Promise.resolve(emptyCollection()),
     reverseTransaction: unused,
+    requestSignInLink: unused,
+    signIn: unused,
+    getCurrentUser: () =>
+      Promise.reject(new ApiError(401, [{ status: 401, code: 'unauthenticated', title: 'Unauthorized' }])),
+    signOut: unused,
     ...overrides,
   }
 }
@@ -399,5 +404,12 @@ describe('App', () => {
       'href',
       '/partner',
     )
+  })
+
+  it('serves the sign-in page and offers it while signed out', async () => {
+    renderAt('/sign-in', fakeApi())
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in')
   })
 })

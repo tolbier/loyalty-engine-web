@@ -6,6 +6,8 @@ import type { Page } from '../api/types.ts'
  */
 export const queryKeys = {
   health: ['health'] as const,
+  // Who is signed in; null when nobody is.
+  session: ['session'] as const,
   members: {
     all: ['members'] as const,
     page: (page: Page | undefined) => ['members', 'page', page ?? null] as const,

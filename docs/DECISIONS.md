@@ -437,3 +437,33 @@ only fall behind when a reason is added, never become wrong.
 
 **Consequences.** A reason added to the API needs a change here too, or an
 endpoint of reasons that the form reads instead.
+
+## D19. Keep the session in the API's cookie and its user in the query cache
+
+**Status.** Accepted in step 5.2.
+
+**Context.** The API signs people in with magic links and keeps the session
+in an `HttpOnly` cookie on `api.loyalty-engine.tolbier.com`, with a CSRF token
+for cookie requests that change state (API D42, D44). The app needs to know
+who is signed in, send the cookie, and send the CSRF token.
+
+**Decision.**
+
+- The client sends every request with `credentials: 'include'`. The app never
+  stores a token of its own: no `localStorage`, no JavaScript-readable cookie.
+- The current user and the CSRF token are server state in the query cache,
+  under `queryKeys.session`, read from `GET /api/v1/me`, where a `401` means
+  signed out. Signing in and out write that entry directly.
+- `/sign-in` serves both the request form and the emailed link. The link's
+  token is read once from the fragment and removed from the address before it
+  is sent, and a ref keeps StrictMode from sending it twice.
+
+**Reason.** An `HttpOnly` cookie keeps the session out of reach of scripts,
+and keeping the user with the rest of the server state needs no second store.
+A link works once, so sending its token twice would sign in and then show the
+second request's error.
+
+**Consequences.**
+
+- A reload reads `/me` again before the bar shows the user.
+- Step 5.3 decides the sections from `session.user.roles` in the same cache.
