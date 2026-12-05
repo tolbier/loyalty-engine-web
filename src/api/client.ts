@@ -57,10 +57,27 @@ export type ApiClientOptions = {
  * with an error document), a NetworkError (no response), or a
  * ResponseFormatError (a response of an unexpected shape).
  */
-export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
+export function createApiClient(options: ApiClientOptions): ApiClient {
   // The CSRF token of the session the API last returned; signing out forgets it.
-  let sessionCsrfToken: string | null = null
+  const session: SessionState = { csrfToken: null }
+  return {
+    ...createApiMethods(options, null, session),
+    forPartner: (partnerId: string) => createApiMethods(options, partnerId, session),
+  }
+}
 
+/** The session state that every client of one API shares, scoped or not. */
+type SessionState = { csrfToken: string | null }
+
+/**
+ * The API's operations. With a partner id, every request names it in
+ * `X-Partner-Id`, so an operator acts for that partner (API D52).
+ */
+function createApiMethods(
+  { baseUrl, fetch }: ApiClientOptions,
+  partnerId: string | null,
+  sessionState: SessionState,
+) {
   async function request<T>(
     path: string,
     parse: (body: unknown) => T,
@@ -82,8 +99,9 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
     if (init.body !== undefined) headers['Content-Type'] = JSON_API
     if (init.idempotencyKey !== undefined) headers['Idempotency-Key'] = init.idempotencyKey
     const method = init.method ?? 'GET'
-    const csrfToken = init.csrfToken ?? (method === 'GET' ? null : sessionCsrfToken)
+    const csrfToken = init.csrfToken ?? (method === 'GET' ? null : sessionState.csrfToken)
     if (csrfToken) headers['X-CSRF-Token'] = csrfToken
+    if (partnerId) headers['X-Partner-Id'] = partnerId
 
     let response: Response
     try {
@@ -122,7 +140,7 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
   // Reads a session document and remembers its CSRF token for later writes.
   const parseSession = (body: unknown): Session => {
     const session = parseSessionDocument(body)
-    sessionCsrfToken = session.csrfToken
+    sessionState.csrfToken = session.csrfToken
     return session
   }
 
@@ -222,7 +240,7 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
 
     signOut: async (csrfToken: string | null): Promise<void> => {
       await request('/api/v1/sessions/current', parseNothing, { method: 'DELETE', csrfToken })
-      sessionCsrfToken = null
+      sessionState.csrfToken = null
     },
 
     reverseTransaction: (
@@ -242,7 +260,11 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
   }
 }
 
-export type ApiClient = ReturnType<typeof createApiClient>
+/** The API's operations, for the signed-in user's own partner or for a chosen one. */
+export type ApiMethods = ReturnType<typeof createApiMethods>
+
+/** The client: the operations, and the same operations for a partner an operator chooses. */
+export type ApiClient = ApiMethods & { forPartner: (partnerId: string) => ApiMethods }
 
 /** The client for the configured API. */
 export const api: ApiClient = createApiClient({

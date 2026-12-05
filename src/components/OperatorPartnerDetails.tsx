@@ -8,10 +8,15 @@ type Props = {
   partnerId: string
   getAnyPartner: (id: string) => Promise<OperatorPartner>
   onBack: () => void
+  /** Opens the Partner section for this partner (API D52). */
+  onManage: (partnerId: string) => void
 }
 
-/** One partner, its programs, and its number of members, for the operator (API D49). */
-export function OperatorPartnerDetails({ partnerId, getAnyPartner, onBack }: Props) {
+/**
+ * One partner, its programs, and its number of members, for the operator (API
+ * D49), who can manage it as its staff would (API D52).
+ */
+export function OperatorPartnerDetails({ partnerId, getAnyPartner, onBack, onManage }: Props) {
   const partner = useQuery({
     queryKey: queryKeys.operator.partner(partnerId),
     queryFn: () => getAnyPartner(partnerId),
@@ -31,6 +36,9 @@ export function OperatorPartnerDetails({ partnerId, getAnyPartner, onBack }: Pro
       {partner.isSuccess && (
         <>
           <h2>{partner.data.name}</h2>
+          <button type="button" onClick={() => onManage(partner.data.id)}>
+            Manage as {partner.data.name}
+          </button>
           <p>
             {partner.data.memberCount} {partner.data.memberCount === 1 ? 'member' : 'members'}
           </p>

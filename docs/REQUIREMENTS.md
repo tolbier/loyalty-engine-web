@@ -226,8 +226,9 @@ Starts after the API's operator views (API step 7.10).
 - [x] **6.2** Test the operator views and that other roles cannot reach them.
 - [x] **6.3** Let an operator onboard a partner from the Operator section: its
   first program and first user, who gets an invitation (API step 7.13).
-- [ ] **6.4** Let an operator choose the partner the Partner section acts for,
-  with a visible notice of whom they act for (API step 7.17).
+- [x] **6.4** Let an operator manage any partner in the Partner section, at
+  `/operator/partners/:id/manage`, with a visible notice of whom they act for
+  (API step 7.17, D23).
 - [ ] **6.5** Show the platform's summary in the Operator section, and each
   partner's activity in its details (API step 7.18).
 - [ ] **6.6** Search members by email in the Operator section (API step 7.19).

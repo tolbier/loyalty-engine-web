@@ -67,7 +67,8 @@ and operators, who land on the Operator section first (D20, D22).
 | --- | --- |
 | `/` | Redirects to the user's first section, to `/sign-in` without a session, or says no section is open |
 | `/operator` | The onboarding form, and every partner, a page at a time, with its programs and members |
-| `/operator/partners/:id` | A partner's programs and number of members |
+| `/operator/partners/:id` | A partner's programs and number of members, and *Manage as* |
+| `/operator/partners/:id/manage/*` | The Partner section for that partner, under the notice *Acting for* |
 | `/operator/members` | Every member, with their partners and balances in every program |
 | `/operator/members/:id` | A member's enrolments, each opening its partner, and balances |
 | `/partner` | The overview, the member form, and the first page of members |
@@ -82,6 +83,8 @@ flowchart TD
   Root["/"] -->|operator| Operator["/operator?page&size"]
   Root -->|partner user| Partner["/partner?page&size"]
   Operator -->|select a partner| OperatorPartner["/operator/partners/:id"]
+  OperatorPartner -->|Manage as| Manage["/operator/partners/:id/manage"]
+  Manage -->|Change partner| Operator
   Operator -->|onboard a partner| OperatorPartner
   Operator -->|Members| OperatorMembers["/operator/members"]
   OperatorMembers -->|select a member| OperatorMember["/operator/members/:id"]
@@ -167,15 +170,22 @@ already has the key, and refetches when the key is invalidated.
 | Key | Data | Function |
 | --- | --- | --- |
 | `['health']` | Readiness of the API | `getHealth` |
-| `['members', 'page', page]` | A page of members | `listMembers` |
-| `['members', 'one', id]` | A member | `getMember` |
+| `['partner', scope, 'members', 'page', page]` | A page of members | `listMembers` |
+| `['partner', scope, 'members', 'one', id]` | A member | `getMember` |
 | `['operator', 'partners', page]`, `['operator', 'partner', id]` | The operator's pages and details of partners; an onboarding invalidates every page under `['operator', 'partners']` | `listAllPartners`, `getAnyPartner` |
 | `['operator', 'members', page]`, `['operator', 'member', id]` | The operator's pages and details of members | `listAllMembers`, `getAnyMember` |
-| `['members', 'activity']` | The partner's activity summary | `getActivity` |
-| `['members', 'one', id, 'wallets', page]` | A page of a member's wallets | `listMemberWallets` |
-| `['apiKeys']` | The partner's API keys, without secrets | `listApiKeys` |
-| `['programs']` | The partner's programs, up to 100 | `listPrograms` |
-| `['members', 'wallet', id, 'transactions', page]` | A page of a wallet's transactions | `listWalletTransactions` |
+| `['partner', scope, 'members', 'activity']` | The partner's activity summary | `getActivity` |
+| `['partner', scope, 'members', 'one', id, 'wallets', page]` | A page of a member's wallets | `listMemberWallets` |
+| `['partner', scope, 'apiKeys']` | The partner's API keys, without secrets | `listApiKeys` |
+| `['partner', scope, 'programs']` | The partner's programs, up to 100 | `listPrograms` |
+| `['partner', scope, 'members', 'wallet', id, 'transactions', page]` | A page of a wallet's transactions | `listWalletTransactions` |
+
+Since step 6.4 the keys of a partner's data start with `['partner', scope]`,
+where `scope` is `own` for the signed-in user's partner or the id of the
+partner an operator manages, so one partner's data is never shown for
+another. The components read them with `usePartnerKeys`, from the
+`PartnerScope` around the section. Below, `['members']` stands for
+`['partner', scope, 'members']`.
 
 ```mermaid
 sequenceDiagram
@@ -349,6 +359,18 @@ checks the API's rules first, shows a `422` on its field by `source.pointer`,
 `taken` included, and, once the API confirms, invalidates the pages of
 partners and opens the new partner's details. `OnboardingForm.test.tsx`
 covers it, and `App.test.tsx` the landing on the details.
+
+Since step 6.4 an operator manages any partner as its staff would (API step
+7.17, API D52): *Manage as* in a partner's details opens the Partner section
+at `/operator/partners/:id/manage`, so the partner lives in the URL and
+survives a reload, a link, and going back. The section there uses
+`api.forPartner(id)`, a client that sends `X-Partner-Id` with every request
+and shares the session's CSRF token, inside a `PartnerScope` for its cache
+keys, and manages the partner's API keys too. A notice, *Acting for* and the
+partner's name, stays above every page of the section, with *Change partner*
+back to the partners list. At `/partner` an operator still acts for the demo
+partner. `App.test.tsx` covers managing two partners in turn, each with its
+own data, and the client's tests the header.
 
 ## Code quality
 

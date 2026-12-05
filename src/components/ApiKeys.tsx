@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { ApiError } from '../api/errors.ts'
 import type { ApiKey, CreatedApiKey } from '../api/types.ts'
-import { queryKeys } from '../queries/keys.ts'
+import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { describeError } from './describeError.ts'
 
 type Props = {
@@ -38,19 +38,20 @@ function nameErrorFrom(error: unknown): string | null {
  */
 export function ApiKeys({ listApiKeys, createApiKey, revokeApiKey }: Props) {
   const queryClient = useQueryClient()
-  const keys = useQuery({ queryKey: queryKeys.apiKeys, queryFn: listApiKeys })
-  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.apiKeys })
+  const cacheKeys = usePartnerKeys()
+  const apiKeys = useQuery({ queryKey: cacheKeys.apiKeys, queryFn: listApiKeys })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: cacheKeys.apiKeys })
 
   return (
     <section aria-labelledby="api-keys-heading">
       <h2 id="api-keys-heading">API keys</h2>
       <p>Your systems send a key in Authorization: Bearer to act for your partner.</p>
-      {keys.isPending && <p>Loading API keys…</p>}
-      {keys.isError && <p role="alert">{loadError(keys.error)}</p>}
-      {keys.isSuccess && (
+      {apiKeys.isPending && <p>Loading API keys…</p>}
+      {apiKeys.isError && <p role="alert">{loadError(apiKeys.error)}</p>}
+      {apiKeys.isSuccess && (
         <>
           <NewApiKey createApiKey={createApiKey} onCreated={refresh} />
-          <ApiKeyTable apiKeys={keys.data} revokeApiKey={revokeApiKey} onRevoked={refresh} />
+          <ApiKeyTable apiKeys={apiKeys.data} revokeApiKey={revokeApiKey} onRevoked={refresh} />
         </>
       )}
     </section>

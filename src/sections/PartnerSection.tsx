@@ -1,40 +1,42 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { createContext, useContext, useMemo } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
-import type { ApiClient } from '../api/client.ts'
+import type { ApiMethods } from '../api/client.ts'
 import { ApiKeys } from '../components/ApiKeys.tsx'
 import { Dashboard } from '../components/Dashboard.tsx'
 import { EnrolmentForm } from '../components/EnrolmentForm.tsx'
 import { MemberDetails } from '../components/MemberDetails.tsx'
 import { MemberList } from '../components/MemberList.tsx'
-import { queryKeys } from '../queries/keys.ts'
-import { useSession } from '../session/useSession.ts'
+import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { pageFrom } from './pageFrom.ts'
 
 type Props = {
-  api: ApiClient
+  api: ApiMethods
+  /** Where the section is mounted: `/partner`, or the managed partner's path for an operator. */
+  basePath?: string
+  /** Whether the user manages the partner's API keys, which an operator of no chosen partner cannot. */
+  managesApiKeys: boolean
 }
 
-const membersPath = '/partner'
-const memberPath = (id: string) => `${membersPath}/members/${encodeURIComponent(id)}`
+type RouteProps = { api: ApiMethods }
+
+const BasePath = createContext('/partner')
 
 /**
  * The partner staff's section: the overview and the members, one member's
- * details, and, for a partner user, the partner's API keys (API D47), which
- * an operator, of no partner, cannot manage.
+ * details, and the partner's API keys (API D47) for those who manage them.
+ * A partner user works for their partner at `/partner`; an operator works for
+ * a partner they choose under its path, with a client that names it (API D52).
  */
-export function PartnerSection({ api }: Props) {
-  const session = useSession(api)
-  const partnerUser = session.data?.user.roles.includes('partner_user') ?? false
-
+export function PartnerSection({ api, basePath = '/partner', managesApiKeys }: Props) {
   return (
-    <>
-      {partnerUser && (
+    <BasePath.Provider value={basePath}>
+      {managesApiKeys && (
         <nav aria-label="Partner">
-          <NavLink to={membersPath} end>
+          <NavLink to={basePath} end>
             Members
           </NavLink>{' '}
-          <NavLink to={`${membersPath}/api-keys`}>API keys</NavLink>
+          <NavLink to={`${basePath}/api-keys`}>API keys</NavLink>
         </nav>
       )}
       <Routes>
@@ -51,14 +53,21 @@ export function PartnerSection({ api }: Props) {
           }
         />
       </Routes>
-    </>
+    </BasePath.Provider>
   )
 }
 
-function MembersRoute({ api }: Props) {
+function useMemberPath() {
+  const basePath = useContext(BasePath)
+  return (id: string) => `${basePath}/members/${encodeURIComponent(id)}`
+}
+
+function MembersRoute({ api }: RouteProps) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const queryClient = useQueryClient()
+  const keys = usePartnerKeys()
+  const memberPath = useMemberPath()
   // The list reloads when its page changes, so keep the object while the URL does.
   const page = useMemo(() => pageFrom(params), [params])
 
@@ -67,7 +76,7 @@ function MembersRoute({ api }: Props) {
       <Dashboard getActivity={api.getActivity} onSelect={(id) => navigate(memberPath(id))} />
       <EnrolmentForm
         enrolMember={api.enrolMember}
-        onCreated={() => queryClient.invalidateQueries({ queryKey: queryKeys.members.all })}
+        onCreated={() => queryClient.invalidateQueries({ queryKey: keys.members.all })}
         onView={(id) => navigate(memberPath(id))}
       />
       <MemberList
@@ -80,15 +89,17 @@ function MembersRoute({ api }: Props) {
   )
 }
 
-function MemberRoute({ api }: Props) {
+function MemberRoute({ api }: RouteProps) {
   const { memberId = '' } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
   const queryClient = useQueryClient()
+  const keys = usePartnerKeys()
+  const basePath = useContext(BasePath)
 
   // Going back keeps the members page the user came from; a member opened
   // by its URL has no such page, so it goes to the first one.
-  const back = () => (location.key === 'default' ? navigate(membersPath) : navigate(-1))
+  const back = () => (location.key === 'default' ? navigate(basePath) : navigate(-1))
 
   return (
     <MemberDetails
@@ -100,7 +111,7 @@ function MemberRoute({ api }: Props) {
       redeemPoints={api.redeemPoints}
       listWalletTransactions={api.listWalletTransactions}
       reverseTransaction={api.reverseTransaction}
-      onMoved={() => queryClient.invalidateQueries({ queryKey: queryKeys.members.all })}
+      onMoved={() => queryClient.invalidateQueries({ queryKey: keys.members.all })}
       onBack={back}
     />
   )

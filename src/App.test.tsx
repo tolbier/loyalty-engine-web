@@ -18,7 +18,9 @@ const signedOut = () =>
 /** An API whose user is signed in as an operator, unless a test overrides it. */
 function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
   const unused = () => Promise.reject(new Error('not used in this test'))
-  return {
+  const client: ApiClient = {
+    // A chosen partner's client is the same fake unless a test gives one.
+    forPartner: () => client,
     getHealth: () => Promise.resolve({ status: 'ok' }),
     listMembers: unused,
     listAllPartners: () => Promise.resolve(emptyCollection()),
@@ -49,6 +51,7 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     revokeApiKey: unused,
     ...overrides,
   }
+  return client
 }
 
 const noPages = { first: null, prev: null, next: null, last: null }
@@ -663,6 +666,38 @@ describe('App', () => {
 
     expect(await screen.findByRole('button', { name: 'Back to partners' })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Globex' })).toBeInTheDocument()
+  })
+
+  it('lets an operator manage a partner, always saying which one, with its own data', async () => {
+    const user = userEvent.setup()
+    const acme = { id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }
+    const globex = { id: 'p-2', name: 'Globex', memberCount: 1, programs: [] }
+    const grace: Member = { id: 'grace', name: 'Grace Hopper', email: 'grace@example.com', wallets: [] }
+    const base = fakeApi({
+      listAllPartners: () => Promise.resolve({ items: [acme, globex], total: 2, pages: noPages }),
+      getAnyPartner: (id) => Promise.resolve(id === 'p-1' ? acme : globex),
+    })
+    const scoped = (member: Member) => ({
+      ...base,
+      listMembers: () => Promise.resolve({ items: [member], total: 1, pages: noPages }),
+    })
+    const forPartner = vi.fn((id: string) => scoped(id === 'p-1' ? ada : grace))
+    renderAt('/operator/partners/p-1', { ...base, forPartner })
+
+    await user.click(await screen.findByRole('button', { name: 'Manage as Acme' }))
+
+    expect(await screen.findByText('Acting for Acme')).toBeInTheDocument()
+    expect(within(await membersList()).getByText('Ada Lovelace')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'API keys' })).toBeInTheDocument()
+    expect(forPartner).toHaveBeenCalledWith('p-1')
+
+    await user.click(screen.getByRole('link', { name: 'Change partner' }))
+    await user.click(await screen.findByRole('button', { name: 'Globex' }))
+    await user.click(await screen.findByRole('button', { name: 'Manage as Globex' }))
+
+    expect(await screen.findByText('Acting for Globex')).toBeInTheDocument()
+    expect(within(await membersList()).getByText('Grace Hopper')).toBeInTheDocument()
+    expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument()
   })
 
   it('sends an operator whose session expires in the Operator section to the sign-in page', async () => {

@@ -562,3 +562,39 @@ Operator section first makes the platform view the operator's start.
 
 - When an operator can choose a partner, the Partner section will act for it
   instead of the demo partner.
+
+## D23. Put the partner an operator manages in the URL and the cache keys
+
+**Status.** Accepted in step 6.4.
+
+**Context.** Since the API's step 7.17 an operator acts for the partner named
+by `X-Partner-Id` on the partner routes (API D52). The web client had to let
+them choose one, show whom they act for, and never show one partner's data
+for another. The demo partner as the operator's default is meant to go.
+
+**Decision.**
+
+- **A path, not a setting.** The Partner section for a partner an operator
+  manages lives at `/operator/partners/:id/manage`, opened by *Manage as* in
+  the partner's details. Without a chosen partner there is no such page, so
+  the choice is never missing, stale, or shared between tabs.
+- **A scoped client.** `api.forPartner(id)` returns the same operations with
+  `X-Partner-Id`, sharing the session's CSRF token; the section receives it
+  as any client.
+- **Scoped cache keys.** A partner's data is cached under `['partner',
+  scope]`, `own` or the managed partner's id, which `PartnerScope` provides
+  and `usePartnerKeys` reads, so switching partners never shows the previous
+  one's data.
+- **A notice.** *Acting for* and the partner's name stay above the section,
+  with *Change partner*.
+
+**Reason.** The URL keeps the choice through reloads, links, and going back,
+and becomes the only way in when the API requires a partner. Scoping the keys
+instead of clearing the cache keeps each partner's data when the operator
+returns to it.
+
+**Consequences.**
+
+- D22's consequence is met: the Partner section acts for a chosen partner.
+- At `/partner` an operator still acts for the demo partner until the API
+  requires a partner; then the client stops offering it to operators.

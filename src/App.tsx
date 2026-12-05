@@ -41,7 +41,7 @@ export function App({ api }: Props) {
           path="partner/*"
           element={
             <SectionGuard api={api} section={partnerSection}>
-              <PartnerSection api={api} />
+              <OwnPartnerSection api={api} />
             </SectionGuard>
           }
         />
@@ -85,4 +85,15 @@ function NotFound() {
       <Link to="/">Go to the start</Link>
     </section>
   )
+}
+
+/**
+ * The Partner section for the signed-in user's own partner: a partner user
+ * also manages its API keys; an operator works for the demo partner here, and
+ * for any partner from the Operator section (API D52).
+ */
+function OwnPartnerSection({ api }: { api: ApiClient }) {
+  const session = useSession(api)
+  const partnerUser = session.data?.user.roles.includes('partner_user') ?? false
+  return <PartnerSection api={api} managesApiKeys={partnerUser} />
 }

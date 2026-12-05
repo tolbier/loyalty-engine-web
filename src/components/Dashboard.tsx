@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { Activity } from '../api/types.ts'
-import { queryKeys } from '../queries/keys.ts'
+import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { describeError } from './describeError.ts'
 import { formatDate, formatPoints, KIND_LABELS } from './transactionFormat.ts'
 
@@ -15,7 +15,8 @@ type Props = {
  * transactions, each leading to its member.
  */
 export function Dashboard({ getActivity, onSelect }: Props) {
-  const activity = useQuery({ queryKey: queryKeys.members.activity, queryFn: () => getActivity() })
+  const keys = usePartnerKeys()
+  const activity = useQuery({ queryKey: keys.members.activity, queryFn: () => getActivity() })
 
   return (
     <section aria-labelledby="overview-heading">

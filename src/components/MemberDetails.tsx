@@ -10,7 +10,7 @@ import type {
   Transaction,
   Wallet,
 } from '../api/types.ts'
-import { queryKeys } from '../queries/keys.ts'
+import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { describeError } from './describeError.ts'
 import { TransactionForm } from './TransactionForm.tsx'
 import { TransactionHistory } from './TransactionHistory.tsx'
@@ -53,7 +53,8 @@ export function MemberDetails({
   onMoved,
   onBack,
 }: Props) {
-  const member = useQuery({ queryKey: queryKeys.members.one(memberId), queryFn: () => getMember(memberId) })
+  const keys = usePartnerKeys()
+  const member = useQuery({ queryKey: keys.members.one(memberId), queryFn: () => getMember(memberId) })
   const notFound = member.error instanceof ApiError && member.error.status === 404
 
   return (
@@ -105,7 +106,8 @@ type PointsProps = {
 
 /** The points form, in the partner's programs once they are loaded. */
 function Points({ wallets, listPrograms, earnPoints, redeemPoints, onMoved }: PointsProps) {
-  const programs = useQuery({ queryKey: queryKeys.programs, queryFn: listPrograms })
+  const keys = usePartnerKeys()
+  const programs = useQuery({ queryKey: keys.programs, queryFn: listPrograms })
 
   if (programs.isPending) return <p>Loading programs…</p>
   if (programs.isError)

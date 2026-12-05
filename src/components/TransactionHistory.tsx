@@ -9,7 +9,7 @@ import {
   type ReversalReason,
   type Transaction,
 } from '../api/types.ts'
-import { queryKeys } from '../queries/keys.ts'
+import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { useIntentKey } from '../queries/useIntentKey.ts'
 import { describeError } from './describeError.ts'
 import { Pagination } from './Pagination.tsx'
@@ -49,8 +49,9 @@ export function TransactionHistory({
   const [page, setPage] = useState<Page | undefined>(undefined)
   const [reversing, setReversing] = useState<string | null>(null)
   const [reversed, setReversed] = useState<string | null>(null)
+  const keys = usePartnerKeys()
   const history = useQuery({
-    queryKey: queryKeys.members.transactions(walletId, page),
+    queryKey: keys.members.transactions(walletId, page),
     queryFn: () => listWalletTransactions(walletId, page),
   })
 
