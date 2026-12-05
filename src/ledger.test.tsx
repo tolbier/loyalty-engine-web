@@ -89,6 +89,16 @@ function ledgerApi({ balance = 120 } = {}) {
     }
     if (path === '/api/v1/members/ada')
       return { status: 200, body: { data: member, included: [wallet, account()] } }
+    if (path === '/api/v1/programs') {
+      return {
+        status: 200,
+        body: {
+          data: [{ type: 'programs', id: 'p-1', attributes: { name: 'Demo Points', currency: 'DEMO' } }],
+          links: onePage('/api/v1/programs'),
+          meta: { total: 1 },
+        },
+      }
+    }
     if (path === '/api/v1/members/ada/wallets') {
       const self = '/api/v1/members/ada/wallets'
       return {
@@ -160,6 +170,7 @@ async function openAda(api: ReturnType<typeof ledgerApi>['api']) {
     </MemoryRouter>,
   )
   await screen.findByRole('heading', { name: 'Ada Lovelace' })
+  await screen.findByLabelText('Program')
   const move = async (action: 'Earn' | 'Redeem', amount: string) => {
     await user.click(screen.getByLabelText(action))
     await user.clear(screen.getByLabelText('Amount'))

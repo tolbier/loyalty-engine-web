@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NetworkError } from '../api/errors.ts'
-import type { Collection, Member, Wallet } from '../api/types.ts'
+import type { Collection, Member, Program, Wallet } from '../api/types.ts'
 import { renderWithQueries } from '../test/renderWithQueries.tsx'
 import { MemberDetails } from './MemberDetails.tsx'
 
@@ -14,15 +14,25 @@ const adaWallets: Collection<Wallet> = {
   pages: { first: null, prev: null, next: null, last: null },
 }
 
+const acmePrograms: Collection<Program> = {
+  items: [{ id: 'p-1', name: 'Acme Points', currency: 'ACME' }],
+  total: 1,
+  pages: { first: null, prev: null, next: null, last: null },
+}
+
+const noPrograms: Collection<Program> = { ...acmePrograms, items: [], total: 0 }
+
 const notFound = new ApiError(404, [{ status: 404, code: 'not_found', title: 'Not Found' }])
 
 function renderDetails({
   getMember = () => Promise.resolve(ada),
   listMemberWallets = () => Promise.resolve(adaWallets),
+  listPrograms = () => Promise.resolve(acmePrograms),
   onBack = () => {},
 }: {
   getMember?: (id: string) => Promise<Member>
   listMemberWallets?: (id: string) => Promise<Collection<Wallet>>
+  listPrograms?: () => Promise<Collection<Program>>
   onBack?: () => void
 } = {}) {
   return renderWithQueries(
@@ -30,6 +40,7 @@ function renderDetails({
       memberId="ada"
       getMember={getMember}
       listMemberWallets={listMemberWallets}
+      listPrograms={listPrograms}
       earnPoints={() => Promise.reject(new Error('not used'))}
       redeemPoints={() => Promise.reject(new Error('not used'))}
       listWalletTransactions={() =>
@@ -99,5 +110,30 @@ describe('MemberDetails', () => {
     renderDetails()
     expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Earn or redeem points' })).not.toBeInTheDocument()
+  })
+
+  it("offers the partner's programs in the points form", async () => {
+    renderDetails({ getMember: () => Promise.resolve({ ...ada, wallets: adaWallets.items }) })
+
+    expect(await screen.findByRole('option', { name: 'Acme Points (ACME)' })).toBeInTheDocument()
+  })
+
+  it('says so instead of the points form when the partner has no programs', async () => {
+    renderDetails({
+      getMember: () => Promise.resolve({ ...ada, wallets: adaWallets.items }),
+      listPrograms: () => Promise.resolve(noPrograms),
+    })
+
+    expect(await screen.findByText('Your partner has no programs yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Earn points' })).not.toBeInTheDocument()
+  })
+
+  it('says so when the programs cannot be loaded', async () => {
+    renderDetails({
+      getMember: () => Promise.resolve({ ...ada, wallets: adaWallets.items }),
+      listPrograms: () => Promise.reject(new NetworkError()),
+    })
+
+    expect(await screen.findByText(/Could not load the programs/)).toBeInTheDocument()
   })
 })

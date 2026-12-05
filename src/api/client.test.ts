@@ -260,14 +260,14 @@ describe('listMemberWallets', () => {
   })
 })
 
-describe('createMember', () => {
+describe('enrolMember', () => {
   it('posts a JSON:API document and parses the created member', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
     )
 
     await expect(
-      api.createMember({ customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' }),
+      api.enrolMember({ customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' }),
     ).resolves.toEqual(ada)
 
     const [url, init] = fetch.mock.calls[0]!
@@ -298,7 +298,7 @@ describe('createMember', () => {
     )
 
     await expect(
-      api.createMember({ customerReference: 'C-1', name: 'Ada', email: 'ada@example.com' }),
+      api.enrolMember({ customerReference: 'C-1', name: 'Ada', email: 'ada@example.com' }),
     ).rejects.toMatchObject({
       status: 422,
       errors: [
@@ -409,7 +409,7 @@ describe('requests without a movement', () => {
       jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
     )
 
-    await api.createMember({ customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' })
+    await api.enrolMember({ customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' })
 
     expect(new Headers(fetch.mock.calls[0]![1]?.headers).has('Idempotency-Key')).toBe(false)
   })
@@ -577,9 +577,9 @@ describe('sign-in', () => {
     const csrfOf = (call: number) => new Headers(fetch.mock.calls[call]![1]?.headers).get('X-CSRF-Token')
 
     await api.getCurrentUser()
-    await api.createMember({ customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' })
+    await api.enrolMember({ customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' })
     await api.signOut('csrf-1')
-    await api.createMember({ customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' })
+    await api.enrolMember({ customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' })
 
     expect(csrfOf(0)).toBeNull()
     expect(csrfOf(1)).toBe('csrf-1')
@@ -595,5 +595,30 @@ describe('sign-in', () => {
     expect(url).toBe('http://api.test/api/v1/sessions/current')
     expect(init?.method).toBe('DELETE')
     expect(new Headers(init?.headers).get('X-CSRF-Token')).toBe('csrf-1')
+  })
+})
+
+describe('listPrograms', () => {
+  it("requests the partner's programs, up to the largest page, and parses them", async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: [{ type: 'programs', id: 'p-1', attributes: { name: 'Acme Points', currency: 'ACME' } }],
+        links: {
+          first: '/api/v1/programs?page[number]=1&page[size]=100',
+          prev: null,
+          next: null,
+          last: '/api/v1/programs?page[number]=1&page[size]=100',
+        },
+        meta: { total: 1 },
+      }),
+    )
+
+    await expect(api.listPrograms()).resolves.toMatchObject({
+      items: [{ id: 'p-1', name: 'Acme Points', currency: 'ACME' }],
+      total: 1,
+    })
+    expect(fetch.mock.calls[0]![0]).toBe(
+      'http://api.test/api/v1/programs?page%5Bnumber%5D=1&page%5Bsize%5D=100',
+    )
   })
 })

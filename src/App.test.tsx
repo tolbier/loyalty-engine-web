@@ -23,7 +23,13 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     listMembers: unused,
     getMember: unused,
     listMemberWallets: unused,
-    createMember: unused,
+    enrolMember: unused,
+    listPrograms: () =>
+      Promise.resolve({
+        items: [{ id: 'p-1', name: 'Demo Points', currency: 'DEMO' }],
+        total: 1,
+        pages: { first: null, prev: null, next: null, last: null },
+      }),
     earnPoints: unused,
     redeemPoints: unused,
     listWalletTransactions: () => Promise.resolve(emptyCollection()),
@@ -154,7 +160,7 @@ describe('App', () => {
     expect(screen.getAllByText('Page 2 of 2 · 2 members')).toHaveLength(2)
   })
 
-  it('reloads the members after one is created', async () => {
+  it('reloads the members after a customer is enrolled', async () => {
     const user = userEvent.setup()
     const ada = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
     let created = false
@@ -167,7 +173,7 @@ describe('App', () => {
             total: created ? 1 : 0,
             pages: { first: null, prev: null, next: null, last: null },
           }),
-        createMember: () => {
+        enrolMember: () => {
           created = true
           return Promise.resolve(ada)
         },
@@ -179,7 +185,7 @@ describe('App', () => {
     await user.type(screen.getByLabelText('Customer reference'), 'C-1')
     await user.type(screen.getByLabelText('Name'), 'Ada Lovelace')
     await user.type(screen.getByLabelText('Email'), 'ada@example.com')
-    await user.click(screen.getByRole('button', { name: 'Create member' }))
+    await user.click(screen.getByRole('button', { name: 'Enrol customer' }))
 
     expect(
       await within(await membersList()).findByRole('button', { name: 'Ada Lovelace' }),

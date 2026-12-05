@@ -7,6 +7,7 @@ import {
   parseMemberCollection,
   parseMemberDocument,
   parseNothing,
+  parseProgramCollection,
   parseSessionDocument,
   parseTransactionCollection,
   parseTransactionDocument,
@@ -17,8 +18,9 @@ import type {
   Health,
   Member,
   Movement,
-  NewMember,
+  NewEnrolment,
   Page,
+  Program,
   Reversal,
   Session,
   Transaction,
@@ -134,11 +136,15 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
     listMemberWallets: (memberId: string, page?: Page): Promise<Collection<Wallet>> =>
       request(`${memberPath(memberId)}/wallets`, parseWalletCollection, { page }),
 
-    createMember: (member: NewMember): Promise<Member> =>
+    enrolMember: (member: NewEnrolment): Promise<Member> =>
       request('/api/v1/members', parseMemberDocument, {
         method: 'POST',
         body: { data: { type: 'members', attributes: member } },
       }),
+
+    // A partner has a few programs; the largest page holds them all (API D45).
+    listPrograms: (): Promise<Collection<Program>> =>
+      request('/api/v1/programs', parseProgramCollection, { page: { number: 1, size: 100 } }),
 
     earnPoints: move('earn'),
 

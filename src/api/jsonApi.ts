@@ -6,6 +6,7 @@ import type {
   Health,
   Member,
   Page,
+  Program,
   Session,
   Transaction,
   Wallet,
@@ -144,6 +145,20 @@ function parseCollection<T>(document: Json, parseItem: (value: unknown) => T): C
       last: parsePageLink(links.last, 'links.last'),
     },
   }
+}
+
+function parseProgram(value: unknown): Program {
+  const data = resource(value, 'programs')
+  const attributes = object(data.attributes, 'program attributes')
+  return {
+    id: string(data.id, 'program id'),
+    name: string(attributes.name, 'program name'),
+    currency: string(attributes.currency, 'program currency'),
+  }
+}
+
+export function parseProgramCollection(body: unknown): Collection<Program> {
+  return parseCollection(object(body, 'document'), parseProgram)
 }
 
 export function parseMemberDocument(body: unknown): Member {
