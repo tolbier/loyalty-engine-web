@@ -1,9 +1,12 @@
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router'
 import type { ApiClient } from './api/client.ts'
 import { ApiStatus } from './components/ApiStatus.tsx'
+import { partnerSection, sectionsFor } from './sections/access.ts'
 import { PartnerSection } from './sections/PartnerSection.tsx'
+import { SectionGuard, SessionGate } from './sections/SectionGuard.tsx'
 import { SessionBar } from './session/SessionBar.tsx'
 import { SignInPage } from './session/SignInPage.tsx'
+import { useSession } from './session/useSession.ts'
 
 type Props = {
   api: ApiClient
@@ -11,9 +14,10 @@ type Props = {
 
 /**
  * The app's layout and its sections, one per role, with the session of the
- * API's cookie and the sign-in page of its magic links. Only the Partner
- * section exists yet; the Operator and Wallet sections arrive with their API
- * sections, and guards by role with step 5.3.
+ * API's cookie and the sign-in page of its magic links. Each section opens
+ * only to the roles that `sections/access.ts` allows, and a visitor without a
+ * session goes to the sign-in page. Only the Partner section exists yet; the
+ * Operator and Wallet sections arrive with their API sections.
  */
 export function App({ api }: Props) {
   return (
@@ -21,12 +25,17 @@ export function App({ api }: Props) {
       <h1>Loyalty Engine</h1>
       <ApiStatus getHealth={api.getHealth} />
       <SessionBar api={api} />
-      <nav aria-label="Sections">
-        <NavLink to="/partner">Partner</NavLink>
-      </nav>
+      <SectionNav api={api} />
       <Routes>
-        <Route index element={<Navigate to="/partner" replace />} />
-        <Route path="partner/*" element={<PartnerSection api={api} />} />
+        <Route index element={<Home api={api} />} />
+        <Route
+          path="partner/*"
+          element={
+            <SectionGuard api={api} section={partnerSection}>
+              <PartnerSection api={api} />
+            </SectionGuard>
+          }
+        />
         <Route path="sign-in" element={<SignInPage api={api} />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
@@ -34,11 +43,37 @@ export function App({ api }: Props) {
   )
 }
 
+/** Links the sections the signed-in user may open, and nothing for a visitor. */
+function SectionNav({ api }: Props) {
+  const session = useSession(api)
+  const allowed = session.data ? sectionsFor(session.data.user.roles) : []
+  if (allowed.length === 0) return null
+
+  return (
+    <nav aria-label="Sections">
+      {allowed.map((section) => (
+        <NavLink key={section.path} to={section.path}>
+          {section.label}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
+/** Opens the user's first section, or says that none is open to them. */
+function Home({ api }: Props) {
+  return (
+    <SessionGate api={api}>
+      {([first]) => (first ? <Navigate to={first.path} replace /> : <p>Your user has no sections yet.</p>)}
+    </SessionGate>
+  )
+}
+
 function NotFound() {
   return (
     <section>
       <h2>Page not found</h2>
-      <Link to="/partner">Go to the partner section</Link>
+      <Link to="/">Go to the start</Link>
     </section>
   )
 }

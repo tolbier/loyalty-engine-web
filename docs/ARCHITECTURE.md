@@ -32,7 +32,7 @@ src/
     types.ts      Member, Wallet, Account, Collection, Page, Health, Session
     errors.ts     ApiError, NetworkError, ResponseFormatError
   queries/        the query client's policy and the cache keys of the API's data
-  sections/       one folder of routes per role: PartnerSection today
+  sections/       the sections, the roles that open them, their guard, and PartnerSection
   session/        the session of the API's cookie, its bar, and the sign-in page
   components/     the views and their pure helpers
   test/           jest-dom setup, and renderWithQueries for component tests
@@ -60,32 +60,42 @@ they never import the client.
 ## Routes
 
 The app has one section per role, each under its own path (D12). Only the
-Partner section exists.
+Partner section exists, open to partner users and operators (D20).
 
 | Path | Shows |
 | --- | --- |
-| `/` | Redirects to `/partner` |
+| `/` | Redirects to the user's first section, to `/sign-in` without a session, or says no section is open |
 | `/partner` | The overview, the member form, and the first page of members |
 | `/partner?page=2&size=10` | That page of members |
 | `/partner/members/:id` | A member's details, wallets, and balances |
 | `/sign-in` | The form that requests a sign-in link |
-| `/sign-in#token=…` | The page an emailed link opens: it signs in and goes to `/partner` |
-| Any other path | A not-found page with a link to the Partner section |
+| `/sign-in#token=…` | The page an emailed link opens: it signs in and goes to `/` |
+| Any other path | A not-found page with a link to `/` |
 
 ```mermaid
 flowchart TD
-  Root["/"] -->|redirect| Partner["/partner?page&size"]
+  Root["/"] -->|first allowed section| Partner["/partner?page&size"]
+  Root -->|no session| Request
+  Root -->|no allowed section| NoSections[no sections message]
+  Partner -->|no session| Request
+  Partner -->|role not allowed| NotAvailable[section not available]
   Partner -->|select or create a member| Member["/partner/members/:id"]
   Member -->|back| Partner
   Unknown["unknown path"] --> NotFound[not-found page]
   Email[emailed link] --> SignIn["/sign-in#token"]
-  SignIn -->|signed in| Partner
+  SignIn -->|signed in| Root
   SignIn -->|expired or used| Request["/sign-in: request a link"]
 ```
 
-A navigation above the routes links each section and marks the current one.
-Until step 5.3 guards them by role, every section is open without signing in,
-as the API's endpoints are until its step 7.9.
+A navigation above the routes links the sections the user's roles open, marks
+the current one, and is hidden without a session. `sections/access.ts` lists
+each section with the roles that open it. `SessionGate` waits for the session
+before rendering anything of the app, sends a visitor without one to
+`/sign-in`, and shows an error when the API cannot say who is signed in.
+`SectionGuard` uses it to open a section only to its roles, and shows *Section
+not available* otherwise, so no section loads its data for a user it is not
+for. The guards only decide what the app shows: the API's step 7.9 enforces
+access on its endpoints, which until then still answer without a session.
 
 ## Views
 

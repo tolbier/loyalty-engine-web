@@ -466,4 +466,38 @@ second request's error.
 **Consequences.**
 
 - A reload reads `/me` again before the bar shows the user.
-- Step 5.3 decides the sections from `session.user.roles` in the same cache.
+- Step 5.3 decides the sections from `session.user.roles` in the same cache
+  (D20).
+
+## D20. Open each section to its roles from the session
+
+**Status.** Accepted in step 5.3.
+
+**Context.** Each role works in its own section (D12), and the session in the
+query cache carries the user's roles (D19). The API knows only the `operator`
+role until its step 7.6 adds `partner_user`, and the Operator section arrives
+with step 6.1.
+
+**Decision.**
+
+- `sections/access.ts` lists each section with the roles that open it. The
+  Partner section opens to `partner_user` and, until the Operator section
+  exists, to `operator`.
+- Every section's route renders inside `SectionGuard`: it waits for the
+  session, sends a visitor without one to `/sign-in`, and shows *Section not
+  available* to a user whose roles do not open it. The navigation lists only
+  the sections the user may open.
+- `/` opens the user's first section, and signing in goes there, so the role
+  decides where the user lands. A user without sections is told so.
+
+**Reason.** One list of sections and roles keeps the navigation, the guards,
+and the landing page consistent. Letting operators into the Partner section
+keeps the demo usable with the only role the API has today; a strict mapping
+would have left every user without a section until the API's step 7.6.
+
+**Consequences.**
+
+- The guards hide views; they do not protect data. The API's step 7.9 rejects
+  unauthenticated requests on its endpoints.
+- Step 6.1 adds the Operator section to the list and decides whether
+  operators keep the Partner section.

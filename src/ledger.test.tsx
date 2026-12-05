@@ -79,6 +79,14 @@ function ledgerApi({ balance = 120 } = {}) {
 
   function answer(method: string, path: string, key: string | null, body: string | undefined) {
     if (path === '/api/health') return { status: 200, body: { meta: { status: 'ok' } } }
+    if (path === '/api/v1/me') {
+      const user = {
+        type: 'users',
+        id: 'u-1',
+        attributes: { email: 'grace@example.com', roles: ['operator'] },
+      }
+      return { status: 200, body: { data: user, meta: { csrfToken: 'csrf-1' } } }
+    }
     if (path === '/api/v1/members/ada')
       return { status: 200, body: { data: member, included: [wallet, account()] } }
     if (path === '/api/v1/members/ada/wallets') {

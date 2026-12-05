@@ -66,7 +66,9 @@ To sign in, create a user in the API with
 `mix loyalty_engine.create_user you@example.com --operator`, request a link
 at <http://localhost:5173/sign-in>, and open the email in the API's local
 mailbox at <http://localhost:4000/dev/mailbox>: its link comes back to this
-app's sign-in page.
+app's sign-in page. Every section requires signing in, and shows only to the
+roles it allows: the Partner section to partner users and, until their own
+section exists, operators.
 
 ## Deployment
 
@@ -112,7 +114,7 @@ src/
   components/     the views: API status, members, details, forms
   queries/        TanStack Query's client, the cache keys, and the intent key
   App.tsx         the layout and the routes of each section
-  sections/       one per role, with its routes: Partner today
+  sections/       one per role, with its routes, and the roles that open each
   session/        the session of the API's cookie and the sign-in page
 ```
 
