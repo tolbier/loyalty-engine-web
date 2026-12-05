@@ -203,7 +203,7 @@ Starts with the API's domain and sign-in (API steps 7.4 and 7.5).
   and 7.7): enrol a customer by customer reference and email instead of
   creating a member, and choose the currency of the points form from the
   partner's programs instead of typing it.
-- [ ] **5.5** Let a partner user create and revoke the partner's API keys (API
+- [x] **5.5** Let a partner user create and revoke the partner's API keys (API
   step 7.8).
 - [ ] **5.6** Test sign-in, expired links, role-based navigation, and the
   partner scope.

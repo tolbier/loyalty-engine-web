@@ -8,6 +8,8 @@ export const queryKeys = {
   health: ['health'] as const,
   // Who is signed in; null when nobody is.
   session: ['session'] as const,
+  // The signed-in partner's API keys.
+  apiKeys: ['apiKeys'] as const,
   // The signed-in partner's programs, which a movement does not change.
   programs: ['programs'] as const,
   members: {

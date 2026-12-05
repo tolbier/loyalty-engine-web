@@ -31,6 +31,20 @@ export type Program = {
   currency: string
 }
 
+/** A partner's API key for its systems, without its secret (API D47). */
+export type ApiKey = {
+  id: string
+  name: string
+  /** `le_live_<id>`, the start of the key, to recognize it. */
+  prefix: string
+  insertedAt: string
+  lastUsedAt: string | null
+  revokedAt: string | null
+}
+
+/** A new API key with its secret, which the API shows only once. */
+export type CreatedApiKey = ApiKey & { key: string }
+
 export type Page = {
   number: number
   size: number

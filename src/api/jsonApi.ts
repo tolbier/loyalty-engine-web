@@ -1,7 +1,9 @@
 import type { ApiErrorObject } from './errors.ts'
 import type {
   Account,
+  ApiKey,
   Collection,
+  CreatedApiKey,
   Entry,
   Health,
   Member,
@@ -145,6 +147,38 @@ function parseCollection<T>(document: Json, parseItem: (value: unknown) => T): C
       last: parsePageLink(links.last, 'links.last'),
     },
   }
+}
+
+function parseApiKeyResource(value: unknown): { key: ApiKey; attributes: Json } {
+  const data = resource(value, 'apiKeys')
+  const attributes = object(data.attributes, 'API key attributes')
+  return {
+    key: {
+      id: string(data.id, 'API key id'),
+      name: string(attributes.name, 'API key name'),
+      prefix: string(attributes.prefix, 'API key prefix'),
+      insertedAt: string(attributes.insertedAt, 'API key insertedAt'),
+      lastUsedAt: nullableString(attributes.lastUsedAt, 'API key lastUsedAt'),
+      revokedAt: nullableString(attributes.revokedAt, 'API key revokedAt'),
+    },
+    attributes,
+  }
+}
+
+/** The partner's API keys, a document without pages. */
+export function parseApiKeyList(body: unknown): ApiKey[] {
+  const data = array(object(body, 'document').data, 'data')
+  return data.map((value) => parseApiKeyResource(value).key)
+}
+
+export function parseApiKeyDocument(body: unknown): ApiKey {
+  return parseApiKeyResource(object(body, 'document').data).key
+}
+
+/** A new API key, whose document carries its secret once. */
+export function parseCreatedApiKeyDocument(body: unknown): CreatedApiKey {
+  const { key, attributes } = parseApiKeyResource(object(body, 'document').data)
+  return { ...key, key: string(attributes.key, 'API key secret') }
 }
 
 function parseProgram(value: unknown): Program {

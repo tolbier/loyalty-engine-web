@@ -622,3 +622,65 @@ describe('listPrograms', () => {
     )
   })
 })
+
+const keyResource = {
+  type: 'apiKeys',
+  id: 'k-1',
+  attributes: {
+    name: 'Shop',
+    prefix: 'le_live_abc',
+    insertedAt: '2026-12-05T10:00:00Z',
+    lastUsedAt: null,
+    revokedAt: null,
+  },
+}
+
+describe('API keys', () => {
+  it("lists the partner's keys", async () => {
+    const { api, fetch } = clientReturning(jsonApiResponse(200, { data: [keyResource] }))
+
+    await expect(api.listApiKeys()).resolves.toEqual([
+      {
+        id: 'k-1',
+        name: 'Shop',
+        prefix: 'le_live_abc',
+        insertedAt: '2026-12-05T10:00:00Z',
+        lastUsedAt: null,
+        revokedAt: null,
+      },
+    ])
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/api-keys')
+  })
+
+  it('creates a key and reads its secret', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(201, {
+        data: { ...keyResource, attributes: { ...keyResource.attributes, key: 'le_live_abc_s3cr3t' } },
+      }),
+    )
+
+    await expect(api.createApiKey('Shop')).resolves.toMatchObject({ id: 'k-1', key: 'le_live_abc_s3cr3t' })
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/api-keys')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(init?.body as string)).toEqual({
+      data: { type: 'apiKeys', attributes: { name: 'Shop' } },
+    })
+  })
+
+  it('revokes a key and reads when', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: {
+          ...keyResource,
+          attributes: { ...keyResource.attributes, revokedAt: '2026-12-05T12:00:00Z' },
+        },
+      }),
+    )
+
+    await expect(api.revokeApiKey('k-1')).resolves.toMatchObject({ revokedAt: '2026-12-05T12:00:00Z' })
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/api-keys/k-1')
+    expect(init?.method).toBe('DELETE')
+  })
+})
