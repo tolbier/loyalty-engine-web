@@ -210,6 +210,8 @@ Starts with the API's domain and sign-in (API steps 7.4 and 7.5).
 - [ ] **5.7** Show the partner's points summary in the dashboard: points
   earned, redeemed, and outstanding per program, and the latest transactions
   (API step 7.11).
+- [x] **5.8** Hide the partner's revoked API keys until the user asks to show
+  them, since the API keeps them listed (API D47).
 
 Acceptance: a signed-in partner user works only with their partner's
 customers and ledger, and a visitor without a session sees only the sign-in.

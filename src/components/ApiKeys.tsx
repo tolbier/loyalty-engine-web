@@ -138,9 +138,13 @@ type ApiKeyTableProps = {
   onRevoked: () => void
 }
 
-/** The keys, newest last, each active one with its revocation. */
+/**
+ * The keys, newest last, each active one with its revocation. Revoked keys
+ * stay hidden until the user asks to show them.
+ */
 function ApiKeyTable({ apiKeys, revokeApiKey, onRevoked }: ApiKeyTableProps) {
   const [confirming, setConfirming] = useState<string | null>(null)
+  const [showRevoked, setShowRevoked] = useState(false)
   const revocation = useMutation({
     mutationFn: (id: string) => revokeApiKey(id),
     onSettled: () => setConfirming(null),
@@ -149,58 +153,73 @@ function ApiKeyTable({ apiKeys, revokeApiKey, onRevoked }: ApiKeyTableProps) {
 
   if (apiKeys.length === 0) return <p>No API keys yet.</p>
 
+  const revokedCount = apiKeys.filter((apiKey) => apiKey.revokedAt).length
+  const shown = showRevoked ? apiKeys : apiKeys.filter((apiKey) => !apiKey.revokedAt)
+
   return (
     <>
-      <table aria-label="API keys">
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Key</th>
-            <th scope="col">Created</th>
-            <th scope="col">Last used</th>
-            <th scope="col">Status</th>
-            <th scope="col">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {apiKeys.map((apiKey) => (
-            <tr key={apiKey.id}>
-              <td>{apiKey.name}</td>
-              <td>
-                <code>{apiKey.prefix}…</code>
-              </td>
-              <td>{formatTime(apiKey.insertedAt)}</td>
-              <td>{apiKey.lastUsedAt ? formatTime(apiKey.lastUsedAt) : 'Never'}</td>
-              <td>{apiKey.revokedAt ? `Revoked ${formatTime(apiKey.revokedAt)}` : 'Active'}</td>
-              <td>
-                {!apiKey.revokedAt && confirming !== apiKey.id && (
-                  <button
-                    type="button"
-                    aria-label={`Revoke ${apiKey.name}`}
-                    onClick={() => setConfirming(apiKey.id)}
-                  >
-                    Revoke
-                  </button>
-                )}
-                {confirming === apiKey.id && (
-                  <>
+      {revokedCount > 0 && (
+        <p>
+          <label>
+            <input type="checkbox" checked={showRevoked} onChange={(e) => setShowRevoked(e.target.checked)} />{' '}
+            Show revoked ({revokedCount})
+          </label>
+        </p>
+      )}
+      {shown.length === 0 ? (
+        <p>No active API keys.</p>
+      ) : (
+        <table aria-label="API keys">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Key</th>
+              <th scope="col">Created</th>
+              <th scope="col">Last used</th>
+              <th scope="col">Status</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((apiKey) => (
+              <tr key={apiKey.id}>
+                <td>{apiKey.name}</td>
+                <td>
+                  <code>{apiKey.prefix}…</code>
+                </td>
+                <td>{formatTime(apiKey.insertedAt)}</td>
+                <td>{apiKey.lastUsedAt ? formatTime(apiKey.lastUsedAt) : 'Never'}</td>
+                <td>{apiKey.revokedAt ? `Revoked ${formatTime(apiKey.revokedAt)}` : 'Active'}</td>
+                <td>
+                  {!apiKey.revokedAt && confirming !== apiKey.id && (
                     <button
                       type="button"
-                      disabled={revocation.isPending}
-                      onClick={() => revocation.mutate(apiKey.id)}
+                      aria-label={`Revoke ${apiKey.name}`}
+                      onClick={() => setConfirming(apiKey.id)}
                     >
-                      Yes, revoke {apiKey.name}
-                    </button>{' '}
-                    <button type="button" onClick={() => setConfirming(null)}>
-                      Cancel
+                      Revoke
                     </button>
-                  </>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                  )}
+                  {confirming === apiKey.id && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={revocation.isPending}
+                        onClick={() => revocation.mutate(apiKey.id)}
+                      >
+                        Yes, revoke {apiKey.name}
+                      </button>{' '}
+                      <button type="button" onClick={() => setConfirming(null)}>
+                        Cancel
+                      </button>
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       {revocation.isError && <p role="alert">Could not revoke the key: {describeError(revocation.error)}.</p>}
     </>
   )

@@ -39,8 +39,8 @@ function setup({
 const keysTable = () => screen.findByRole('table', { name: 'API keys' })
 
 describe('ApiKeys', () => {
-  it("lists the partner's keys with their prefix, last use, and status, without secrets", async () => {
-    setup({ listApiKeys: () => Promise.resolve([shop, { ...till, revokedAt: '2026-12-05T12:00:00Z' }]) })
+  it("lists the partner's active keys with their prefix and last use, without secrets", async () => {
+    setup({ listApiKeys: () => Promise.resolve([shop, till]) })
 
     const table = await keysTable()
     const [shopRow, tillRow] = within(table).getAllByRole('row').slice(1)
@@ -48,8 +48,29 @@ describe('ApiKeys', () => {
     expect(shopRow).toHaveTextContent('le_live_abc…')
     expect(shopRow).toHaveTextContent('Active')
     expect(tillRow).toHaveTextContent('Never')
+  })
+
+  it('hides revoked keys until asked to show them', async () => {
+    const { user } = setup({
+      listApiKeys: () => Promise.resolve([shop, { ...till, revokedAt: '2026-12-05T12:00:00Z' }]),
+    })
+
+    const table = await keysTable()
+    expect(within(table).getAllByRole('row')).toHaveLength(2)
+    expect(screen.getByLabelText('Show revoked (1)')).not.toBeChecked()
+
+    await user.click(screen.getByLabelText('Show revoked (1)'))
+
+    const tillRow = within(table).getAllByRole('row')[2]
     expect(tillRow).toHaveTextContent('Revoked')
     expect(within(tillRow!).queryByRole('button', { name: /Revoke/ })).not.toBeInTheDocument()
+  })
+
+  it('says every key is revoked while they are hidden', async () => {
+    setup({ listApiKeys: () => Promise.resolve([{ ...shop, revokedAt: '2026-12-05T12:00:00Z' }]) })
+
+    expect(await screen.findByText('No active API keys.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Show revoked (1)')).toBeInTheDocument()
   })
 
   it('says so when the partner has no keys', async () => {
