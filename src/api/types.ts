@@ -17,7 +17,9 @@ export type Member = {
   wallets: Wallet[]
 }
 
+// The partner enrols its customer with its own reference (API D46).
 export type NewMember = {
+  customerReference: string
   name: string
   email: string
 }

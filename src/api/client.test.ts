@@ -266,7 +266,9 @@ describe('createMember', () => {
       jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
     )
 
-    await expect(api.createMember({ name: 'Ada Lovelace', email: 'ada@example.com' })).resolves.toEqual(ada)
+    await expect(
+      api.createMember({ customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' }),
+    ).resolves.toEqual(ada)
 
     const [url, init] = fetch.mock.calls[0]!
     expect(url).toBe('http://api.test/api/v1/members')
@@ -275,7 +277,7 @@ describe('createMember', () => {
     expect(JSON.parse(init?.body as string)).toEqual({
       data: {
         type: 'members',
-        attributes: { name: 'Ada Lovelace', email: 'ada@example.com' },
+        attributes: { customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' },
       },
     })
   })
@@ -295,7 +297,9 @@ describe('createMember', () => {
       }),
     )
 
-    await expect(api.createMember({ name: 'Ada', email: 'ada@example.com' })).rejects.toMatchObject({
+    await expect(
+      api.createMember({ customerReference: 'C-1', name: 'Ada', email: 'ada@example.com' }),
+    ).rejects.toMatchObject({
       status: 422,
       errors: [
         {
@@ -405,7 +409,7 @@ describe('requests without a movement', () => {
       jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
     )
 
-    await api.createMember({ name: 'Ada Lovelace', email: 'ada@example.com' })
+    await api.createMember({ customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' })
 
     expect(new Headers(fetch.mock.calls[0]![1]?.headers).has('Idempotency-Key')).toBe(false)
   })
@@ -573,9 +577,9 @@ describe('sign-in', () => {
     const csrfOf = (call: number) => new Headers(fetch.mock.calls[call]![1]?.headers).get('X-CSRF-Token')
 
     await api.getCurrentUser()
-    await api.createMember({ name: 'Ada Lovelace', email: 'ada@example.com' })
+    await api.createMember({ customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' })
     await api.signOut('csrf-1')
-    await api.createMember({ name: 'Ada Lovelace', email: 'ada@example.com' })
+    await api.createMember({ customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' })
 
     expect(csrfOf(0)).toBeNull()
     expect(csrfOf(1)).toBe('csrf-1')

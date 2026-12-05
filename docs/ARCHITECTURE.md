@@ -103,7 +103,7 @@ access on its endpoints, which until then still answer without a session.
 | --- | --- | --- |
 | `ApiStatus` | Whether the API is available | `getHealth` |
 | `Dashboard` | The number of members and the latest five, newest first | `listMembers` |
-| `MemberForm` | The member creation form, with errors on their fields | `createMember` |
+| `MemberForm` | The member enrolment form: customer reference, name, and email (API D46), with errors on their fields | `createMember` |
 | `MemberList` | A page of members with their points, and navigation | `listMembers` |
 | `Pagination` | Previous and next, from the collection's links | None |
 | `MemberDetails` | A member, their wallets, and balances, or not found | `getMember`, `listMemberWallets` |

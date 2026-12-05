@@ -176,6 +176,7 @@ describe('App', () => {
 
     expect(await within(await membersList()).findByText('No members yet.')).toBeInTheDocument()
 
+    await user.type(screen.getByLabelText('Customer reference'), 'C-1')
     await user.type(screen.getByLabelText('Name'), 'Ada Lovelace')
     await user.type(screen.getByLabelText('Email'), 'ada@example.com')
     await user.click(screen.getByRole('button', { name: 'Create member' }))
