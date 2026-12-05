@@ -235,6 +235,9 @@ Starts after the API's operator views (API step 7.10).
 - [ ] **6.7** Run the ledger reconciliation and show its discrepancies in the
   Operator section (API step 7.20).
 - [ ] **6.8** Show the audit log in the Operator section (API step 7.21).
+- [ ] **6.9** Stop offering operators the Partner section at `/partner`, which
+  acts for the demo partner: they manage partners only from the Operator
+  section (D23, API step 7.22).
 
 Acceptance: an operator sees every partner and member, onboards partners, acts
 for any partner with every action recorded, and checks the platform's totals,
