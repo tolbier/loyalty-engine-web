@@ -1,0 +1,207 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type FormEvent, useState } from 'react'
+import { ApiError } from '../api/errors.ts'
+import type { ApiKey, CreatedApiKey } from '../api/types.ts'
+import { queryKeys } from '../queries/keys.ts'
+import { describeError } from './describeError.ts'
+
+type Props = {
+  listApiKeys: () => Promise<ApiKey[]>
+  createApiKey: (name: string) => Promise<CreatedApiKey>
+  revokeApiKey: (id: string) => Promise<ApiKey>
+}
+
+// Mirrors the API's rule for a quicker answer; the API still decides.
+const MAX_NAME_LENGTH = 100
+
+const formatTime = (iso: string) => new Date(iso).toLocaleString()
+
+/** Why the keys could not be loaded, saying so plainly for a user of no partner. */
+function loadError(error: unknown): string {
+  if (error instanceof ApiError && error.errors.some((e) => e.code === 'partner_user_required')) {
+    return "Only a partner's users manage its API keys."
+  }
+  return `Could not load the API keys: ${describeError(error)}.`
+}
+
+/** A name error of a 422 on /data/attributes/name, or null when it is another failure. */
+function nameErrorFrom(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.status !== 422) return null
+  const onName = error.errors.find((e) => e.pointer === '/data/attributes/name')
+  return onName ? (onName.detail ?? onName.title) : null
+}
+
+/**
+ * The partner's API keys, for its systems (API D47): the list, without
+ * secrets, a form that creates a key and shows its secret only once, and the
+ * revocation of a key after a confirmation.
+ */
+export function ApiKeys({ listApiKeys, createApiKey, revokeApiKey }: Props) {
+  const queryClient = useQueryClient()
+  const keys = useQuery({ queryKey: queryKeys.apiKeys, queryFn: listApiKeys })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.apiKeys })
+
+  return (
+    <section aria-labelledby="api-keys-heading">
+      <h2 id="api-keys-heading">API keys</h2>
+      <p>Your systems send a key in Authorization: Bearer to act for your partner.</p>
+      {keys.isPending && <p>Loading API keys…</p>}
+      {keys.isError && <p role="alert">{loadError(keys.error)}</p>}
+      {keys.isSuccess && (
+        <>
+          <NewApiKey createApiKey={createApiKey} onCreated={refresh} />
+          <ApiKeyTable apiKeys={keys.data} revokeApiKey={revokeApiKey} onRevoked={refresh} />
+        </>
+      )}
+    </section>
+  )
+}
+
+type NewApiKeyProps = { createApiKey: Props['createApiKey']; onCreated: () => void }
+
+/** Creates a key and shows its secret until the user says it is stored. */
+function NewApiKey({ createApiKey, onCreated }: NewApiKeyProps) {
+  const [name, setName] = useState('')
+  const [nameError, setNameError] = useState<string | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [shown, setShown] = useState<CreatedApiKey | null>(null)
+  const creation = useMutation({
+    mutationFn: (name: string) => createApiKey(name),
+    onSuccess: (created) => {
+      setName('')
+      setShown(created)
+      onCreated()
+    },
+    onError: (error) => {
+      const onName = nameErrorFrom(error)
+      if (onName) setNameError(onName)
+      else setFormError(`Could not create the key: ${describeError(error)}.`)
+    },
+  })
+  const pending = creation.isPending
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending) return
+
+    const trimmed = name.trim()
+    setFormError(null)
+    setShown(null)
+    if (!trimmed) return setNameError('Name is required.')
+    if ([...trimmed].length > MAX_NAME_LENGTH)
+      return setNameError(`Name must be at most ${MAX_NAME_LENGTH} characters.`)
+    setNameError(null)
+    creation.mutate(trimmed)
+  }
+
+  return (
+    <>
+      <form onSubmit={submit} noValidate>
+        <p>
+          <label htmlFor="api-key-name">Name</label>{' '}
+          <input
+            id="api-key-name"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            aria-invalid={nameError ? true : undefined}
+            aria-describedby={nameError ? 'api-key-name-error' : undefined}
+          />{' '}
+          {nameError && <span id="api-key-name-error">{nameError}</span>}
+        </p>
+        <button type="submit" disabled={pending}>
+          {pending ? 'Creating…' : 'Create key'}
+        </button>
+      </form>
+      {formError && <p role="alert">{formError}</p>}
+      {shown && (
+        <div role="status">
+          <p>
+            Key {shown.name}: <code>{shown.key}</code>{' '}
+            <button type="button" onClick={() => navigator.clipboard?.writeText(shown.key)}>
+              Copy
+            </button>
+          </p>
+          <p>Copy it now: it will not be shown again.</p>
+          <button type="button" onClick={() => setShown(null)}>
+            I have stored it
+          </button>
+        </div>
+      )}
+    </>
+  )
+}
+
+type ApiKeyTableProps = {
+  apiKeys: ApiKey[]
+  revokeApiKey: Props['revokeApiKey']
+  onRevoked: () => void
+}
+
+/** The keys, newest last, each active one with its revocation. */
+function ApiKeyTable({ apiKeys, revokeApiKey, onRevoked }: ApiKeyTableProps) {
+  const [confirming, setConfirming] = useState<string | null>(null)
+  const revocation = useMutation({
+    mutationFn: (id: string) => revokeApiKey(id),
+    onSettled: () => setConfirming(null),
+    onSuccess: onRevoked,
+  })
+
+  if (apiKeys.length === 0) return <p>No API keys yet.</p>
+
+  return (
+    <>
+      <table aria-label="API keys">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Key</th>
+            <th scope="col">Created</th>
+            <th scope="col">Last used</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {apiKeys.map((apiKey) => (
+            <tr key={apiKey.id}>
+              <td>{apiKey.name}</td>
+              <td>
+                <code>{apiKey.prefix}…</code>
+              </td>
+              <td>{formatTime(apiKey.insertedAt)}</td>
+              <td>{apiKey.lastUsedAt ? formatTime(apiKey.lastUsedAt) : 'Never'}</td>
+              <td>{apiKey.revokedAt ? `Revoked ${formatTime(apiKey.revokedAt)}` : 'Active'}</td>
+              <td>
+                {!apiKey.revokedAt && confirming !== apiKey.id && (
+                  <button
+                    type="button"
+                    aria-label={`Revoke ${apiKey.name}`}
+                    onClick={() => setConfirming(apiKey.id)}
+                  >
+                    Revoke
+                  </button>
+                )}
+                {confirming === apiKey.id && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={revocation.isPending}
+                      onClick={() => revocation.mutate(apiKey.id)}
+                    >
+                      Yes, revoke {apiKey.name}
+                    </button>{' '}
+                    <button type="button" onClick={() => setConfirming(null)}>
+                      Cancel
+                    </button>
+                  </>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {revocation.isError && <p role="alert">Could not revoke the key: {describeError(revocation.error)}.</p>}
+    </>
+  )
+}

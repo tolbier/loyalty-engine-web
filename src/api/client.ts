@@ -2,6 +2,9 @@ import { apiBaseUrl } from '../config.ts'
 import { ApiError, NetworkError, ResponseFormatError } from './errors.ts'
 import {
   FormatProblem,
+  parseApiKeyDocument,
+  parseApiKeyList,
+  parseCreatedApiKeyDocument,
   parseErrorDocument,
   parseHealthDocument,
   parseMemberCollection,
@@ -14,7 +17,9 @@ import {
   parseWalletCollection,
 } from './jsonApi.ts'
 import type {
+  ApiKey,
   Collection,
+  CreatedApiKey,
   Health,
   Member,
   Movement,
@@ -152,6 +157,18 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
 
     listWalletTransactions: (walletId: string, page?: Page): Promise<Collection<Transaction>> =>
       request(`${walletPath(walletId)}/transactions`, parseTransactionCollection, { page }),
+
+    // The partner's API keys, which only its users manage (API D47).
+    listApiKeys: (): Promise<ApiKey[]> => request('/api/v1/api-keys', parseApiKeyList),
+
+    createApiKey: (name: string): Promise<CreatedApiKey> =>
+      request('/api/v1/api-keys', parseCreatedApiKeyDocument, {
+        method: 'POST',
+        body: { data: { type: 'apiKeys', attributes: { name } } },
+      }),
+
+    revokeApiKey: (id: string): Promise<ApiKey> =>
+      request(`/api/v1/api-keys/${encodeURIComponent(id)}`, parseApiKeyDocument, { method: 'DELETE' }),
 
     // Sign-in with magic links (API D42): the session lives in the API's cookie.
     requestSignInLink: (email: string): Promise<void> =>

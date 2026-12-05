@@ -110,6 +110,7 @@ access on its endpoints, which until then still answer without a session.
 | `WalletList` | Each wallet's balances per currency | None |
 | `TransactionForm` | The form to earn or redeem points in a wallet, in a program of the partner | `earnPoints`, `redeemPoints` |
 | `TransactionHistory` | A page of a wallet's transactions, and the reversal form | `listWalletTransactions`, `reverseTransaction` |
+| `ApiKeys` | The partner's API keys with their prefix, last use, and status; a form that shows a new key's secret once; revocation after a confirmation | `listApiKeys`, `createApiKey`, `revokeApiKey` |
 | `SessionBar` | Who is signed in and *Sign out*, or a *Sign in* link | `getCurrentUser`, `signOut` |
 | `SignInPage` | The link request form, or the sign-in of an opened link | `requestSignInLink`, `signIn` |
 
@@ -124,6 +125,14 @@ client sends no partner. A partner enrols its customers with *Enrol a
 customer*: a customer reference and an email link the customer to the member
 with that email, or to a new one with a wallet (API D46). A taken email means
 the partner already enrolled that customer.
+
+Since step 5.5 a partner user also opens the partner's API keys at
+`/partner/api-keys`, from the section's own navigation, which an operator
+does not get, since the API answers `403` `partner_user_required` to a user of
+no partner (API D47). A new key's secret stays on screen, with a copy button
+and a warning, until the user says it is stored; the cache and the list never
+hold it. Revoking asks for a confirmation in the key's row, and a revoked key
+stays listed with its date.
 
 The overview shows only what the API exposes, the number of members and the
 latest ones; the points activity waits for the API's partner summary (steps
@@ -145,6 +154,7 @@ already has the key, and refetches when the key is invalidated.
 | `['members', 'page', page]` | A page of members | `listMembers` |
 | `['members', 'one', id]` | A member | `getMember` |
 | `['members', 'one', id, 'wallets', page]` | A page of a member's wallets | `listMemberWallets` |
+| `['apiKeys']` | The partner's API keys, without secrets | `listApiKeys` |
 | `['programs']` | The partner's programs, up to 100 | `listPrograms` |
 | `['members', 'wallet', id, 'transactions', page]` | A page of a wallet's transactions | `listWalletTransactions` |
 

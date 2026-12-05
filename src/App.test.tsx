@@ -38,6 +38,9 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     signIn: unused,
     getCurrentUser: () => Promise.resolve(sessionWith(['operator'])),
     signOut: unused,
+    listApiKeys: unused,
+    createApiKey: unused,
+    revokeApiKey: unused,
     ...overrides,
   }
 }
@@ -444,6 +447,31 @@ describe('App', () => {
     const nav = await screen.findByRole('navigation', { name: 'Sections' })
     expect(within(nav).getByRole('link', { name: 'Partner' })).toHaveAttribute('href', '/partner')
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument()
+  })
+
+  it("offers a partner user the partner's API keys", async () => {
+    const user = userEvent.setup()
+    renderAt(
+      '/partner',
+      fakeApi({
+        getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])),
+        listMembers: () => Promise.resolve(emptyCollection()),
+        listApiKeys: () => Promise.resolve([]),
+      }),
+    )
+
+    const pages = await screen.findByRole('navigation', { name: 'Partner' })
+    await user.click(within(pages).getByRole('link', { name: 'API keys' }))
+
+    expect(await screen.findByRole('heading', { name: 'API keys' })).toBeInTheDocument()
+    expect(await screen.findByText('No API keys yet.')).toBeInTheDocument()
+  })
+
+  it('does not offer API keys to an operator, who has no partner', async () => {
+    renderAt('/partner', fakeApi({ listMembers: () => Promise.resolve(emptyCollection()) }))
+
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'API keys' })).not.toBeInTheDocument()
   })
 
   it('keeps a user without roles out of every section', async () => {
