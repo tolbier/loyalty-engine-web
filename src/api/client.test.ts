@@ -790,6 +790,23 @@ describe('operator views', () => {
     ])
   })
 
+  it('onboards a partner, leaving out the optional attributes that are empty', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(201, { data: acmePartner, included: [acmeProgram] }),
+    )
+
+    await expect(
+      api.onboardPartner({ name: 'Acme', programName: '', currency: 'ACME', userEmail: 'grace@acme.com' }),
+    ).resolves.toMatchObject({ id: 'p-1', programs: [{ currency: 'ACME' }] })
+
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/operator/partners')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(init?.body as string)).toEqual({
+      data: { type: 'partners', attributes: { name: 'Acme', currency: 'ACME', userEmail: 'grace@acme.com' } },
+    })
+  })
+
   it('fetches any partner by id', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, { data: acmePartner, included: [acmeProgram] }),

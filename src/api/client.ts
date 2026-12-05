@@ -30,6 +30,7 @@ import type {
   Member,
   Movement,
   NewEnrolment,
+  NewPartner,
   OperatorMember,
   OperatorPartner,
   Page,
@@ -158,6 +159,18 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
     // A partner has a few programs; the largest page holds them all (API D45).
     listAllPartners: (page?: Page): Promise<Collection<OperatorPartner>> =>
       request('/api/v1/operator/partners', parseOperatorPartnerCollection, { page }),
+
+    // Creates the partner, its first program, and its invited user (API D51).
+    onboardPartner: (partner: NewPartner): Promise<OperatorPartner> =>
+      request('/api/v1/operator/partners', parseOperatorPartnerDocument, {
+        method: 'POST',
+        body: {
+          data: {
+            type: 'partners',
+            attributes: Object.fromEntries(Object.entries(partner).filter(([, value]) => value !== '')),
+          },
+        },
+      }),
 
     getAnyPartner: (id: string): Promise<OperatorPartner> =>
       request(`/api/v1/operator/partners/${encodeURIComponent(id)}`, parseOperatorPartnerDocument),

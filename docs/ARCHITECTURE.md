@@ -66,7 +66,7 @@ and operators, who land on the Operator section first (D20, D22).
 | Path | Shows |
 | --- | --- |
 | `/` | Redirects to the user's first section, to `/sign-in` without a session, or says no section is open |
-| `/operator` | Every partner, a page at a time, with its programs and members |
+| `/operator` | The onboarding form, and every partner, a page at a time, with its programs and members |
 | `/operator/partners/:id` | A partner's programs and number of members |
 | `/operator/members` | Every member, with their partners and balances in every program |
 | `/operator/members/:id` | A member's enrolments, each opening its partner, and balances |
@@ -82,6 +82,7 @@ flowchart TD
   Root["/"] -->|operator| Operator["/operator?page&size"]
   Root -->|partner user| Partner["/partner?page&size"]
   Operator -->|select a partner| OperatorPartner["/operator/partners/:id"]
+  Operator -->|onboard a partner| OperatorPartner
   Operator -->|Members| OperatorMembers["/operator/members"]
   OperatorMembers -->|select a member| OperatorMember["/operator/members/:id"]
   OperatorMember -->|select an enrolment's partner| OperatorPartner
@@ -168,7 +169,7 @@ already has the key, and refetches when the key is invalidated.
 | `['health']` | Readiness of the API | `getHealth` |
 | `['members', 'page', page]` | A page of members | `listMembers` |
 | `['members', 'one', id]` | A member | `getMember` |
-| `['operator', 'partners', page]`, `['operator', 'partner', id]` | The operator's pages and details of partners | `listAllPartners`, `getAnyPartner` |
+| `['operator', 'partners', page]`, `['operator', 'partner', id]` | The operator's pages and details of partners; an onboarding invalidates every page under `['operator', 'partners']` | `listAllPartners`, `getAnyPartner` |
 | `['operator', 'members', page]`, `['operator', 'member', id]` | The operator's pages and details of members | `listAllMembers`, `getAnyMember` |
 | `['members', 'activity']` | The partner's activity summary | `getActivity` |
 | `['members', 'one', id, 'wallets', page]` | A page of a member's wallets | `listMemberWallets` |
@@ -339,6 +340,15 @@ of a list read from the URL and going back from details opened by their URL.
 `OperatorViews.test.tsx` covers each view loaded, empty, not found, and
 failing, and the client's tests parse each document and reject an
 unknown partner or a program that is not included.
+
+Since step 6.3 an operator onboards a partner from `OnboardingForm`, above the
+partners list, with `onboardPartner` (API D51): the partner's name and the
+first program's currency are required, and the program's name and the first
+user's email optional; the client leaves out an empty optional value. The form
+checks the API's rules first, shows a `422` on its field by `source.pointer`,
+`taken` included, and, once the API confirms, invalidates the pages of
+partners and opens the new partner's details. `OnboardingForm.test.tsx`
+covers it, and `App.test.tsx` the landing on the details.
 
 ## Code quality
 

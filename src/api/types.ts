@@ -101,6 +101,16 @@ export type Transaction = {
 }
 
 /** A partner as the operator sees it, with its programs (API D49). */
+/** What an operator gives to onboard a partner (API D51); empty optional values are left out. */
+export type NewPartner = {
+  name: string
+  /** The first program's name; the partner's when empty. */
+  programName: string
+  currency: string
+  /** The first partner user, who is invited by email; none when empty. */
+  userEmail: string
+}
+
 export type OperatorPartner = {
   id: string
   name: string
