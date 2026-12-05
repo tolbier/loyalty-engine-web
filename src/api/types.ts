@@ -100,6 +100,25 @@ export type Transaction = {
   reverses: string | null
 }
 
+/** A program's net points: reversals already subtracted (API D50). */
+export type ProgramActivity = {
+  name: string
+  currency: string
+  earned: number
+  redeemed: number
+  outstanding: number
+}
+
+/** A latest transaction of the partner, with the member it moved points for. */
+export type ActivityTransaction = Transaction & { memberId: string | null }
+
+/** The partner's activity summary of GET /api/v1/activity. */
+export type Activity = {
+  memberCount: number
+  programs: ProgramActivity[]
+  latestTransactions: ActivityTransaction[]
+}
+
 /** The reason codes of the API's catalog (its D32), never renamed or deleted. */
 export const REVERSAL_REASONS = ['refund', 'reward_not_delivered', 'correction', 'fraud', 'other'] as const
 

@@ -1,6 +1,7 @@
 import type { ApiErrorObject } from './errors.ts'
 import type {
   Account,
+  Activity,
   ApiKey,
   Collection,
   CreatedApiKey,
@@ -9,6 +10,7 @@ import type {
   Member,
   Page,
   Program,
+  ProgramActivity,
   Session,
   Transaction,
   Wallet,
@@ -273,6 +275,78 @@ export function parseTransactionCollection(body: unknown): Collection<Transactio
   const document = object(body, 'document')
   const accounts = includedAccounts(includedResources(document))
   return parseCollection(document, (value) => parseTransaction(value, accounts))
+}
+
+function parseProgramActivity(value: unknown): ProgramActivity {
+  const program = object(value, 'program activity')
+  return {
+    name: string(program.name, 'program activity name'),
+    currency: string(program.currency, 'program activity currency'),
+    earned: integer(program.earned, 'program activity earned'),
+    redeemed: integer(program.redeemed, 'program activity redeemed'),
+    outstanding: integer(program.outstanding, 'program activity outstanding'),
+  }
+}
+
+/** The member of each included account, through its included wallet (API D50). */
+function membersByAccount(included: Included): Map<string, string> {
+  const memberByWallet = new Map(
+    included
+      .filter((entry) => entry.type === 'wallets')
+      .map((entry) => {
+        const member = object(
+          object(object(entry.relationships, 'wallet relationships').member, 'wallet member').data,
+          'wallet member data',
+        )
+        return [string(entry.id, 'wallet id'), string(member.id, 'wallet member id')] as const
+      }),
+  )
+  const members = new Map<string, string>()
+  for (const entry of included.filter((resource) => resource.type === 'accounts')) {
+    const wallet = object(
+      object(object(entry.relationships, 'account relationships').wallet, 'account wallet').data,
+      'account wallet data',
+    )
+    const member = memberByWallet.get(string(wallet.id, 'account wallet id'))
+    if (member) members.set(string(entry.id, 'account id'), member)
+  }
+  return members
+}
+
+export function parseActivityDocument(body: unknown): Activity {
+  const document = object(body, 'document')
+  const data = resource(document.data, 'activities')
+  const attributes = object(data.attributes, 'activity attributes')
+  const relationships = object(data.relationships, 'activity relationships')
+  const included = includedResources(document)
+  const accounts = includedAccounts(included)
+  const members = membersByAccount(included)
+  const transactions = new Map(
+    included
+      .filter((entry) => entry.type === 'transactions')
+      .map((entry) => [string(entry.id, 'transaction id'), entry] as const),
+  )
+  const latestIds = array(
+    object(relationships.latestTransactions, 'activity latestTransactions').data,
+    'activity latestTransactions data',
+  ).map((ref) => string(object(ref, 'transaction reference').id, 'transaction reference id'))
+
+  return {
+    memberCount: integer(attributes.memberCount, 'activity memberCount'),
+    programs: array(attributes.programs, 'activity programs').map(parseProgramActivity),
+    latestTransactions: latestIds.map((id) => {
+      const value = transactions.get(id)
+      if (!value) throw new FormatProblem(`transaction ${id} is not included`)
+      const transaction = parseTransaction(value, accounts)
+      const accountIds = array(
+        object(object(value.relationships, 'transaction relationships').accounts, 'transaction accounts')
+          .data,
+        'transaction accounts data',
+      ).map((ref) => string(object(ref, 'account reference').id, 'account reference id'))
+      const memberId = accountIds.map((accountId) => members.get(accountId)).find((m) => m !== undefined)
+      return { ...transaction, memberId: memberId ?? null }
+    }),
+  }
 }
 
 export function parseHealthDocument(body: unknown): Health {

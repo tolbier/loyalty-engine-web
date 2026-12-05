@@ -72,7 +72,7 @@ function MembersRoute({ api }: Props) {
 
   return (
     <>
-      <Dashboard listMembers={api.listMembers} onSelect={(id) => navigate(memberPath(id))} />
+      <Dashboard getActivity={api.getActivity} onSelect={(id) => navigate(memberPath(id))} />
       <EnrolmentForm
         enrolMember={api.enrolMember}
         onCreated={() => queryClient.invalidateQueries({ queryKey: queryKeys.members.all })}

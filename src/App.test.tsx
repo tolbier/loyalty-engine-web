@@ -21,6 +21,7 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
   return {
     getHealth: () => Promise.resolve({ status: 'ok' }),
     listMembers: unused,
+    getActivity: () => Promise.resolve({ memberCount: 0, programs: [], latestTransactions: [] }),
     getMember: unused,
     listMemberWallets: unused,
     enrolMember: unused,
