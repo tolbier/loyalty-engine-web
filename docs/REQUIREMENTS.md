@@ -223,7 +223,7 @@ Starts after the API's operator views (API step 7.10).
 - [x] **6.1** Add the Operator section: every partner, their programs, and
   every member, with their balances and enrolments, each with its details
   (API step 7.10, D22).
-- [ ] **6.2** Test the operator views and that other roles cannot reach them.
+- [x] **6.2** Test the operator views and that other roles cannot reach them.
 - [ ] **6.3** Let an operator onboard a partner from the Operator section: its
   first program and first user, who gets an invitation (API step 7.13).
 - [ ] **6.4** Let an operator choose the partner the Partner section acts for,

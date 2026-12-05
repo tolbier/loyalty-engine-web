@@ -830,4 +830,18 @@ describe('operator views', () => {
     await expect(api.getAnyMember('m-1')).resolves.toMatchObject({ email: 'ada@example.com' })
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/operator/members/m-1')
   })
+
+  it('turns an unknown partner into an ApiError 404', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(404, { errors: [{ status: '404', code: 'not_found', title: 'Not Found' }] }),
+    )
+
+    await expect(api.getAnyPartner('p-9')).rejects.toMatchObject({ name: 'ApiError', status: 404 })
+  })
+
+  it('rejects a partner whose program is not included with a ResponseFormatError', async () => {
+    const { api } = clientReturning(jsonApiResponse(200, { data: acmePartner, included: [] }))
+
+    await expect(api.getAnyPartner('p-1')).rejects.toBeInstanceOf(ResponseFormatError)
+  })
 })

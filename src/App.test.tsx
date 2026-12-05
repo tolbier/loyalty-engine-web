@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { App } from './App.tsx'
 import type { ApiClient } from './api/client.ts'
 import { ApiError } from './api/errors.ts'
-import type { Collection, Member, OperatorPartner, Page, Session } from './api/types.ts'
+import type { Collection, Member, OperatorMember, OperatorPartner, Page, Session } from './api/types.ts'
 import { renderWithQueries } from './test/renderWithQueries.tsx'
 
 const sessionWith = (roles: string[]): Session => ({
@@ -604,5 +604,58 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Section not available' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Operator' })).not.toBeInTheDocument()
     expect(listAllPartners).not.toHaveBeenCalled()
+  })
+
+  it('sends a visitor without a session from the Operator section to the sign-in page', async () => {
+    renderAt('/operator/members', fakeApi({ getCurrentUser: signedOut }))
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
+  it('keeps a user without roles out of the Operator section', async () => {
+    const listAllMembers = vi.fn(() => Promise.resolve(emptyCollection<OperatorMember>()))
+    renderAt(
+      '/operator/members',
+      fakeApi({ getCurrentUser: () => Promise.resolve(sessionWith([])), listAllMembers }),
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Section not available' })).toBeInTheDocument()
+    expect(listAllMembers).not.toHaveBeenCalled()
+  })
+
+  it("reads the operator's page of members from the URL", async () => {
+    const listAllMembers = vi.fn(() => Promise.resolve(emptyCollection<OperatorMember>()))
+    renderAt('/operator/members?page=2&size=10', fakeApi({ listAllMembers }))
+
+    expect(await screen.findByText('No members yet.')).toBeInTheDocument()
+    expect(listAllMembers).toHaveBeenCalledWith({ number: 2, size: 10 })
+  })
+
+  it('goes back to the partners from a partner opened by its URL', async () => {
+    const user = userEvent.setup()
+    renderAt(
+      '/operator/partners/p-1',
+      fakeApi({
+        getAnyPartner: () => Promise.resolve({ id: 'p-1', name: 'Acme', memberCount: 0, programs: [] }),
+      }),
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Back to partners' }))
+
+    expect(await screen.findByRole('heading', { name: 'Partners' })).toBeInTheDocument()
+  })
+
+  it('sends an operator whose session expires in the Operator section to the sign-in page', async () => {
+    renderAt(
+      '/operator',
+      fakeApi({
+        listAllPartners: () =>
+          Promise.reject(
+            new ApiError(401, [{ status: 401, code: 'unauthenticated', title: 'Unauthorized' }]),
+          ),
+      }),
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
   })
 })
