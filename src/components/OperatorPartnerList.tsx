@@ -24,7 +24,8 @@ export function OperatorPartnerList({ listAllPartners, page, onPageChange, onSel
       <h2 id="operator-partners-heading">Partners</h2>
       {partners.isPending && <p>Loading partners…</p>}
       {partners.isError && <p role="alert">Could not load partners: {describeError(partners.error)}.</p>}
-      {partners.isSuccess && (
+      {partners.isSuccess && partners.data.total === 0 && <p>No partners yet.</p>}
+      {partners.isSuccess && partners.data.total > 0 && (
         <>
           <Pagination
             label="Partners pages"

@@ -108,6 +108,22 @@ describe('OperatorPartnerList', () => {
   })
 })
 
+describe('OperatorPartnerList when empty', () => {
+  it('says when there are no partners yet', async () => {
+    renderWithQueries(
+      <OperatorPartnerList
+        listAllPartners={() => Promise.resolve(pageOf<OperatorPartner>([]))}
+        page={undefined}
+        onPageChange={vi.fn()}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText('No partners yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+})
+
 describe('OperatorPartnerDetails', () => {
   it("shows a partner's programs and number of members", async () => {
     renderWithQueries(
@@ -157,6 +173,35 @@ describe('OperatorMemberList', () => {
   })
 })
 
+describe('OperatorMemberList when empty or failing', () => {
+  it('says when there are no members yet', async () => {
+    renderWithQueries(
+      <OperatorMemberList
+        listAllMembers={() => Promise.resolve(pageOf<OperatorMember>([]))}
+        page={undefined}
+        onPageChange={vi.fn()}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText('No members yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('shows an error when the members cannot be loaded', async () => {
+    renderWithQueries(
+      <OperatorMemberList
+        listAllMembers={() => Promise.reject(new NetworkError())}
+        page={undefined}
+        onPageChange={vi.fn()}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load members')
+  })
+})
+
 describe('OperatorMemberDetails', () => {
   it("shows a member's enrolments and balances, and opens an enrolment's partner", async () => {
     const user = userEvent.setup()
@@ -179,6 +224,39 @@ describe('OperatorMemberDetails', () => {
     ])
     await user.click(within(enrolments).getByRole('button', { name: 'Globex' }))
     expect(onPartner).toHaveBeenCalledWith('p-2')
+  })
+
+  it("names an enrolment by its partner's id when the API has no name for it, and says when there are no points", async () => {
+    renderWithQueries(
+      <OperatorMemberDetails
+        memberId="m-1"
+        getAnyMember={() =>
+          Promise.resolve({
+            ...ada,
+            wallets: [],
+            enrolments: [{ partnerId: 'p-9', partnerName: null, customerReference: 'X', name: 'Ada' }],
+          })
+        }
+        onPartner={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByRole('button', { name: 'p-9' })).toBeInTheDocument()
+    expect(screen.getByText('No points')).toBeInTheDocument()
+  })
+
+  it('shows an error other than not found', async () => {
+    renderWithQueries(
+      <OperatorMemberDetails
+        memberId="m-1"
+        getAnyMember={() => Promise.reject(new NetworkError())}
+        onPartner={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the member')
   })
 
   it('says when the member does not exist', async () => {

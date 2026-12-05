@@ -29,7 +29,8 @@ export function OperatorMemberList({ listAllMembers, page, onPageChange, onSelec
       <h2 id="operator-members-heading">Members</h2>
       {members.isPending && <p>Loading members…</p>}
       {members.isError && <p role="alert">Could not load members: {describeError(members.error)}.</p>}
-      {members.isSuccess && (
+      {members.isSuccess && members.data.total === 0 && <p>No members yet.</p>}
+      {members.isSuccess && members.data.total > 0 && (
         <>
           <Pagination
             label="Members pages"

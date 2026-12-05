@@ -331,6 +331,15 @@ and a session that expires during a read or a write, which goes to sign-in.
 The partner scope is the API's (API D45): the client sends no partner, as the
 client's tests of each URL show.
 
+The Operator section's tests (step 6.2) cover its guard in `App.test.tsx`: an
+operator lands on it, a visitor without a session goes to sign-in, a partner
+user or a user without roles gets *Section not available* without a request,
+and an expired session goes to sign-in. They also cover its routes, the page
+of a list read from the URL and going back from details opened by their URL.
+`OperatorViews.test.tsx` covers each view loaded, empty, not found, and
+failing, and the client's tests parse each document and reject an
+unknown partner or a program that is not included.
+
 ## Code quality
 
 Biome lints and formats the code, configured in `biome.json` to match its
