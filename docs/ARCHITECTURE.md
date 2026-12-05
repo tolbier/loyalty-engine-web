@@ -228,8 +228,11 @@ sequenceDiagram
 - `useSession` reads `GET /api/v1/me` once into `queryKeys.session`: the
   session, `null` on a `401`, or an error, which the bar shows as neither
   signed in nor out. Signing in and out set that entry, without another read.
-- The CSRF token comes in the session and goes in `X-CSRF-Token` when signing
-  out; it lives only in memory, and a reload reads it again from `/me`.
+- The CSRF token comes in the session and goes in `X-CSRF-Token` on every
+  write: the API client remembers the token of the last session it read, from
+  `/me` or signing in, sends it on every request that is not a `GET`, since
+  the API checks it on cookie writes (API D45), and forgets it when signing
+  out. It lives only in memory, and a reload reads it again from `/me`.
 - The page reads the token from the fragment once and replaces the address
   without it, so it stays in neither the history nor a bookmark. A ref sends
   it once, even when StrictMode mounts the page twice, since a link works

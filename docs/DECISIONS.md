@@ -468,6 +468,10 @@ second request's error.
 - A reload reads `/me` again before the bar shows the user.
 - Step 5.3 decides the sections from `session.user.roles` in the same cache
   (D20).
+- Since the API scopes the ledger to the user's partner (API D45), it checks
+  the CSRF token on every write with the cookie, not only signing out. The
+  API client keeps the token of the last session it read in memory and sends
+  it on every write; the cache still holds the session for the views.
 
 ## D20. Open each section to its roles from the session
 
