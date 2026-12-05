@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { describeError } from '../components/describeError.ts'
-import { queryKeys } from '../queries/keys.ts'
+import { replaceSession } from './sessionCache.ts'
 import { type SessionApi, useSession } from './useSession.ts'
 
 type Props = {
@@ -14,7 +14,7 @@ export function SessionBar({ api }: Props) {
   const queryClient = useQueryClient()
   const signOut = useMutation({
     mutationFn: (csrfToken: string | null) => api.signOut(csrfToken),
-    onSuccess: () => queryClient.setQueryData(queryKeys.session, null),
+    onSuccess: () => replaceSession(queryClient, null),
   })
 
   // Unknown while loading, or when the API cannot say: neither in nor out.

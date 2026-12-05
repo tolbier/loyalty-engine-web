@@ -474,6 +474,44 @@ describe('App', () => {
     expect(screen.queryByRole('link', { name: 'API keys' })).not.toBeInTheDocument()
   })
 
+  it('sends a user whose session expires to the sign-in page', async () => {
+    renderAt(
+      '/partner',
+      fakeApi({
+        getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])),
+        listMembers: () =>
+          Promise.reject(
+            new ApiError(401, [{ status: 401, code: 'unauthenticated', title: 'Unauthorized' }]),
+          ),
+      }),
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByText(/answered 401/)).not.toBeInTheDocument()
+  })
+
+  it('sends a user whose session expires during a write to the sign-in page', async () => {
+    const user = userEvent.setup()
+    renderAt(
+      '/partner',
+      fakeApi({
+        getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])),
+        listMembers: () => Promise.resolve(emptyCollection()),
+        enrolMember: () =>
+          Promise.reject(
+            new ApiError(401, [{ status: 401, code: 'unauthenticated', title: 'Unauthorized' }]),
+          ),
+      }),
+    )
+
+    await user.type(await screen.findByLabelText('Customer reference'), 'C-1')
+    await user.type(screen.getByLabelText('Name'), 'Ada')
+    await user.type(screen.getByLabelText('Email'), 'ada@example.com')
+    await user.click(screen.getByRole('button', { name: 'Enrol customer' }))
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
   it('keeps a user without roles out of every section', async () => {
     const listMembers = vi.fn(() => Promise.resolve(emptyCollection<Member>()))
     renderAt('/partner', fakeApi({ getCurrentUser: () => Promise.resolve(sessionWith([])), listMembers }))

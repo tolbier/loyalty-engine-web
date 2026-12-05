@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../api/errors.ts'
 import type { Session } from '../api/types.ts'
 import { describeError } from '../components/describeError.ts'
-import { queryKeys } from '../queries/keys.ts'
+import { replaceSession } from './sessionCache.ts'
 
 export type SignInApi = {
   getCurrentUser: () => Promise<Session>
@@ -37,7 +37,7 @@ export function SignInPage({ api }: Props) {
   const signIn = useMutation({
     mutationFn: (token: string) => api.signIn(token),
     onSuccess: (session) => {
-      queryClient.setQueryData(queryKeys.session, session)
+      replaceSession(queryClient, session)
       navigate('/', { replace: true })
     },
   })
