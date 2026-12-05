@@ -29,10 +29,11 @@ src/
   api/
     client.ts     URLs, headers, and the request flow
     jsonApi.ts    parsers from JSON:API documents to the client's types
-    types.ts      Member, Wallet, Account, Collection, Page, Health
+    types.ts      Member, Wallet, Account, Collection, Page, Health, Session
     errors.ts     ApiError, NetworkError, ResponseFormatError
   queries/        the query client's policy and the cache keys of the API's data
   sections/       one folder of routes per role: PartnerSection today
+  session/        the session of the API's cookie, its bar, and the sign-in page
   components/     the views and their pure helpers
   test/           jest-dom setup, and renderWithQueries for component tests
 ```
@@ -67,6 +68,8 @@ Partner section exists.
 | `/partner` | The overview, the member form, and the first page of members |
 | `/partner?page=2&size=10` | That page of members |
 | `/partner/members/:id` | A member's details, wallets, and balances |
+| `/sign-in` | The form that requests a sign-in link |
+| `/sign-in#token=…` | The page an emailed link opens: it signs in and goes to `/partner` |
 | Any other path | A not-found page with a link to the Partner section |
 
 ```mermaid
@@ -75,9 +78,14 @@ flowchart TD
   Partner -->|select or create a member| Member["/partner/members/:id"]
   Member -->|back| Partner
   Unknown["unknown path"] --> NotFound[not-found page]
+  Email[emailed link] --> SignIn["/sign-in#token"]
+  SignIn -->|signed in| Partner
+  SignIn -->|expired or used| Request["/sign-in: request a link"]
 ```
 
 A navigation above the routes links each section and marks the current one.
+Until step 5.3 guards them by role, every section is open without signing in,
+as the API's endpoints are until its step 7.9.
 
 ## Views
 
@@ -92,6 +100,8 @@ A navigation above the routes links each section and marks the current one.
 | `WalletList` | Each wallet's balances per currency | None |
 | `TransactionForm` | The form to earn or redeem points in a wallet | `earnPoints`, `redeemPoints` |
 | `TransactionHistory` | A page of a wallet's transactions, and the reversal form | `listWalletTransactions`, `reverseTransaction` |
+| `SessionBar` | Who is signed in and *Sign out*, or a *Sign in* link | `getCurrentUser`, `signOut` |
+| `SignInPage` | The link request form, or the sign-in of an opened link | `requestSignInLink`, `signIn` |
 
 `PartnerSection` shows the members view, the overview, the form, and the
 list, at `/partner`, and a member's details at `/partner/members/:id`. The
@@ -178,6 +188,45 @@ a failed one neither changes nor refetches them. Only the `onSuccess` of a
 mutation invalidates `['members']`, and the views then show what the API
 returns.
 
+### Sign-in
+
+The API signs people in with magic links and keeps the session in its
+`HttpOnly` cookie on `api.`, on the same site as `app.` (API D42, D44; D19).
+
+```mermaid
+sequenceDiagram
+  participant User
+  participant App as SignInPage
+  participant Cache as Query cache: session
+  participant API
+  User->>App: email on /sign-in
+  App->>API: requestSignInLink, POST /sign-in-links
+  API-->>App: 202, the same for any email
+  User->>App: opens /sign-in#token=…
+  App->>App: reads the token once and removes it from the address
+  App->>API: signIn, POST /sessions, with credentials
+  API-->>App: 201 user and csrfToken, Set-Cookie le_session
+  App->>Cache: stores the session
+  App->>User: /partner
+  User->>App: Sign out
+  App->>API: signOut, DELETE /sessions/current, X-CSRF-Token
+  App->>Cache: session null
+```
+
+- Every request sends `credentials: 'include'`, so the cookie goes along;
+  JavaScript never reads it.
+- `useSession` reads `GET /api/v1/me` once into `queryKeys.session`: the
+  session, `null` on a `401`, or an error, which the bar shows as neither
+  signed in nor out. Signing in and out set that entry, without another read.
+- The CSRF token comes in the session and goes in `X-CSRF-Token` when signing
+  out; it lives only in memory, and a reload reads it again from `/me`.
+- The page reads the token from the fragment once and replaces the address
+  without it, so it stays in neither the history nor a bookmark. A ref sends
+  it once, even when StrictMode mounts the page twice, since a link works
+  once.
+- An expired or used link shows its message above the request form; too many
+  requests show a `429` message.
+
 ## Errors
 
 | Error | When | Shown as |
@@ -212,6 +261,12 @@ answer is lost, retried with the same `Idempotency-Key` and applied once.
 | Network failure | `ledger.test.tsx`, `TransactionForm.test.tsx` | `TransactionHistory.test.tsx` |
 | Retry with the same key | `ledger.test.tsx`, over HTTP | `TransactionHistory.test.tsx` |
 | Refresh only when confirmed | `App.test.tsx` | `App.test.tsx` |
+
+`src/session/SignIn.test.tsx` covers the sign-in flow inside StrictMode, as
+the app runs: the link request and its errors, a link opened once and removed
+from the address, an expired or used link, and the session kept and ended
+with its CSRF token. The client's tests check credentials, the CSRF header,
+and the empty `204`.
 
 ## Code quality
 

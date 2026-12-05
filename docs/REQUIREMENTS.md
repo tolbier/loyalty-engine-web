@@ -194,7 +194,7 @@ Starts with the API's domain and sign-in (API steps 7.4 and 7.5).
 
 - [x] **5.1** Serve the app at `app.` of the project's domain from the Worker,
   and point `VITE_API_BASE_URL` to the API at `api.` of the same domain.
-- [ ] **5.2** Add sign-in with magic links: request the link, verify it, and
+- [x] **5.2** Add sign-in with magic links: request the link, verify it, and
   keep the session in the API's cookie, sending credentials and the CSRF
   protection the API requires.
 - [ ] **5.3** Show only the sections the user's roles allow, and guard their

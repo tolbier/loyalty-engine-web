@@ -86,3 +86,19 @@ export type Reversal = {
   reason: ReversalReason
   externalReference?: string
 }
+
+/** The signed-in person, with the roles that decide the sections they see. */
+export type CurrentUser = {
+  id: string
+  email: string
+  roles: string[]
+}
+
+/**
+ * The session of the API's cookie: the user, and the CSRF token that requests
+ * changing state send with the cookie. The API sends no token without a cookie.
+ */
+export type Session = {
+  user: CurrentUser
+  csrfToken: string | null
+}

@@ -492,3 +492,83 @@ describe('reverseTransaction', () => {
     })
   })
 })
+
+const userDocument = (meta?: object) => ({
+  data: {
+    type: 'users',
+    id: 'u-1',
+    attributes: { email: 'ada@example.com', roles: ['operator'] },
+    links: { self: '/api/v1/me' },
+  },
+  ...(meta && { meta }),
+})
+
+describe('sign-in', () => {
+  it('sends credentials with every request, so the session cookie goes along', async () => {
+    const { api, fetch } = clientReturning(jsonApiResponse(200, { meta: { status: 'ok' } }))
+
+    await api.getHealth()
+
+    expect(fetch.mock.calls[0]![1]).toMatchObject({ credentials: 'include' })
+  })
+
+  it('requests a sign-in link for an email', async () => {
+    const { api, fetch } = clientReturning(jsonApiResponse(202, { meta: { message: 'sent' } }))
+
+    await expect(api.requestSignInLink('ada@example.com')).resolves.toBeUndefined()
+
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/sign-in-links')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(String(init?.body))).toEqual({
+      data: { type: 'signInLinks', attributes: { email: 'ada@example.com' } },
+    })
+  })
+
+  it('signs in with the token of a link and returns the user and the CSRF token', async () => {
+    const { api, fetch } = clientReturning(jsonApiResponse(201, userDocument({ csrfToken: 'csrf-1' })))
+
+    await expect(api.signIn('link-token')).resolves.toEqual({
+      user: { id: 'u-1', email: 'ada@example.com', roles: ['operator'] },
+      csrfToken: 'csrf-1',
+    })
+
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/sessions')
+    expect(JSON.parse(String(init?.body))).toEqual({
+      data: { type: 'sessions', attributes: { token: 'link-token' } },
+    })
+  })
+
+  it('fetches the current user, without a CSRF token when the API sends none', async () => {
+    const { api, fetch } = clientReturning(jsonApiResponse(200, userDocument()))
+
+    await expect(api.getCurrentUser()).resolves.toEqual({
+      user: { id: 'u-1', email: 'ada@example.com', roles: ['operator'] },
+      csrfToken: null,
+    })
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/me')
+  })
+
+  it('rejects the current user with an ApiError 401 when signed out', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(401, { errors: [{ status: '401', code: 'unauthenticated', title: 'Unauthorized' }] }),
+    )
+
+    const error = await api.getCurrentUser().catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 401 })
+  })
+
+  it('signs out with the CSRF token, accepting the empty 204 answer', async () => {
+    const { api, fetch } = clientReturning(new Response(null, { status: 204 }))
+
+    await expect(api.signOut('csrf-1')).resolves.toBeUndefined()
+
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/sessions/current')
+    expect(init?.method).toBe('DELETE')
+    expect(new Headers(init?.headers).get('X-CSRF-Token')).toBe('csrf-1')
+  })
+})

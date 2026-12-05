@@ -1,5 +1,15 @@
 import type { ApiErrorObject } from './errors.ts'
-import type { Account, Collection, Entry, Health, Member, Page, Transaction, Wallet } from './types.ts'
+import type {
+  Account,
+  Collection,
+  Entry,
+  Health,
+  Member,
+  Page,
+  Session,
+  Transaction,
+  Wallet,
+} from './types.ts'
 
 /**
  * Parsers from JSON:API documents to the client's types. Each throws a
@@ -240,3 +250,22 @@ export function parseErrorDocument(body: unknown): ApiErrorObject[] {
     return parsed
   })
 }
+
+/** The current user and, with the session cookie, its CSRF token (API D42). */
+export function parseSessionDocument(body: unknown): Session {
+  const document = object(body, 'document')
+  const data = resource(document.data, 'users')
+  const attributes = object(data.attributes, 'user attributes')
+  const meta = document.meta === undefined ? {} : object(document.meta, 'meta')
+  return {
+    user: {
+      id: string(data.id, 'user id'),
+      email: string(attributes.email, 'user email'),
+      roles: array(attributes.roles, 'user roles').map((role) => string(role, 'role')),
+    },
+    csrfToken: meta.csrfToken === undefined ? null : string(meta.csrfToken, 'meta.csrfToken'),
+  }
+}
+
+/** An answer whose document carries nothing the client needs, such as a 202 or a 204. */
+export function parseNothing(_body: unknown): void {}

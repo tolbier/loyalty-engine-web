@@ -6,6 +6,8 @@ import {
   parseHealthDocument,
   parseMemberCollection,
   parseMemberDocument,
+  parseNothing,
+  parseSessionDocument,
   parseTransactionCollection,
   parseTransactionDocument,
   parseWalletCollection,
@@ -18,6 +20,7 @@ import type {
   NewMember,
   Page,
   Reversal,
+  Session,
   Transaction,
   Wallet,
 } from './types.ts'
@@ -30,7 +33,8 @@ export type ApiClientOptions = {
 }
 
 /**
- * The only module that knows the API's URLs and JSON:API documents. Each call
+ * The only module that knows the API's URLs and JSON:API documents. Every
+ * request sends credentials, so the API's session cookie goes along. Each call
  * resolves with typed values, or rejects with an ApiError (the API answered
  * with an error document), a NetworkError (no response), or a
  * ResponseFormatError (a response of an unexpected shape).
@@ -39,7 +43,13 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
   async function request<T>(
     path: string,
     parse: (body: unknown) => T,
-    init: { method?: string; body?: unknown; page?: Page; idempotencyKey?: string } = {},
+    init: {
+      method?: string
+      body?: unknown
+      page?: Page
+      idempotencyKey?: string
+      csrfToken?: string | null
+    } = {},
   ): Promise<T> {
     const url = new URL(baseUrl + path)
     if (init.page) {
@@ -50,17 +60,23 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
     const headers: Record<string, string> = { Accept: JSON_API }
     if (init.body !== undefined) headers['Content-Type'] = JSON_API
     if (init.idempotencyKey !== undefined) headers['Idempotency-Key'] = init.idempotencyKey
+    if (init.csrfToken) headers['X-CSRF-Token'] = init.csrfToken
 
     let response: Response
     try {
       response = await fetch(url.toString(), {
         method: init.method ?? 'GET',
         headers,
+        // The session cookie lives on the API's host, on the same site as the app (API D42).
+        credentials: 'include',
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
       })
     } catch (cause) {
       throw new NetworkError({ cause })
     }
+
+    // A 204 has no document.
+    if (response.status === 204) return parse(null)
 
     let body: unknown
     try {
@@ -116,6 +132,24 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
 
     listWalletTransactions: (walletId: string, page?: Page): Promise<Collection<Transaction>> =>
       request(`${walletPath(walletId)}/transactions`, parseTransactionCollection, { page }),
+
+    // Sign-in with magic links (API D42): the session lives in the API's cookie.
+    requestSignInLink: (email: string): Promise<void> =>
+      request('/api/v1/sign-in-links', parseNothing, {
+        method: 'POST',
+        body: { data: { type: 'signInLinks', attributes: { email } } },
+      }),
+
+    signIn: (token: string): Promise<Session> =>
+      request('/api/v1/sessions', parseSessionDocument, {
+        method: 'POST',
+        body: { data: { type: 'sessions', attributes: { token } } },
+      }),
+
+    getCurrentUser: (): Promise<Session> => request('/api/v1/me', parseSessionDocument),
+
+    signOut: (csrfToken: string | null): Promise<void> =>
+      request('/api/v1/sessions/current', parseNothing, { method: 'DELETE', csrfToken }),
 
     reverseTransaction: (
       transactionId: string,
