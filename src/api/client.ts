@@ -34,12 +34,17 @@ export type ApiClientOptions = {
 
 /**
  * The only module that knows the API's URLs and JSON:API documents. Every
- * request sends credentials, so the API's session cookie goes along. Each call
+ * request sends credentials, so the API's session cookie goes along, and every
+ * write sends the CSRF token of the last session the API returned, which a
+ * write with the cookie needs (API D42, D45). Each call
  * resolves with typed values, or rejects with an ApiError (the API answered
  * with an error document), a NetworkError (no response), or a
  * ResponseFormatError (a response of an unexpected shape).
  */
 export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
+  // The CSRF token of the session the API last returned; signing out forgets it.
+  let sessionCsrfToken: string | null = null
+
   async function request<T>(
     path: string,
     parse: (body: unknown) => T,
@@ -60,12 +65,14 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
     const headers: Record<string, string> = { Accept: JSON_API }
     if (init.body !== undefined) headers['Content-Type'] = JSON_API
     if (init.idempotencyKey !== undefined) headers['Idempotency-Key'] = init.idempotencyKey
-    if (init.csrfToken) headers['X-CSRF-Token'] = init.csrfToken
+    const method = init.method ?? 'GET'
+    const csrfToken = init.csrfToken ?? (method === 'GET' ? null : sessionCsrfToken)
+    if (csrfToken) headers['X-CSRF-Token'] = csrfToken
 
     let response: Response
     try {
       response = await fetch(url.toString(), {
-        method: init.method ?? 'GET',
+        method,
         headers,
         // The session cookie lives on the API's host, on the same site as the app (API D42).
         credentials: 'include',
@@ -94,6 +101,13 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
       }
       throw error
     }
+  }
+
+  // Reads a session document and remembers its CSRF token for later writes.
+  const parseSession = (body: unknown): Session => {
+    const session = parseSessionDocument(body)
+    sessionCsrfToken = session.csrfToken
+    return session
   }
 
   const memberPath = (id: string) => `/api/v1/members/${encodeURIComponent(id)}`
@@ -141,15 +155,17 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
       }),
 
     signIn: (token: string): Promise<Session> =>
-      request('/api/v1/sessions', parseSessionDocument, {
+      request('/api/v1/sessions', parseSession, {
         method: 'POST',
         body: { data: { type: 'sessions', attributes: { token } } },
       }),
 
-    getCurrentUser: (): Promise<Session> => request('/api/v1/me', parseSessionDocument),
+    getCurrentUser: (): Promise<Session> => request('/api/v1/me', parseSession),
 
-    signOut: (csrfToken: string | null): Promise<void> =>
-      request('/api/v1/sessions/current', parseNothing, { method: 'DELETE', csrfToken }),
+    signOut: async (csrfToken: string | null): Promise<void> => {
+      await request('/api/v1/sessions/current', parseNothing, { method: 'DELETE', csrfToken })
+      sessionCsrfToken = null
+    },
 
     reverseTransaction: (
       transactionId: string,

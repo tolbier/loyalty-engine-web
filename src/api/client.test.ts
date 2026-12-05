@@ -561,6 +561,27 @@ describe('sign-in', () => {
     expect(error).toMatchObject({ status: 401 })
   })
 
+  it("sends the session's CSRF token with every write, and stops after signing out", async () => {
+    const responses = [
+      jsonApiResponse(200, userDocument({ csrfToken: 'csrf-1' })),
+      jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
+      new Response(null, { status: 204 }),
+      jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
+    ]
+    const fetch = vi.fn<typeof globalThis.fetch>(() => Promise.resolve(responses.shift()!))
+    const api = createApiClient({ baseUrl: 'http://api.test', fetch })
+    const csrfOf = (call: number) => new Headers(fetch.mock.calls[call]![1]?.headers).get('X-CSRF-Token')
+
+    await api.getCurrentUser()
+    await api.createMember({ name: 'Ada Lovelace', email: 'ada@example.com' })
+    await api.signOut('csrf-1')
+    await api.createMember({ name: 'Ada Lovelace', email: 'ada@example.com' })
+
+    expect(csrfOf(0)).toBeNull()
+    expect(csrfOf(1)).toBe('csrf-1')
+    expect(csrfOf(3)).toBeNull()
+  })
+
   it('signs out with the CSRF token, accepting the empty 204 answer', async () => {
     const { api, fetch } = clientReturning(new Response(null, { status: 204 }))
 
