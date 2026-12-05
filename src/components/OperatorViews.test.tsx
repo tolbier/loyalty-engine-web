@@ -2,12 +2,13 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NetworkError } from '../api/errors.ts'
-import type { Collection, OperatorMember, OperatorPartner } from '../api/types.ts'
+import type { Collection, OperatorMember, OperatorPartner, PlatformSummary as Summary } from '../api/types.ts'
 import { renderWithQueries } from '../test/renderWithQueries.tsx'
 import { OperatorMemberDetails } from './OperatorMemberDetails.tsx'
 import { OperatorMemberList } from './OperatorMemberList.tsx'
 import { OperatorPartnerDetails } from './OperatorPartnerDetails.tsx'
 import { OperatorPartnerList } from './OperatorPartnerList.tsx'
+import { PlatformSummary } from './PlatformSummary.tsx'
 
 const acme: OperatorPartner = {
   id: 'p-1',
@@ -297,5 +298,42 @@ describe('OperatorMemberDetails', () => {
     )
 
     expect(await screen.findByText('Member not found.')).toBeInTheDocument()
+  })
+})
+
+describe('PlatformSummary', () => {
+  const summary: Summary = {
+    partnerCount: 2,
+    memberCount: 1,
+    programs: [
+      {
+        partnerId: 'p-1',
+        partnerName: 'Acme',
+        name: 'Acme Points',
+        currency: 'ACME',
+        earned: 100,
+        redeemed: 30,
+        outstanding: 70,
+      },
+    ],
+  }
+
+  it("shows the platform's partners, members, and each program's points with its partner", async () => {
+    renderWithQueries(<PlatformSummary getPlatformSummary={() => Promise.resolve(summary)} />)
+
+    expect(await screen.findByText('2 partners · 1 member')).toBeInTheDocument()
+    expect(rowsOf(screen.getByRole('table', { name: 'Points per program' }))).toEqual([
+      ['Acme', 'Acme Points (ACME)', '100', '30', '70'],
+    ])
+  })
+
+  it('says when the platform has no programs, and when the summary fails', async () => {
+    renderWithQueries(
+      <PlatformSummary getPlatformSummary={() => Promise.resolve({ ...summary, programs: [] })} />,
+    )
+    expect(await screen.findByText('No programs yet.')).toBeInTheDocument()
+
+    renderWithQueries(<PlatformSummary getPlatformSummary={() => Promise.reject(new NetworkError())} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the summary')
   })
 })

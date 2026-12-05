@@ -12,6 +12,7 @@ import type {
   OperatorMember,
   OperatorPartner,
   Page,
+  PlatformSummary,
   Program,
   ProgramActivity,
   Session,
@@ -288,6 +289,24 @@ function parseProgramActivity(value: unknown): ProgramActivity {
     earned: integer(program.earned, 'program activity earned'),
     redeemed: integer(program.redeemed, 'program activity redeemed'),
     outstanding: integer(program.outstanding, 'program activity outstanding'),
+  }
+}
+
+/** The platform's summary for the operator (API D53). */
+export function parsePlatformSummaryDocument(body: unknown): PlatformSummary {
+  const data = resource(object(body, 'document').data, 'platformSummaries')
+  const attributes = object(data.attributes, 'summary attributes')
+  return {
+    partnerCount: integer(attributes.partnerCount, 'summary partnerCount'),
+    memberCount: integer(attributes.memberCount, 'summary memberCount'),
+    programs: array(attributes.programs, 'summary programs').map((value) => {
+      const program = object(value, 'platform program')
+      return {
+        partnerId: string(program.partnerId, 'platform program partnerId'),
+        partnerName: string(program.partnerName, 'platform program partnerName'),
+        ...parseProgramActivity(program),
+      }
+    }),
   }
 }
 

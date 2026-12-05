@@ -29,6 +29,7 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     listAllMembers: () => Promise.resolve(emptyCollection()),
     getAnyMember: unused,
     getActivity: () => Promise.resolve({ memberCount: 0, programs: [], latestTransactions: [] }),
+    getPlatformSummary: () => Promise.resolve({ partnerCount: 1, memberCount: 0, programs: [] }),
     getMember: unused,
     listMemberWallets: unused,
     enrolMember: unused,
@@ -666,6 +667,52 @@ describe('App', () => {
 
     expect(await screen.findByRole('button', { name: 'Back to partners' })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Globex' })).toBeInTheDocument()
+  })
+
+  it("shows the platform's summary above the partners", async () => {
+    renderAt('/operator', fakeApi())
+
+    expect(await screen.findByRole('heading', { name: 'Platform' })).toBeInTheDocument()
+    expect(await screen.findByText('1 partner · 0 members')).toBeInTheDocument()
+  })
+
+  it("shows a partner's activity in its details, whose members open in the Operator section", async () => {
+    const user = userEvent.setup()
+    const acme = { id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }
+    const base = fakeApi({
+      getAnyPartner: () => Promise.resolve(acme),
+      getAnyMember: () =>
+        Promise.resolve({ id: 'm-1', email: 'ada@example.com', enrolments: [], wallets: [] }),
+    })
+    const activity = {
+      memberCount: 1,
+      programs: [{ name: 'Acme Points', currency: 'ACME', earned: 30, redeemed: 0, outstanding: 30 }],
+      latestTransactions: [
+        {
+          id: 't-1',
+          kind: 'earn' as const,
+          externalReference: null,
+          reason: null,
+          insertedAt: '2026-12-05T10:00:00Z',
+          entries: [],
+          accounts: [],
+          points: [{ amount: 30, currency: 'ACME' }],
+          reverses: null,
+          memberId: 'm-1',
+        },
+      ],
+    }
+    const forPartner = vi.fn(() => ({ ...base, getActivity: () => Promise.resolve(activity) }))
+    renderAt('/operator/partners/p-1', { ...base, forPartner })
+
+    expect(await screen.findByRole('table', { name: 'Points per program' })).toBeInTheDocument()
+    expect(forPartner).toHaveBeenCalledWith('p-1')
+
+    await user.click(
+      within(screen.getByRole('table', { name: 'Latest transactions' })).getAllByRole('button')[0]!,
+    )
+
+    expect(await screen.findByText('ada@example.com')).toBeInTheDocument()
   })
 
   it('lets an operator manage a partner, always saying which one, with its own data', async () => {

@@ -15,6 +15,7 @@ import {
   parseOperatorMemberDocument,
   parseOperatorPartnerCollection,
   parseOperatorPartnerDocument,
+  parsePlatformSummaryDocument,
   parseProgramCollection,
   parseSessionDocument,
   parseTransactionCollection,
@@ -34,6 +35,7 @@ import type {
   OperatorMember,
   OperatorPartner,
   Page,
+  PlatformSummary,
   Program,
   Reversal,
   Session,
@@ -198,6 +200,10 @@ function createApiMethods(
 
     getAnyMember: (id: string): Promise<OperatorMember> =>
       request(`/api/v1/operator/members/${encodeURIComponent(id)}`, parseOperatorMemberDocument),
+
+    // The platform's partners, members, and points per program (API D53).
+    getPlatformSummary: (): Promise<PlatformSummary> =>
+      request('/api/v1/operator/summary', parsePlatformSummaryDocument),
 
     getActivity: (): Promise<Activity> => request('/api/v1/activity', parseActivityDocument),
 

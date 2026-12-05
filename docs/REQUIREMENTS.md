@@ -229,7 +229,7 @@ Starts after the API's operator views (API step 7.10).
 - [x] **6.4** Let an operator manage any partner in the Partner section, at
   `/operator/partners/:id/manage`, with a visible notice of whom they act for
   (API step 7.17, D23).
-- [ ] **6.5** Show the platform's summary in the Operator section, and each
+- [x] **6.5** Show the platform's summary in the Operator section, and each
   partner's activity in its details (API step 7.18).
 - [ ] **6.6** Search members by email in the Operator section (API step 7.19).
 - [ ] **6.7** Run the ledger reconciliation and show its discrepancies in the

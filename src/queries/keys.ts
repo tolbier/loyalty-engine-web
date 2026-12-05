@@ -12,6 +12,8 @@ export const queryKeys = {
   operator: {
     // Every partner page, which an onboarding changes.
     allPartners: ['operator', 'partners'] as const,
+    // The platform's summary, under the partners, so an onboarding refreshes it too.
+    summary: ['operator', 'partners', 'summary'] as const,
     partners: (page: Page | undefined) => ['operator', 'partners', page ?? null] as const,
     partner: (id: string) => ['operator', 'partner', id] as const,
     members: (page: Page | undefined) => ['operator', 'members', page ?? null] as const,
