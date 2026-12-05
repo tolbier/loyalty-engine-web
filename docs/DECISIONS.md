@@ -505,3 +505,33 @@ would have left every user without a section until the API's step 7.6.
   unauthenticated requests on its endpoints.
 - Step 6.1 adds the Operator section to the list and decides whether
   operators keep the Partner section.
+
+## D21. End the session's data with the session
+
+**Status.** Accepted in step 5.6.
+
+**Context.** Since the API's step 7.6 each user reaches only their partner's
+data (API D45), but the query cache kept members, programs, and API keys after
+signing out, so the next user of the tab could see the previous partner's
+data until a refetch. And when a session expired, its next request answered
+`401`, which the views showed as an error instead of asking to sign in.
+
+**Decision.**
+
+- `replaceSession` drops every query but the session's, then stores the new
+  session or `null`. Signing in, signing out, and an expired session use it.
+- The query client's `QueryCache` and `MutationCache` treat a `401` of a
+  signed-in user's request, other than reading the session, as an expired
+  session. The section's guard then sends the user to `/sign-in`.
+- `renderWithQueries` uses the app's `createQueryClient`, so the tests run
+  these rules.
+
+**Reason.** One place that replaces the session keeps every view's data tied
+to it, without each view knowing about sessions. Dropping the queries, rather
+than invalidating them, never shows stale data of another partner.
+
+**Consequences.**
+
+- A user whose session expires loses the form they were filling, and signs in
+  again.
+- A visitor's `401`, such as reading `/me` signed out, changes nothing.

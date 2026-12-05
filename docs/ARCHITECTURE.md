@@ -236,18 +236,24 @@ sequenceDiagram
   App->>App: reads the token once and removes it from the address
   App->>API: signIn, POST /sessions, with credentials
   API-->>App: 201 user and csrfToken, Set-Cookie le_session
-  App->>Cache: stores the session
+  App->>Cache: drops every other query, stores the session
   App->>User: /partner
   User->>App: Sign out
   App->>API: signOut, DELETE /sessions/current, X-CSRF-Token
-  App->>Cache: session null
+  App->>Cache: drops every other query, session null
 ```
 
 - Every request sends `credentials: 'include'`, so the cookie goes along;
   JavaScript never reads it.
 - `useSession` reads `GET /api/v1/me` once into `queryKeys.session`: the
   session, `null` on a `401`, or an error, which the bar shows as neither
-  signed in nor out. Signing in and out set that entry, without another read.
+  signed in nor out. Signing in and out set that entry, without another read,
+  with `replaceSession`, which first drops every other query: each user
+  reaches only their partner's data (API D45), so none of it outlives the
+  session (D21).
+- A `401` of any other read or write of a signed-in user means the session
+  expired: the query client's caches call `replaceSession` with `null`, and
+  the section's guard sends the user to `/sign-in` (D21).
 - The CSRF token comes in the session and goes in `X-CSRF-Token` on every
   write: the API client remembers the token of the last session it read, from
   `/me` or signing in, sends it on every request that is not a `GET`, since
@@ -278,8 +284,9 @@ is missing or not an http(s) URL (D3).
 
 Vitest runs in jsdom with React Testing Library. Tests sit next to their code.
 Component tests use fake API functions, rendered with `renderWithQueries`, a
-fresh query client that never retries, and the client's tests a fake `fetch`
-(D7, D15), so `npm test` needs neither the API nor configuration.
+fresh client of the app, from `createQueryClient`, that never retries, and the
+client's tests a fake `fetch` (D7, D15), so `npm test` needs neither the API nor
+configuration.
 
 `src/ledger.test.tsx` runs the app with the real API client over a fake
 `fetch`: an in-memory API that applies the API's idempotency rule. It covers
@@ -298,8 +305,13 @@ answer is lost, retried with the same `Idempotency-Key` and applied once.
 `src/session/SignIn.test.tsx` covers the sign-in flow inside StrictMode, as
 the app runs: the link request and its errors, a link opened once and removed
 from the address, an expired or used link, and the session kept and ended
-with its CSRF token. The client's tests check credentials, the CSRF header,
-and the empty `204`.
+with its CSRF token, dropping the previous user's data when signing in or
+out. The client's tests check credentials, the CSRF header, and the empty
+`204`. `App.test.tsx` covers the role-based navigation, the partner's own
+navigation, which offers API keys to a partner user and not to an operator,
+and a session that expires during a read or a write, which goes to sign-in.
+The partner scope is the API's (API D45): the client sends no partner, as the
+client's tests of each URL show.
 
 ## Code quality
 

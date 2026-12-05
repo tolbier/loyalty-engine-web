@@ -133,6 +133,25 @@ describe('the session', () => {
     expect(signOut).toHaveBeenCalledExactlyOnceWith('csrf-1')
   })
 
+  it("forgets the partner's data when signing out, so the next user never sees it", async () => {
+    const view = renderAt('/partner', fakeApi({ getCurrentUser: () => Promise.resolve(ada) }))
+    view.client.setQueryData(['members', 'page', null], { items: ['Acme customer'] })
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument()
+    expect(view.client.getQueryData(['members', 'page', null])).toBeUndefined()
+  })
+
+  it("forgets the previous user's data when signing in", async () => {
+    const view = renderAt('/sign-in#token=link-1', fakeApi())
+    view.client.setQueryData(['apiKeys'], ['a key of another partner'])
+
+    expect(await screen.findByText('Signed in as ada@example.com')).toBeInTheDocument()
+    expect(view.client.getQueryData(['apiKeys'])).toBeUndefined()
+  })
+
   it('says so when signing out fails, and stays signed in', async () => {
     renderAt(
       '/partner',
