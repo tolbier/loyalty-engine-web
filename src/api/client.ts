@@ -2,6 +2,7 @@ import { apiBaseUrl } from '../config.ts'
 import { ApiError, NetworkError, ResponseFormatError } from './errors.ts'
 import {
   FormatProblem,
+  parseActivityDocument,
   parseApiKeyDocument,
   parseApiKeyList,
   parseCreatedApiKeyDocument,
@@ -17,6 +18,7 @@ import {
   parseWalletCollection,
 } from './jsonApi.ts'
 import type {
+  Activity,
   ApiKey,
   Collection,
   CreatedApiKey,
@@ -148,6 +150,8 @@ export function createApiClient({ baseUrl, fetch }: ApiClientOptions) {
       }),
 
     // A partner has a few programs; the largest page holds them all (API D45).
+    getActivity: (): Promise<Activity> => request('/api/v1/activity', parseActivityDocument),
+
     listPrograms: (): Promise<Collection<Program>> =>
       request('/api/v1/programs', parseProgramCollection, { page: { number: 1, size: 100 } }),
 

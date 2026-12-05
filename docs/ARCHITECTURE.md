@@ -29,7 +29,7 @@ src/
   api/
     client.ts     URLs, headers, and the request flow
     jsonApi.ts    parsers from JSON:API documents to the client's types
-    types.ts      Member, Wallet, Account, Collection, Page, Health, Session
+    types.ts      Member, Wallet, Account, Activity, Collection, Page, Health, Session
     errors.ts     ApiError, NetworkError, ResponseFormatError
   queries/        the query client's policy and the cache keys of the API's data
   sections/       the sections, the roles that open them, their guard, and PartnerSection
@@ -102,7 +102,7 @@ access on its endpoints, which until then still answer without a session.
 | Component | Shows | API call |
 | --- | --- | --- |
 | `ApiStatus` | Whether the API is available | `getHealth` |
-| `Dashboard` | The number of members and the latest five, newest first | `listMembers` |
+| `Dashboard` | The number of members, the points earned, redeemed, and outstanding per program, and the latest transactions, each opening its member | `getActivity` |
 | `EnrolmentForm` | *Enrol a customer*: customer reference, name, and email (API D46), with errors on their fields | `enrolMember` |
 | `MemberList` | A page of members with their points, and navigation | `listMembers` |
 | `Pagination` | Previous and next, from the collection's links | None |
@@ -134,12 +134,13 @@ warning, until the user says it is stored; the cache and the list never hold it.
 Revoking asks for a confirmation in the key's row, and a revoked key stays
 listed with its date, hidden until the user checks *Show revoked*.
 
-The overview shows only what the API exposes, the number of members and the
-latest ones; the points activity waits for the API's partner summary (steps
-7.11 of the API and 5.7). The API lists members in their order of insertion,
-so the overview reads the last page of five, and the one before it when the
-last holds fewer. Its keys are pages of `['members']`, so a new member
-refreshes it.
+Since step 5.7 the overview reads the partner's activity summary, `GET
+/api/v1/activity` (API steps 7.11 and 7.16, API D50), in one request: the
+number of members, the net points of each program, and the 10 latest
+transactions, newest first. The client finds each transaction's member
+through the included account and its wallet, and the overview opens it. Its
+key is `['members', 'activity']`, so an enrolment or a movement, which
+invalidate `['members']`, refreshes it.
 
 ## Data flow
 
@@ -153,6 +154,7 @@ already has the key, and refetches when the key is invalidated.
 | `['health']` | Readiness of the API | `getHealth` |
 | `['members', 'page', page]` | A page of members | `listMembers` |
 | `['members', 'one', id]` | A member | `getMember` |
+| `['members', 'activity']` | The partner's activity summary | `getActivity` |
 | `['members', 'one', id, 'wallets', page]` | A page of a member's wallets | `listMemberWallets` |
 | `['apiKeys']` | The partner's API keys, without secrets | `listApiKeys` |
 | `['programs']` | The partner's programs, up to 100 | `listPrograms` |

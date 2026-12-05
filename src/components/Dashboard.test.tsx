@@ -2,85 +2,89 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { NetworkError } from '../api/errors.ts'
-import type { Collection, Member, Page } from '../api/types.ts'
+import type { Activity, ActivityTransaction } from '../api/types.ts'
 import { renderWithQueries } from '../test/renderWithQueries.tsx'
 import { Dashboard } from './Dashboard.tsx'
 
-const member = (n: number): Member => ({
-  id: `m-${n}`,
-  name: `Member ${n}`,
-  email: `m${n}@example.com`,
-  wallets: [],
+const transaction = (n: number, overrides: Partial<ActivityTransaction> = {}): ActivityTransaction => ({
+  id: `t-${n}`,
+  kind: 'earn',
+  externalReference: null,
+  reason: null,
+  insertedAt: `2026-12-0${n}T10:00:00Z`,
+  entries: [],
+  accounts: [],
+  points: [{ amount: 10 * n, currency: 'ACME' }],
+  reverses: null,
+  memberId: `m-${n}`,
+  ...overrides,
 })
 
-/** Members 1..total, in the API's order of insertion, a page at a time. */
-function membersApi(total: number) {
-  return vi.fn((page?: Page): Promise<Collection<Member>> => {
-    const size = page?.size ?? 20
-    const number = page?.number ?? 1
-    const lastNumber = Math.max(1, Math.ceil(total / size))
-    const start = (number - 1) * size
-    const items = Array.from({ length: Math.max(0, Math.min(size, total - start)) }, (_, i) =>
-      member(start + i + 1),
-    )
-    const at = (n: number) => ({ number: n, size })
-    return Promise.resolve({
-      items,
-      total,
-      pages: {
-        first: at(1),
-        prev: number > 1 ? at(number - 1) : null,
-        next: number < lastNumber ? at(number + 1) : null,
-        last: at(lastNumber),
-      },
-    })
-  })
+const activity: Activity = {
+  memberCount: 12,
+  programs: [
+    { name: 'Acme Points', currency: 'ACME', earned: 500, redeemed: 120, outstanding: 380 },
+    { name: 'Acme Miles', currency: 'MILES', earned: 0, redeemed: 0, outstanding: 0 },
+  ],
+  latestTransactions: [
+    transaction(2, { kind: 'redeem', points: [{ amount: -20, currency: 'ACME' }] }),
+    transaction(1),
+  ],
 }
 
-function setup(listMembers: (page?: Page) => Promise<Collection<Member>>) {
+function setup(getActivity: () => Promise<Activity>) {
   const user = userEvent.setup()
   const onSelect = vi.fn()
-  renderWithQueries(<Dashboard listMembers={listMembers} onSelect={onSelect} />)
+  renderWithQueries(<Dashboard getActivity={getActivity} onSelect={onSelect} />)
   return { user, onSelect }
 }
 
 describe('Dashboard', () => {
-  it('shows the number of members and the latest ones, newest first', async () => {
-    const listMembers = membersApi(12)
-    setup(listMembers)
+  it('shows the number of members and the points earned, redeemed, and outstanding per program', async () => {
+    setup(() => Promise.resolve(activity))
 
     expect(await screen.findByText('12 members')).toBeInTheDocument()
-    const latest = await screen.findByRole('list', { name: 'Latest members' })
-    expect(
-      within(latest)
-        .getAllByRole('listitem')
-        .map((li) => li.textContent),
-    ).toEqual(['Member 12', 'Member 11', 'Member 10', 'Member 9', 'Member 8'])
-    expect(listMembers).toHaveBeenLastCalledWith({ number: 3, size: 5 })
+    const programs = screen.getByRole('table', { name: 'Points per program' })
+    const rows = within(programs)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      )
+    expect(rows).toEqual([
+      ['Acme Points (ACME)', '500', '120', '380'],
+      ['Acme Miles (MILES)', '0', '0', '0'],
+    ])
   })
 
-  it('needs one request when every member fits in the first page', async () => {
-    const listMembers = membersApi(1)
-    setup(listMembers)
+  it('lists the latest transactions, newest first, with the points each moved', async () => {
+    setup(() => Promise.resolve(activity))
+
+    const latest = await screen.findByRole('table', { name: 'Latest transactions' })
+    const rows = within(latest).getAllByRole('row').slice(1)
+    expect(rows.map((row) => within(row).getAllByRole('cell')[1]?.textContent)).toEqual([
+      'Redemption',
+      'Earn',
+    ])
+    expect(within(rows[0]!).getByText('-20 ACME')).toBeInTheDocument()
+  })
+
+  it("opens a latest transaction's member", async () => {
+    const { user, onSelect } = setup(() => Promise.resolve(activity))
+
+    const latest = await screen.findByRole('table', { name: 'Latest transactions' })
+    await user.click(within(latest).getAllByRole('button', { name: 'View member' })[0]!)
+
+    expect(onSelect).toHaveBeenCalledWith('m-2')
+  })
+
+  it('says when there are no members or transactions yet', async () => {
+    setup(() => Promise.resolve({ memberCount: 1, programs: [], latestTransactions: [] }))
 
     expect(await screen.findByText('1 member')).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: 'Member 1' })).toBeInTheDocument()
-    expect(listMembers).toHaveBeenCalledTimes(1)
-  })
-
-  it('says when there are no members yet', async () => {
-    setup(membersApi(0))
-
-    expect(await screen.findByText('0 members')).toBeInTheDocument()
-    expect(screen.getByText('No members yet.')).toBeInTheDocument()
-  })
-
-  it('opens a latest member', async () => {
-    const { user, onSelect } = setup(membersApi(3))
-
-    await user.click(await screen.findByRole('button', { name: 'Member 3' }))
-
-    expect(onSelect).toHaveBeenCalledWith('m-3')
+    expect(screen.getByText('No transactions yet.')).toBeInTheDocument()
   })
 
   it('shows an error when the overview cannot be loaded', async () => {

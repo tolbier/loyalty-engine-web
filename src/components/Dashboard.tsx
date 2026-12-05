@@ -1,77 +1,107 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
-import type { Collection, Member, Page } from '../api/types.ts'
+import { useQuery } from '@tanstack/react-query'
+import type { Activity } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
+import { formatDate, formatPoints, KIND_LABELS } from './transactionFormat.ts'
 
 type Props = {
-  listMembers: (page?: Page) => Promise<Collection<Member>>
+  getActivity: () => Promise<Activity>
   onSelect: (memberId: string) => void
 }
 
-const LATEST = 5
-const FIRST_PAGE: Page = { number: 1, size: LATEST }
-
 /**
- * A concise overview, limited to what the API exposes: the number of members
- * and the latest ones. The API lists members in their order of insertion, so
- * the latest are on its last page; points totals wait for an API summary.
+ * The partner's overview, from the API's activity summary (its D50): the
+ * number of members, the net points of each program, and the latest
+ * transactions, each leading to its member.
  */
-export function Dashboard({ listMembers, onSelect }: Props) {
-  const first = useQuery({
-    queryKey: queryKeys.members.page(FIRST_PAGE),
-    queryFn: () => listMembers(FIRST_PAGE),
-  })
-  // The last page can hold fewer than LATEST members, so the one before it may be needed too.
-  const lastNumber = first.data?.pages.last?.number ?? 1
-  const tailNumbers = [lastNumber - 1, lastNumber].filter((n) => n > FIRST_PAGE.number)
-  const tail = useQueries({
-    queries: tailNumbers.map((number) => {
-      const page = { ...FIRST_PAGE, number }
-      return {
-        queryKey: queryKeys.members.page(page),
-        queryFn: () => listMembers(page),
-        enabled: first.isSuccess,
-      }
-    }),
-  })
-
-  const pages = [...(tailNumbers.includes(lastNumber - 1) ? [] : [first]), ...tail]
-  const error = first.error ?? tail.find((q) => q.error)?.error
-  const loaded = first.isSuccess && pages.every((q) => q.isSuccess)
-  const latest = loaded
-    ? pages
-        .flatMap((q) => q.data?.items ?? [])
-        .slice(-LATEST)
-        .reverse()
-    : []
+export function Dashboard({ getActivity, onSelect }: Props) {
+  const activity = useQuery({ queryKey: queryKeys.members.activity, queryFn: () => getActivity() })
 
   return (
     <section aria-labelledby="overview-heading">
       <h2 id="overview-heading">Overview</h2>
-      {error ? (
-        <p role="alert">Could not load the overview: {describeError(error)}.</p>
-      ) : !loaded || !first.data ? (
+      {activity.error ? (
+        <p role="alert">Could not load the overview: {describeError(activity.error)}.</p>
+      ) : !activity.data ? (
         <p>Loading overview…</p>
       ) : (
-        <>
-          <p>
-            {first.data.total} {first.data.total === 1 ? 'member' : 'members'}
-          </p>
-          {first.data.total === 0 ? (
-            <p>No members yet.</p>
-          ) : (
-            <ul aria-label="Latest members">
-              {latest.map((member) => (
-                <li key={member.id}>
-                  <button type="button" onClick={() => onSelect(member.id)}>
-                    {member.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+        <ActivitySummary activity={activity.data} onSelect={onSelect} />
       )}
     </section>
+  )
+}
+
+function ActivitySummary({
+  activity,
+  onSelect,
+}: {
+  activity: Activity
+  onSelect: (memberId: string) => void
+}) {
+  const { memberCount, programs, latestTransactions } = activity
+
+  return (
+    <>
+      <p>
+        {memberCount} {memberCount === 1 ? 'member' : 'members'}
+      </p>
+      {programs.length > 0 && (
+        <table aria-label="Points per program">
+          <thead>
+            <tr>
+              <th scope="col">Program</th>
+              <th scope="col">Earned</th>
+              <th scope="col">Redeemed</th>
+              <th scope="col">Outstanding</th>
+            </tr>
+          </thead>
+          <tbody>
+            {programs.map((program) => (
+              <tr key={program.currency}>
+                <td>
+                  {program.name} ({program.currency})
+                </td>
+                <td>{program.earned}</td>
+                <td>{program.redeemed}</td>
+                <td>{program.outstanding}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {latestTransactions.length === 0 ? (
+        <p>No transactions yet.</p>
+      ) : (
+        <table aria-label="Latest transactions">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Kind</th>
+              <th scope="col">Points</th>
+              <th scope="col">Member</th>
+            </tr>
+          </thead>
+          <tbody>
+            {latestTransactions.map((transaction) => (
+              <tr key={transaction.id}>
+                <td>{formatDate(transaction.insertedAt)}</td>
+                <td>{KIND_LABELS[transaction.kind]}</td>
+                <td>{formatPoints(transaction.points)}</td>
+                <td>
+                  {transaction.memberId && (
+                    <button
+                      type="button"
+                      onClick={() => transaction.memberId && onSelect(transaction.memberId)}
+                    >
+                      View member
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </>
   )
 }

@@ -4,7 +4,6 @@ import { ApiError } from '../api/errors.ts'
 import {
   type Collection,
   type Page,
-  type Points,
   REVERSAL_REASONS,
   type Reversal,
   type ReversalReason,
@@ -14,6 +13,7 @@ import { queryKeys } from '../queries/keys.ts'
 import { useIntentKey } from '../queries/useIntentKey.ts'
 import { describeError } from './describeError.ts'
 import { Pagination } from './Pagination.tsx'
+import { formatDate, formatPoints, KIND_LABELS } from './transactionFormat.ts'
 
 type Reverse = (transactionId: string, reversal: Reversal, idempotencyKey: string) => Promise<Transaction>
 
@@ -22,12 +22,6 @@ type Props = {
   listWalletTransactions: (walletId: string, page?: Page) => Promise<Collection<Transaction>>
   reverseTransaction: Reverse
   onReversed: (reversal: Transaction) => void
-}
-
-const KIND_LABELS: Record<Transaction['kind'], string> = {
-  earn: 'Earn',
-  redeem: 'Redemption',
-  reversal: 'Reversal',
 }
 
 const REASON_LABELS: Record<ReversalReason, string> = {
@@ -40,11 +34,6 @@ const REASON_LABELS: Record<ReversalReason, string> = {
 
 const reasonLabel = (reason: string | null) =>
   reason === null ? '' : (REASON_LABELS[reason as ReversalReason] ?? reason)
-
-const formatPoints = (points: Points[]) =>
-  points.map(({ amount, currency }) => `${amount > 0 ? '+' : ''}${amount} ${currency}`).join(', ')
-
-const formatDate = (iso: string) => new Date(iso).toLocaleString()
 
 /**
  * A wallet's transactions, newest first, a page at a time, from

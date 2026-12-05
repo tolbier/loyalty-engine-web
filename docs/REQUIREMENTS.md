@@ -207,9 +207,9 @@ Starts with the API's domain and sign-in (API steps 7.4 and 7.5).
   step 7.8).
 - [x] **5.6** Test sign-in, expired links, role-based navigation, and the
   partner scope.
-- [ ] **5.7** Show the partner's points summary in the dashboard: points
-  earned, redeemed, and outstanding per program, and the latest transactions
-  (API step 7.11).
+- [x] **5.7** Show the partner's points summary in the dashboard: points
+  earned, redeemed, and outstanding per program, and the latest transactions,
+  each opening its member (API steps 7.11 and 7.16).
 - [x] **5.8** Hide the partner's revoked API keys until the user asks to show
   them, since the API keeps them listed (API D47).
 

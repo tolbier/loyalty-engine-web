@@ -684,3 +684,54 @@ describe('API keys', () => {
     expect(init?.method).toBe('DELETE')
   })
 })
+
+describe('getActivity', () => {
+  it("parses the partner's totals per program and the latest transactions with their member", async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: {
+          type: 'activities',
+          id: 'p-1',
+          attributes: {
+            memberCount: 2,
+            programs: [{ name: 'Demo Points', currency: 'DEMO', earned: 100, redeemed: 30, outstanding: 70 }],
+          },
+          relationships: { latestTransactions: { data: [{ type: 'transactions', id: 't-1' }] } },
+          links: { self: '/api/v1/activity' },
+        },
+        included: [
+          earnResource,
+          earnedAccount,
+          { ...adaWallet, relationships: { ...adaWallet.relationships } },
+        ],
+      }),
+    )
+
+    const activity = await api.getActivity()
+
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/activity')
+    expect(activity.memberCount).toBe(2)
+    expect(activity.programs).toEqual([
+      { name: 'Demo Points', currency: 'DEMO', earned: 100, redeemed: 30, outstanding: 70 },
+    ])
+    expect(
+      activity.latestTransactions.map(({ id, kind, memberId, points }) => ({ id, kind, memberId, points })),
+    ).toEqual([{ id: 't-1', kind: 'earn', memberId: 'm-1', points: [{ amount: 100, currency: 'DEMO' }] }])
+  })
+
+  it('rejects a latest transaction that is not included with a ResponseFormatError', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: {
+          type: 'activities',
+          id: 'p-1',
+          attributes: { memberCount: 0, programs: [] },
+          relationships: { latestTransactions: { data: [{ type: 'transactions', id: 't-9' }] } },
+        },
+        included: [],
+      }),
+    )
+
+    await expect(api.getActivity()).rejects.toBeInstanceOf(ResponseFormatError)
+  })
+})

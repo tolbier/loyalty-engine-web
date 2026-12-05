@@ -16,6 +16,8 @@ export const queryKeys = {
     all: ['members'] as const,
     page: (page: Page | undefined) => ['members', 'page', page ?? null] as const,
     one: (id: string) => ['members', 'one', id] as const,
+    // The partner's activity, under `members` so an enrolment or a movement refreshes it.
+    activity: ['members', 'activity'] as const,
     wallets: (id: string, page: Page | undefined) => ['members', 'one', id, 'wallets', page ?? null] as const,
     // Under `members`, so a movement that refreshes the balances refreshes the history too.
     transactions: (walletId: string, page: Page | undefined) =>
