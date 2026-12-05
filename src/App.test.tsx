@@ -1,13 +1,21 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { App } from './App.tsx'
 import type { ApiClient } from './api/client.ts'
 import { ApiError } from './api/errors.ts'
-import type { Collection, Member, Page } from './api/types.ts'
+import type { Collection, Member, Page, Session } from './api/types.ts'
 import { renderWithQueries } from './test/renderWithQueries.tsx'
 
+const sessionWith = (roles: string[]): Session => ({
+  user: { id: 'u-1', email: 'grace@example.com', roles },
+  csrfToken: 'csrf-1',
+})
+const signedOut = () =>
+  Promise.reject(new ApiError(401, [{ status: 401, code: 'unauthenticated', title: 'Unauthorized' }]))
+
+/** An API whose user is signed in as an operator, unless a test overrides it. */
 function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
   const unused = () => Promise.reject(new Error('not used in this test'))
   return {
@@ -22,8 +30,7 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     reverseTransaction: unused,
     requestSignInLink: unused,
     signIn: unused,
-    getCurrentUser: () =>
-      Promise.reject(new ApiError(401, [{ status: 401, code: 'unauthenticated', title: 'Unauthorized' }])),
+    getCurrentUser: () => Promise.resolve(sessionWith(['operator'])),
     signOut: unused,
     ...overrides,
   }
@@ -400,16 +407,63 @@ describe('App', () => {
     renderAt('/nowhere', fakeApi())
 
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Go to the partner section' })).toHaveAttribute(
-      'href',
-      '/partner',
-    )
+    expect(screen.getByRole('link', { name: 'Go to the start' })).toHaveAttribute('href', '/')
   })
 
   it('serves the sign-in page and offers it while signed out', async () => {
-    renderAt('/sign-in', fakeApi())
+    renderAt('/sign-in', fakeApi({ getCurrentUser: signedOut }))
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in')
+  })
+
+  it('sends a visitor without a session from a section to the sign-in page', async () => {
+    renderAt('/partner/members/ada', fakeApi({ getCurrentUser: signedOut }))
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Ada Lovelace' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument()
+  })
+
+  it('sends a visitor without a session from the root URL to the sign-in page', async () => {
+    renderAt('/', fakeApi({ getCurrentUser: signedOut }))
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
+  it('opens the Partner section to a partner user and lists it in the navigation', async () => {
+    renderAt('/', fakeApi({ getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])) }))
+
+    const nav = await screen.findByRole('navigation', { name: 'Sections' })
+    expect(within(nav).getByRole('link', { name: 'Partner' })).toHaveAttribute('href', '/partner')
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument()
+  })
+
+  it('keeps a user without roles out of every section', async () => {
+    const listMembers = vi.fn(() => Promise.resolve(emptyCollection<Member>()))
+    renderAt('/partner', fakeApi({ getCurrentUser: () => Promise.resolve(sessionWith([])), listMembers }))
+
+    expect(await screen.findByRole('heading', { name: 'Section not available' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Partner' })).not.toBeInTheDocument()
+    expect(listMembers).not.toHaveBeenCalled()
+  })
+
+  it('tells a user without roles that no section is open to them', async () => {
+    renderAt('/', fakeApi({ getCurrentUser: () => Promise.resolve(sessionWith([])) }))
+
+    expect(await screen.findByText('Your user has no sections yet.')).toBeInTheDocument()
+  })
+
+  it('says so when the API cannot say who is signed in, without opening the section', async () => {
+    renderAt(
+      '/partner',
+      fakeApi({
+        getCurrentUser: () =>
+          Promise.reject(new ApiError(500, [{ status: 500, code: 'internal_server_error', title: 'Error' }])),
+      }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not check your session')
+    expect(screen.queryByRole('heading', { name: 'Overview' })).not.toBeInTheDocument()
   })
 })

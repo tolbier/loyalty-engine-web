@@ -38,7 +38,7 @@ export function SignInPage({ api }: Props) {
     mutationFn: (token: string) => api.signIn(token),
     onSuccess: (session) => {
       queryClient.setQueryData(queryKeys.session, session)
-      navigate('/partner', { replace: true })
+      navigate('/', { replace: true })
     },
   })
 

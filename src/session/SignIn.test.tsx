@@ -38,6 +38,7 @@ function renderAt(path: string, api: SignInApi) {
         <SessionBar api={api} />
         <Routes>
           <Route path="sign-in" element={<SignInPage api={api} />} />
+          <Route index element={<h2>Start</h2>} />
           <Route path="partner" element={<h2>Partner</h2>} />
         </Routes>
         <Where />
@@ -89,12 +90,12 @@ describe('requesting a sign-in link', () => {
 })
 
 describe('opening a sign-in link', () => {
-  it('signs in once with the token, removes it from the address, and opens the app', async () => {
+  it('signs in once with the token, removes it from the address, and opens the start of the app', async () => {
     const signIn = vi.fn(() => Promise.resolve(ada))
     renderAt('/sign-in#token=link-token', fakeApi({ signIn }))
 
-    expect(await screen.findByRole('heading', { name: 'Partner' })).toBeInTheDocument()
-    expect(screen.getByTestId('where')).toHaveTextContent(/^\/partner$/)
+    expect(await screen.findByRole('heading', { name: 'Start' })).toBeInTheDocument()
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/)
     expect(signIn).toHaveBeenCalledExactlyOnceWith('link-token')
     expect(await screen.findByText('Signed in as ada@example.com')).toBeInTheDocument()
   })
