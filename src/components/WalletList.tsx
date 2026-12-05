@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { Collection, Page, Wallet } from '../api/types.ts'
-import { queryKeys } from '../queries/keys.ts'
+import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { formatBalances } from './balances.ts'
 import { describeError } from './describeError.ts'
 import { Pagination } from './Pagination.tsx'
@@ -14,8 +14,9 @@ type Props = {
 /** A member's wallets and balances, from GET /api/v1/members/:id/wallets, a page at a time. */
 export function WalletList({ memberId, listMemberWallets }: Props) {
   const [page, setPage] = useState<Page | undefined>(undefined)
+  const keys = usePartnerKeys()
   const wallets = useQuery({
-    queryKey: queryKeys.members.wallets(memberId, page),
+    queryKey: keys.members.wallets(memberId, page),
     queryFn: () => listMemberWallets(memberId, page),
   })
 

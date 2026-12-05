@@ -586,6 +586,27 @@ describe('sign-in', () => {
     expect(csrfOf(3)).toBeNull()
   })
 
+  it("names the chosen partner in every request of a partner's client, which shares the session", async () => {
+    const responses = [
+      jsonApiResponse(200, userDocument({ csrfToken: 'csrf-1' })),
+      jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
+      jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
+    ]
+    const fetch = vi.fn<typeof globalThis.fetch>(() => Promise.resolve(responses.shift()!))
+    const api = createApiClient({ baseUrl: 'http://api.test', fetch })
+    const headerOf = (call: number, name: string) =>
+      new Headers(fetch.mock.calls[call]![1]?.headers).get(name)
+    const enrolment = { customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' }
+
+    await api.getCurrentUser()
+    await api.forPartner('p-1').enrolMember(enrolment)
+    await api.enrolMember(enrolment)
+
+    expect(headerOf(1, 'X-Partner-Id')).toBe('p-1')
+    expect(headerOf(1, 'X-CSRF-Token')).toBe('csrf-1')
+    expect(headerOf(2, 'X-Partner-Id')).toBeNull()
+  })
+
   it('signs out with the CSRF token, accepting the empty 204 answer', async () => {
     const { api, fetch } = clientReturning(new Response(null, { status: 204 }))
 

@@ -127,7 +127,12 @@ describe('OperatorPartnerList when empty', () => {
 describe('OperatorPartnerDetails', () => {
   it("shows a partner's programs and number of members", async () => {
     renderWithQueries(
-      <OperatorPartnerDetails partnerId="p-1" getAnyPartner={() => Promise.resolve(acme)} onBack={vi.fn()} />,
+      <OperatorPartnerDetails
+        partnerId="p-1"
+        getAnyPartner={() => Promise.resolve(acme)}
+        onBack={vi.fn()}
+        onManage={vi.fn()}
+      />,
     )
 
     expect(await screen.findByRole('heading', { name: 'Acme' })).toBeInTheDocument()
@@ -146,10 +151,30 @@ describe('OperatorPartnerDetails', () => {
           Promise.reject(new ApiError(404, [{ status: 404, code: 'not_found', title: 'Not Found' }]))
         }
         onBack={vi.fn()}
+        onManage={vi.fn()}
       />,
     )
 
     expect(await screen.findByText('Partner not found.')).toBeInTheDocument()
+  })
+})
+
+describe('OperatorPartnerDetails, managing', () => {
+  it('lets the operator manage the partner', async () => {
+    const user = userEvent.setup()
+    const onManage = vi.fn()
+    renderWithQueries(
+      <OperatorPartnerDetails
+        partnerId="p-1"
+        getAnyPartner={() => Promise.resolve(acme)}
+        onBack={vi.fn()}
+        onManage={onManage}
+      />,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Manage as Acme' }))
+
+    expect(onManage).toHaveBeenCalledWith('p-1')
   })
 })
 

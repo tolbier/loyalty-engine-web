@@ -1,6 +1,15 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import {
+  Link,
+  NavLink,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router'
 import type { ApiClient } from '../api/client.ts'
 import { OnboardingForm } from '../components/OnboardingForm.tsx'
 import { OperatorMemberDetails } from '../components/OperatorMemberDetails.tsx'
@@ -8,6 +17,8 @@ import { OperatorMemberList } from '../components/OperatorMemberList.tsx'
 import { OperatorPartnerDetails } from '../components/OperatorPartnerDetails.tsx'
 import { OperatorPartnerList } from '../components/OperatorPartnerList.tsx'
 import { queryKeys } from '../queries/keys.ts'
+import { PartnerScope } from '../queries/partnerScope.tsx'
+import { PartnerSection } from './PartnerSection.tsx'
 import { pageFrom } from './pageFrom.ts'
 
 type Props = {
@@ -17,13 +28,16 @@ type Props = {
 const partnersPath = '/operator'
 const membersPath = '/operator/members'
 const partnerPath = (id: string) => `/operator/partners/${encodeURIComponent(id)}`
+const managePath = (id: string) => `${partnerPath(id)}/manage`
 const memberPath = (id: string) => `${membersPath}/${encodeURIComponent(id)}`
 
 /**
  * The operator's section (API D49): every partner, with its programs and
  * number of members, and every member, with every enrolment and their
  * balances in every program, each with its details. An operator onboards a
- * partner above the partners list and lands on its details (API D51).
+ * partner above the partners list and lands on its details (API D51), and
+ * manages any partner in the Partner section, under that partner's path, with
+ * a notice of whom they act for (API D52).
  */
 export function OperatorSection({ api }: Props) {
   return (
@@ -37,6 +51,7 @@ export function OperatorSection({ api }: Props) {
       <Routes>
         <Route index element={<PartnersRoute api={api} />} />
         <Route path="partners/:partnerId" element={<PartnerRoute api={api} />} />
+        <Route path="partners/:partnerId/manage/*" element={<ManageRoute api={api} />} />
         <Route path="members" element={<MembersRoute api={api} />} />
         <Route path="members/:memberId" element={<MemberRoute api={api} />} />
       </Routes>
@@ -78,12 +93,36 @@ function PartnersRoute({ api }: Props) {
 
 function PartnerRoute({ api }: Props) {
   const { partnerId = '' } = useParams()
+  const navigate = useNavigate()
   return (
     <OperatorPartnerDetails
       partnerId={partnerId}
       getAnyPartner={api.getAnyPartner}
       onBack={useBack(partnersPath)}
+      onManage={(id) => navigate(managePath(id))}
     />
+  )
+}
+
+/**
+ * The Partner section for the partner of the URL, with a client and a cache
+ * of its own (API D52), under a notice that says whom the operator acts for.
+ */
+function ManageRoute({ api }: Props) {
+  const { partnerId = '' } = useParams()
+  const partner = useQuery({
+    queryKey: queryKeys.operator.partner(partnerId),
+    queryFn: () => api.getAnyPartner(partnerId),
+  })
+  const scoped = useMemo(() => api.forPartner(partnerId), [api, partnerId])
+
+  return (
+    <PartnerScope partnerId={partnerId}>
+      <p role="status">
+        Acting for {partner.data?.name ?? 'a partner'} <Link to={partnersPath}>Change partner</Link>
+      </p>
+      <PartnerSection api={scoped} basePath={managePath(partnerId)} managesApiKeys />
+    </PartnerScope>
   )
 }
 
