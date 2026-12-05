@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NetworkError } from '../api/errors.ts'
-import type { Movement, Transaction, Wallet } from '../api/types.ts'
+import type { Movement, Program, Transaction, Wallet } from '../api/types.ts'
 import { renderWithQueries } from '../test/renderWithQueries.tsx'
 import { TransactionForm } from './TransactionForm.tsx'
 
@@ -11,6 +11,11 @@ type Move = (walletId: string, movement: Movement, key: string) => Promise<Trans
 const wallets: Wallet[] = [
   { id: 'w-1', memberId: 'ada', accounts: [{ currency: 'DEMO', balance: 120 }] },
   { id: 'w-2', memberId: 'ada', accounts: [] },
+]
+
+const programs: Program[] = [
+  { id: 'p-1', name: 'Demo Points', currency: 'DEMO' },
+  { id: 'p-2', name: 'Demo Miles', currency: 'MILES' },
 ]
 
 const earned: Transaction = {
@@ -41,7 +46,13 @@ function setup({
   const redeem = vi.fn(redeemPoints)
   const onMoved = vi.fn()
   renderWithQueries(
-    <TransactionForm wallets={wallets} earnPoints={earn} redeemPoints={redeem} onMoved={onMoved} />,
+    <TransactionForm
+      wallets={wallets}
+      programs={programs}
+      earnPoints={earn}
+      redeemPoints={redeem}
+      onMoved={onMoved}
+    />,
   )
   const amount = async (value: string) => {
     await user.clear(screen.getByLabelText('Amount'))
@@ -52,7 +63,7 @@ function setup({
 }
 
 describe('TransactionForm', () => {
-  it('earns points in the first wallet, in its currency, and reports the new balance', async () => {
+  it('earns points in the first wallet, in the first program, and reports the new balance', async () => {
     const { earn, onMoved, amount, submit } = setup()
 
     await amount('100')
@@ -79,15 +90,25 @@ describe('TransactionForm', () => {
     )
   })
 
-  it('posts to the chosen wallet', async () => {
+  it('posts to the chosen wallet, even one with no account yet', async () => {
     const { user, earn, amount, submit } = setup()
 
     await user.selectOptions(screen.getByLabelText('Wallet'), 'w-2')
-    await user.type(screen.getByLabelText('Currency'), 'DEMO')
     await amount('5')
     await submit()
 
     expect(earn).toHaveBeenCalledWith('w-2', { currency: 'DEMO', amount: 5 }, expect.any(String))
+  })
+
+  it("offers the partner's programs and moves points in the chosen one", async () => {
+    const { user, earn, amount, submit } = setup()
+
+    expect(screen.getByRole('option', { name: 'Demo Points (DEMO)' })).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Program'), 'Demo Miles (MILES)')
+    await amount('7')
+    await submit()
+
+    expect(earn).toHaveBeenCalledWith('w-1', { currency: 'MILES', amount: 7 }, expect.any(String))
   })
 
   for (const value of ['', '0', '-5', '1.5', '1e3', 'abc']) {
@@ -137,17 +158,16 @@ describe('TransactionForm', () => {
     expect(screen.getByLabelText('Amount')).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('shows an unknown currency next to the currency', async () => {
-    const { user, amount, submit } = setup({
+  it('shows an unknown currency next to the program', async () => {
+    const { amount, submit } = setup({
       earnPoints: () => Promise.reject(domainError('unknown_currency', '/data/attributes/currency')),
     })
 
-    await user.clear(screen.getByLabelText('Currency'))
-    await user.type(screen.getByLabelText('Currency'), 'NOPE')
     await amount('1')
     await submit()
 
     expect(await screen.findByText('No program uses this currency.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Program')).toHaveAccessibleDescription('No program uses this currency.')
   })
 
   it('reuses the intent key when the user retries after a failure', async () => {

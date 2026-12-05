@@ -4,8 +4,8 @@ import { Route, Routes, useLocation, useNavigate, useParams, useSearchParams } f
 import type { ApiClient } from '../api/client.ts'
 import type { Page } from '../api/types.ts'
 import { Dashboard } from '../components/Dashboard.tsx'
+import { EnrolmentForm } from '../components/EnrolmentForm.tsx'
 import { MemberDetails } from '../components/MemberDetails.tsx'
-import { MemberForm } from '../components/MemberForm.tsx'
 import { MemberList } from '../components/MemberList.tsx'
 import { queryKeys } from '../queries/keys.ts'
 
@@ -44,8 +44,8 @@ function MembersRoute({ api }: Props) {
   return (
     <>
       <Dashboard listMembers={api.listMembers} onSelect={(id) => navigate(memberPath(id))} />
-      <MemberForm
-        createMember={api.createMember}
+      <EnrolmentForm
+        enrolMember={api.enrolMember}
         onCreated={() => queryClient.invalidateQueries({ queryKey: queryKeys.members.all })}
         onView={(id) => navigate(memberPath(id))}
       />
@@ -74,6 +74,7 @@ function MemberRoute({ api }: Props) {
       memberId={memberId}
       getMember={api.getMember}
       listMemberWallets={api.listMemberWallets}
+      listPrograms={api.listPrograms}
       earnPoints={api.earnPoints}
       redeemPoints={api.redeemPoints}
       listWalletTransactions={api.listWalletTransactions}

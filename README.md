@@ -68,7 +68,12 @@ at <http://localhost:5173/sign-in>, and open the email in the API's local
 mailbox at <http://localhost:4000/dev/mailbox>: its link comes back to this
 app's sign-in page. Every section requires signing in, and shows only to the
 roles it allows: the Partner section to partner users and, until their own
-section exists, operators.
+section exists, operators. The Partner section shows only the user's partner:
+its members, the customers it enrols, and its programs, in which points move.
+An operator sees the demo partner. To work as a partner user, create a partner
+and a user of it with `mix loyalty_engine.create_partner Acme --currency ACME`
+and `mix loyalty_engine.create_user you+acme@example.com --partner
+PARTNER_ID`.
 
 ## Deployment
 

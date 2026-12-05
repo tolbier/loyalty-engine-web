@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { ApiError } from '../api/errors.ts'
-import type { Movement, Transaction, Wallet } from '../api/types.ts'
+import type { Movement, Program, Transaction, Wallet } from '../api/types.ts'
 import { useIntentKey } from '../queries/useIntentKey.ts'
 import { formatBalances } from './balances.ts'
 import { describeError } from './describeError.ts'
@@ -10,6 +10,8 @@ type Move = (walletId: string, movement: Movement, idempotencyKey: string) => Pr
 
 type Props = {
   wallets: Wallet[]
+  /** The partner's programs, at least one; points move in one of their currencies. */
+  programs: Program[]
   earnPoints: Move
   redeemPoints: Move
   onMoved: (transaction: Transaction) => void
@@ -38,8 +40,6 @@ const ACTIONS: Record<Action, { label: string; button: string; done: string }> =
   earn: { label: 'Earn', button: 'Earn points', done: 'Earned' },
   redeem: { label: 'Redeem', button: 'Redeem points', done: 'Redeemed' },
 }
-
-const currencyOf = (wallet: Wallet | undefined) => wallet?.accounts[0]?.currency ?? ''
 
 /** The movement to send, or the errors that keep it from being sent. */
 function movementFrom(values: Values): { move: Movement } | { errors: FieldErrors } {
@@ -72,15 +72,16 @@ function apiErrorsFrom(error: unknown): { fields: FieldErrors } | { form: string
 }
 
 /**
- * Earns or redeems points in one of a member's wallets. A submission and its
- * retries share one idempotency key, renewed once the intent is settled (D17).
+ * Earns or redeems points in one of a member's wallets, in one of the
+ * partner's programs. A submission and its retries share one idempotency key,
+ * renewed once the intent is settled (D17).
  */
-export function TransactionForm({ wallets, earnPoints, redeemPoints, onMoved }: Props) {
+export function TransactionForm({ wallets, programs, earnPoints, redeemPoints, onMoved }: Props) {
   const [values, setValues] = useState<Values>(() => ({
     walletId: wallets[0]?.id ?? '',
     action: 'earn',
     amount: '',
-    currency: currencyOf(wallets[0]),
+    currency: programs[0]?.currency ?? '',
     externalReference: '',
   }))
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
@@ -156,10 +157,7 @@ export function TransactionForm({ wallets, earnPoints, redeemPoints, onMoved }: 
           <select
             id="transaction-wallet"
             value={values.walletId}
-            onChange={(e) => {
-              const wallet = wallets.find((w) => w.id === e.target.value)
-              change({ walletId: e.target.value, currency: currencyOf(wallet) })
-            }}
+            onChange={(e) => change({ walletId: e.target.value })}
           >
             {wallets.map((wallet) => (
               <option key={wallet.id} value={wallet.id}>
@@ -183,7 +181,23 @@ export function TransactionForm({ wallets, earnPoints, redeemPoints, onMoved }: 
           ))}
         </fieldset>
         {field('amount', 'Amount', 'numeric')}
-        {field('currency', 'Currency')}
+        <p>
+          <label htmlFor="transaction-currency">Program</label>{' '}
+          <select
+            id="transaction-currency"
+            value={values.currency}
+            onChange={(e) => change({ currency: e.target.value })}
+            aria-invalid={fieldErrors.currency ? true : undefined}
+            aria-describedby={fieldErrors.currency ? 'transaction-currency-error' : undefined}
+          >
+            {programs.map((program) => (
+              <option key={program.id} value={program.currency}>
+                {program.name} ({program.currency})
+              </option>
+            ))}
+          </select>{' '}
+          {fieldErrors.currency && <span id="transaction-currency-error">{fieldErrors.currency}</span>}
+        </p>
         {field('externalReference', 'External reference (optional)')}
         <button type="submit" disabled={pending}>
           {pending ? 'Sending…' : ACTIONS[values.action].button}

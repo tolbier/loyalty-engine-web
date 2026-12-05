@@ -1,6 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { ApiError } from '../api/errors.ts'
-import type { Collection, Member, Movement, Page, Reversal, Transaction, Wallet } from '../api/types.ts'
+import type {
+  Collection,
+  Member,
+  Movement,
+  Page,
+  Program,
+  Reversal,
+  Transaction,
+  Wallet,
+} from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
 import { TransactionForm } from './TransactionForm.tsx'
@@ -11,6 +20,7 @@ type Props = {
   memberId: string
   getMember: (id: string) => Promise<Member>
   listMemberWallets: (memberId: string, page?: Page) => Promise<Collection<Wallet>>
+  listPrograms: () => Promise<Collection<Program>>
   earnPoints: Move
   redeemPoints: Move
   listWalletTransactions: (walletId: string, page?: Page) => Promise<Collection<Transaction>>
@@ -29,12 +39,13 @@ type Move = (walletId: string, movement: Movement, idempotencyKey: string) => Pr
 /**
  * One member, from GET /api/v1/members/:id, and their wallets, from their own
  * endpoint once the member is found, with the form that moves their points
- * and each wallet's transaction history.
+ * in the partner's programs and each wallet's transaction history.
  */
 export function MemberDetails({
   memberId,
   getMember,
   listMemberWallets,
+  listPrograms,
   earnPoints,
   redeemPoints,
   listWalletTransactions,
@@ -61,8 +72,9 @@ export function MemberDetails({
           <p>{member.data.email}</p>
           <WalletList memberId={memberId} listMemberWallets={listMemberWallets} />
           {member.data.wallets.length > 0 && (
-            <TransactionForm
+            <Points
               wallets={member.data.wallets}
+              listPrograms={listPrograms}
               earnPoints={earnPoints}
               redeemPoints={redeemPoints}
               onMoved={onMoved}
@@ -80,5 +92,33 @@ export function MemberDetails({
         </>
       )}
     </section>
+  )
+}
+
+type PointsProps = {
+  wallets: Wallet[]
+  listPrograms: () => Promise<Collection<Program>>
+  earnPoints: Move
+  redeemPoints: Move
+  onMoved: (transaction: Transaction) => void
+}
+
+/** The points form, in the partner's programs once they are loaded. */
+function Points({ wallets, listPrograms, earnPoints, redeemPoints, onMoved }: PointsProps) {
+  const programs = useQuery({ queryKey: queryKeys.programs, queryFn: listPrograms })
+
+  if (programs.isPending) return <p>Loading programs…</p>
+  if (programs.isError)
+    return <p role="alert">Could not load the programs: {describeError(programs.error)}.</p>
+  if (programs.data.items.length === 0) return <p>Your partner has no programs yet.</p>
+
+  return (
+    <TransactionForm
+      wallets={wallets}
+      programs={programs.data.items}
+      earnPoints={earnPoints}
+      redeemPoints={redeemPoints}
+      onMoved={onMoved}
+    />
   )
 }

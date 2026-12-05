@@ -18,10 +18,17 @@ export type Member = {
 }
 
 // The partner enrols its customer with its own reference (API D46).
-export type NewMember = {
+export type NewEnrolment = {
   customerReference: string
   name: string
   email: string
+}
+
+/** A loyalty program of the partner, whose points are in its currency (API D45). */
+export type Program = {
+  id: string
+  name: string
+  currency: string
 }
 
 export type Page = {

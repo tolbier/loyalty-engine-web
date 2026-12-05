@@ -103,12 +103,12 @@ access on its endpoints, which until then still answer without a session.
 | --- | --- | --- |
 | `ApiStatus` | Whether the API is available | `getHealth` |
 | `Dashboard` | The number of members and the latest five, newest first | `listMembers` |
-| `MemberForm` | The member enrolment form: customer reference, name, and email (API D46), with errors on their fields | `createMember` |
+| `EnrolmentForm` | *Enrol a customer*: customer reference, name, and email (API D46), with errors on their fields | `enrolMember` |
 | `MemberList` | A page of members with their points, and navigation | `listMembers` |
 | `Pagination` | Previous and next, from the collection's links | None |
-| `MemberDetails` | A member, their wallets, and balances, or not found | `getMember`, `listMemberWallets` |
+| `MemberDetails` | A member, their wallets, and balances, or not found, and the points form in the partner's programs | `getMember`, `listMemberWallets`, `listPrograms` |
 | `WalletList` | Each wallet's balances per currency | None |
-| `TransactionForm` | The form to earn or redeem points in a wallet | `earnPoints`, `redeemPoints` |
+| `TransactionForm` | The form to earn or redeem points in a wallet, in a program of the partner | `earnPoints`, `redeemPoints` |
 | `TransactionHistory` | A page of a wallet's transactions, and the reversal form | `listWalletTransactions`, `reverseTransaction` |
 | `SessionBar` | Who is signed in and *Sign out*, or a *Sign in* link | `getCurrentUser`, `signOut` |
 | `SignInPage` | The link request form, or the sign-in of an opened link | `requestSignInLink`, `signIn` |
@@ -116,6 +116,14 @@ access on its endpoints, which until then still answer without a session.
 `PartnerSection` shows the members view, the overview, the form, and the
 list, at `/partner`, and a member's details at `/partner/members/:id`. The
 page of members comes from the URL, and a member's details go back to it.
+
+Since step 5.4 the section shows only the signed-in user's partner: the API
+scopes every endpoint to the partner of the user's session (API D45, D48), or
+to the demo partner for an operator until the Operator section exists, so the
+client sends no partner. A partner enrols its customers with *Enrol a
+customer*: a customer reference and an email link the customer to the member
+with that email, or to a new one with a wallet (API D46). A taken email means
+the partner already enrolled that customer.
 
 The overview shows only what the API exposes, the number of members and the
 latest ones; the points activity waits for the API's partner summary (steps
@@ -137,6 +145,7 @@ already has the key, and refetches when the key is invalidated.
 | `['members', 'page', page]` | A page of members | `listMembers` |
 | `['members', 'one', id]` | A member | `getMember` |
 | `['members', 'one', id, 'wallets', page]` | A page of a member's wallets | `listMemberWallets` |
+| `['programs']` | The partner's programs, up to 100 | `listPrograms` |
 | `['members', 'wallet', id, 'transactions', page]` | A page of a wallet's transactions | `listWalletTransactions` |
 
 ```mermaid
@@ -173,14 +182,15 @@ it from `useIntentKey`, reuses it on the user's retries, and renews it once
 the intent is settled.
 
 `TransactionForm`, on a member's page when the member has wallets, earns or
-redeems points in one of them. It accepts only positive whole amounts, fills the
-currency from the wallet's first account, or leaves it to be typed until step
-5.4 offers the partner's programs, disables itself while a request is pending,
-and renews the key after a success or any change of the movement, so a retry
-after a failure reuses it. A `422` shows next to its field by `source.pointer`,
-such as `too_large` or `unknown_currency`, and `insufficient_balance` as a
-message of the form. After a movement the Partner section invalidates every key
-under `['members']`, so the balances refetch.
+redeems points in one of them. It accepts only positive whole amounts, offers
+the partner's programs by name and currency, the first chosen, which
+`MemberDetails` loads first and replaces by a message when there are none,
+disables itself while a request is pending, and renews the key after a success
+or any change of the movement, so a retry after a failure reuses it. A `422`
+shows next to its field by `source.pointer`, such as `too_large` or
+`unknown_currency`, and `insufficient_balance` as a message of the form. After a
+movement the Partner section invalidates every key under `['members']`, so the
+balances refetch.
 
 `TransactionHistory`, one per wallet on a member's page, lists the wallet's
 transactions newest first, a page at a time, with the points each one put

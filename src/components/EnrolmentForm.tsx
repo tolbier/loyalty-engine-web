@@ -1,25 +1,25 @@
 import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { ApiError } from '../api/errors.ts'
-import type { Member, NewMember } from '../api/types.ts'
+import type { Member, NewEnrolment } from '../api/types.ts'
 import { describeError } from './describeError.ts'
 
 type Props = {
-  createMember: (member: NewMember) => Promise<Member>
+  enrolMember: (member: NewEnrolment) => Promise<Member>
   onCreated: (member: Member) => void
   onView: (memberId: string) => void
 }
 
-type Field = keyof NewMember
+type Field = keyof NewEnrolment
 type FieldErrors = Partial<Record<Field, string>>
 
 // Mirrors the API's rules for a quicker answer; the API still decides.
 const MAX_LENGTH = 100
 const MAX_NAME_LENGTH = MAX_LENGTH
 const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const EMPTY: NewMember = { customerReference: '', name: '', email: '' }
+const EMPTY: NewEnrolment = { customerReference: '', name: '', email: '' }
 
-function checkLocally({ customerReference, name, email }: NewMember): FieldErrors {
+function checkLocally({ customerReference, name, email }: NewEnrolment): FieldErrors {
   const errors: FieldErrors = {}
   if (!customerReference) errors.customerReference = 'Customer reference is required.'
   else if ([...customerReference].length > MAX_LENGTH)
@@ -41,7 +41,7 @@ const FIELD_POINTERS: Record<string, Field> = {
 const TAKEN: Record<Field, string> = {
   customerReference: 'This customer reference is already used.',
   name: 'This name is already used.',
-  email: 'This email is already used.',
+  email: 'This customer is already enrolled.',
 }
 
 /** Field errors from a 422, by source.pointer; null when the error is not one. */
@@ -56,13 +56,16 @@ function fieldErrorsFrom(error: unknown): FieldErrors | null {
   return errors
 }
 
-/** Creates a member; reports it only after the API confirms the creation. */
-export function MemberForm({ createMember, onCreated, onView }: Props) {
-  const [values, setValues] = useState<NewMember>(EMPTY)
+/**
+ * Enrols a customer of the partner, linked to the member with the same email
+ * or to a new one (API D46); reports it only after the API confirms it.
+ */
+export function EnrolmentForm({ enrolMember, onCreated, onView }: Props) {
+  const [values, setValues] = useState<NewEnrolment>(EMPTY)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const creation = useMutation({
-    mutationFn: (member: NewMember) => createMember(member),
+    mutationFn: (member: NewEnrolment) => enrolMember(member),
     onSuccess: (confirmed) => {
       setValues(EMPTY)
       onCreated(confirmed)
@@ -70,7 +73,7 @@ export function MemberForm({ createMember, onCreated, onView }: Props) {
     onError: (error) => {
       const serverErrors = fieldErrorsFrom(error)
       if (serverErrors) setFieldErrors(serverErrors)
-      else setFormError(`Could not create the member: ${describeError(error)}.`)
+      else setFormError(`Could not enrol the customer: ${describeError(error)}.`)
     },
   })
   const pending = creation.isPending
@@ -115,19 +118,19 @@ export function MemberForm({ createMember, onCreated, onView }: Props) {
 
   return (
     <section aria-labelledby="new-member-heading">
-      <h2 id="new-member-heading">New member</h2>
+      <h2 id="new-member-heading">Enrol a customer</h2>
       <form onSubmit={submit} noValidate>
         {field('customerReference', 'Customer reference', 'text')}
         {field('name', 'Name', 'text')}
         {field('email', 'Email', 'email')}
         <button type="submit" disabled={pending}>
-          {pending ? 'Creating…' : 'Create member'}
+          {pending ? 'Enrolling…' : 'Enrol customer'}
         </button>
       </form>
       {formError && <p role="alert">{formError}</p>}
       {created && (
         <p role="status">
-          {created.name} was created.{' '}
+          {created.name} was enrolled.{' '}
           <button type="button" onClick={() => onView(created.id)}>
             View {created.name}
           </button>
