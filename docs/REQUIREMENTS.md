@@ -220,8 +220,9 @@ customers and ledger, and a visitor without a session sees only the sign-in.
 
 Starts after the API's operator views (API step 7.10).
 
-- [ ] **6.1** Add the Operator section: every partner, their programs, and
-  every member, with their balances.
+- [x] **6.1** Add the Operator section: every partner, their programs, and
+  every member, with their balances and enrolments, each with its details
+  (API step 7.10, D22).
 - [ ] **6.2** Test the operator views and that other roles cannot reach them.
 
 Acceptance: an operator sees every partner and member, and no other role

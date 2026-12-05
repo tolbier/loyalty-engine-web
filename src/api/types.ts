@@ -100,6 +100,30 @@ export type Transaction = {
   reverses: string | null
 }
 
+/** A partner as the operator sees it, with its programs (API D49). */
+export type OperatorPartner = {
+  id: string
+  name: string
+  memberCount: number
+  programs: Program[]
+}
+
+/** A partner's enrolment of a member: the name and reference the partner gave. */
+export type Enrolment = {
+  partnerId: string
+  partnerName: string | null
+  customerReference: string
+  name: string
+}
+
+/** A member as the operator sees them: every enrolment and every balance (API D49). */
+export type OperatorMember = {
+  id: string
+  email: string
+  enrolments: Enrolment[]
+  wallets: Wallet[]
+}
+
 /** A program's net points: reversals already subtracted (API D50). */
 export type ProgramActivity = {
   name: string

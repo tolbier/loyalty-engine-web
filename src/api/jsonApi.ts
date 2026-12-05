@@ -5,9 +5,12 @@ import type {
   ApiKey,
   Collection,
   CreatedApiKey,
+  Enrolment,
   Entry,
   Health,
   Member,
+  OperatorMember,
+  OperatorPartner,
   Page,
   Program,
   ProgramActivity,
@@ -347,6 +350,86 @@ export function parseActivityDocument(body: unknown): Activity {
       return { ...transaction, memberId: memberId ?? null }
     }),
   }
+}
+
+/** A partner with its programs, from the `programs` resources the document includes. */
+function parseOperatorPartner(value: unknown, programs: Map<string, Program>): OperatorPartner {
+  const data = resource(value, 'partners')
+  const attributes = object(data.attributes, 'partner attributes')
+  const programIds = array(
+    object(object(data.relationships, 'partner relationships').programs, 'partner programs').data,
+    'partner programs data',
+  ).map((ref) => string(object(ref, 'program reference').id, 'program reference id'))
+
+  return {
+    id: string(data.id, 'partner id'),
+    name: string(attributes.name, 'partner name'),
+    memberCount: integer(attributes.memberCount, 'partner memberCount'),
+    programs: programIds.map((id) => {
+      const program = programs.get(id)
+      if (!program) throw new FormatProblem(`program ${id} is not included`)
+      return program
+    }),
+  }
+}
+
+function includedPrograms(document: Json): Map<string, Program> {
+  const programs = includedResources(document)
+    .filter((entry) => entry.type === 'programs')
+    .map(parseProgram)
+  return new Map(programs.map((program) => [program.id, program]))
+}
+
+export function parseOperatorPartnerDocument(body: unknown): OperatorPartner {
+  const document = object(body, 'document')
+  return parseOperatorPartner(document.data, includedPrograms(document))
+}
+
+export function parseOperatorPartnerCollection(body: unknown): Collection<OperatorPartner> {
+  const document = object(body, 'document')
+  const programs = includedPrograms(document)
+  return parseCollection(document, (value) => parseOperatorPartner(value, programs))
+}
+
+function parseEnrolment(value: unknown): Enrolment {
+  const enrolment = object(value, 'enrolment')
+  return {
+    partnerId: string(enrolment.partnerId, 'enrolment partnerId'),
+    partnerName: nullableString(enrolment.partnerName, 'enrolment partnerName'),
+    customerReference: string(enrolment.customerReference, 'enrolment customerReference'),
+    name: string(enrolment.name, 'enrolment name'),
+  }
+}
+
+function parseOperatorMember(value: unknown, wallets: Map<string, Wallet>): OperatorMember {
+  const data = resource(value, 'members')
+  const attributes = object(data.attributes, 'member attributes')
+  const walletIds = array(
+    object(object(data.relationships, 'member relationships').wallets, 'member wallets').data,
+    'member wallets data',
+  ).map((ref) => string(object(ref, 'wallet reference').id, 'wallet reference id'))
+
+  return {
+    id: string(data.id, 'member id'),
+    email: string(attributes.email, 'member email'),
+    enrolments: array(attributes.enrolments, 'member enrolments').map(parseEnrolment),
+    wallets: walletIds.map((id) => {
+      const wallet = wallets.get(id)
+      if (!wallet) throw new FormatProblem(`wallet ${id} is not included`)
+      return wallet
+    }),
+  }
+}
+
+export function parseOperatorMemberDocument(body: unknown): OperatorMember {
+  const document = object(body, 'document')
+  return parseOperatorMember(document.data, includedWallets(document))
+}
+
+export function parseOperatorMemberCollection(body: unknown): Collection<OperatorMember> {
+  const document = object(body, 'document')
+  const wallets = includedWallets(document)
+  return parseCollection(document, (value) => parseOperatorMember(value, wallets))
 }
 
 export function parseHealthDocument(body: unknown): Health {

@@ -735,3 +735,99 @@ describe('getActivity', () => {
     await expect(api.getActivity()).rejects.toBeInstanceOf(ResponseFormatError)
   })
 })
+
+const acmePartner = {
+  type: 'partners',
+  id: 'p-1',
+  attributes: { name: 'Acme', memberCount: 3 },
+  relationships: { programs: { data: [{ type: 'programs', id: 'pr-1' }] } },
+  links: { self: '/api/v1/operator/partners/p-1' },
+}
+
+const acmeProgram = { type: 'programs', id: 'pr-1', attributes: { name: 'Acme Points', currency: 'ACME' } }
+
+const operatorAda = {
+  type: 'members',
+  id: 'm-1',
+  attributes: {
+    email: 'ada@example.com',
+    enrolments: [{ partnerId: 'p-1', partnerName: 'Acme', customerReference: 'C-1', name: 'Ada' }],
+  },
+  relationships: { wallets: { data: [{ type: 'wallets', id: 'w-1' }] } },
+  links: { self: '/api/v1/operator/members/m-1' },
+}
+
+const onePage = (path: string) => ({
+  first: `${path}?page[number]=1&page[size]=20`,
+  prev: null,
+  next: null,
+  last: `${path}?page[number]=1&page[size]=20`,
+})
+
+describe('operator views', () => {
+  it('lists every partner with its programs and number of members', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: [acmePartner],
+        included: [acmeProgram],
+        links: onePage('/api/v1/operator/partners'),
+        meta: { total: 1 },
+      }),
+    )
+
+    const page = await api.listAllPartners({ number: 1, size: 20 })
+
+    expect(fetch.mock.calls[0]![0]).toBe(
+      'http://api.test/api/v1/operator/partners?page%5Bnumber%5D=1&page%5Bsize%5D=20',
+    )
+    expect(page.items).toEqual([
+      {
+        id: 'p-1',
+        name: 'Acme',
+        memberCount: 3,
+        programs: [{ id: 'pr-1', name: 'Acme Points', currency: 'ACME' }],
+      },
+    ])
+  })
+
+  it('fetches any partner by id', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, { data: acmePartner, included: [acmeProgram] }),
+    )
+
+    await expect(api.getAnyPartner('p/1')).resolves.toMatchObject({ name: 'Acme', memberCount: 3 })
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/operator/partners/p%2F1')
+  })
+
+  it('lists every member with their enrolments and balances in every program', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: [operatorAda],
+        included: [adaWallet, adaAccount],
+        links: onePage('/api/v1/operator/members'),
+        meta: { total: 1 },
+      }),
+    )
+
+    const page = await api.listAllMembers()
+
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/operator/members')
+    expect(page.items).toEqual([
+      {
+        id: 'm-1',
+        email: 'ada@example.com',
+        enrolments: [{ partnerId: 'p-1', partnerName: 'Acme', customerReference: 'C-1', name: 'Ada' }],
+        wallets: ada.wallets,
+      },
+    ])
+  })
+
+  it('fetches any member by id', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, { data: operatorAda, included: [adaWallet, adaAccount] }),
+    )
+
+    await expect(api.getAnyMember('m-1')).resolves.toMatchObject({ email: 'ada@example.com' })
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/operator/members/m-1')
+  })
+})

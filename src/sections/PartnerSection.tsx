@@ -2,7 +2,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { ApiClient } from '../api/client.ts'
-import type { Page } from '../api/types.ts'
 import { ApiKeys } from '../components/ApiKeys.tsx'
 import { Dashboard } from '../components/Dashboard.tsx'
 import { EnrolmentForm } from '../components/EnrolmentForm.tsx'
@@ -10,6 +9,7 @@ import { MemberDetails } from '../components/MemberDetails.tsx'
 import { MemberList } from '../components/MemberList.tsx'
 import { queryKeys } from '../queries/keys.ts'
 import { useSession } from '../session/useSession.ts'
+import { pageFrom } from './pageFrom.ts'
 
 type Props = {
   api: ApiClient
@@ -53,14 +53,6 @@ export function PartnerSection({ api }: Props) {
       </Routes>
     </>
   )
-}
-
-/** Reads `?page=2&size=10`; any other value means the API's first page. */
-function pageFrom(params: URLSearchParams): Page | undefined {
-  const number = Number(params.get('page'))
-  const size = Number(params.get('size'))
-  const valid = (n: number) => Number.isInteger(n) && n >= 1
-  return valid(number) && valid(size) ? { number, size } : undefined
 }
 
 function MembersRoute({ api }: Props) {

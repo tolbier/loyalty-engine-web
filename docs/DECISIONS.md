@@ -503,8 +503,8 @@ would have left every user without a section until the API's step 7.6.
 
 - The guards hide views; they do not protect data. The API's step 7.9 rejects
   unauthenticated requests on its endpoints.
-- Step 6.1 adds the Operator section to the list and decides whether
-  operators keep the Partner section.
+- Step 6.1 adds the Operator section to the list, first, and operators keep
+  the Partner section (D22).
 
 ## D21. End the session's data with the session
 
@@ -535,3 +535,30 @@ than invalidating them, never shows stale data of another partner.
 - A user whose session expires loses the form they were filling, and signs in
   again.
 - A visitor's `401`, such as reading `/me` signed out, changes nothing.
+
+## D22. Give operators their own section and keep the Partner one
+
+**Status.** Accepted in step 6.1.
+
+**Context.** The API's step 7.10 gives operators read-only views of every
+partner and every member (API D49), while its partner routes still act for
+the demo partner when an operator calls them (API D48).
+
+**Decision.**
+
+- `sections/access.ts` lists the Operator section first, open to `operator`,
+  so an operator lands on it; the Partner section stays open to operators.
+- The section has its own navigation, *Partners* and *Members*: each list is
+  paginated from the URL, as the members of the Partner section are, and each
+  row opens its details. A member's enrolments open their partner.
+- Its cache keys live under `['operator']`, apart from the partner-scoped
+  `['members']`, since the two sections show different data for one member.
+
+**Reason.** Keeping the Partner section lets an operator still try the ledger
+actions on the demo partner, which the read-only views cannot do. Listing the
+Operator section first makes the platform view the operator's start.
+
+**Consequences.**
+
+- When an operator can choose a partner, the Partner section will act for it
+  instead of the demo partner.
