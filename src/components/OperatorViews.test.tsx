@@ -187,7 +187,9 @@ describe('OperatorMemberList', () => {
       <OperatorMemberList
         listAllMembers={() => Promise.resolve(pageOf([ada]))}
         page={undefined}
+        email={undefined}
         onPageChange={vi.fn()}
+        onSearch={vi.fn()}
         onSelect={onSelect}
       />,
     )
@@ -199,13 +201,60 @@ describe('OperatorMemberList', () => {
   })
 })
 
+describe('OperatorMemberList search', () => {
+  it('searches by email, and clears the search with an empty one', async () => {
+    const user = userEvent.setup()
+    const onSearch = vi.fn()
+    renderWithQueries(
+      <OperatorMemberList
+        listAllMembers={() => Promise.resolve(pageOf([ada]))}
+        page={undefined}
+        email="ada"
+        onPageChange={vi.fn()}
+        onSearch={onSearch}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    const search = screen.getByRole('searchbox', { name: 'Email' })
+    expect(search).toHaveValue('ada')
+    await user.clear(search)
+    await user.type(search, ' Grace ')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    expect(onSearch).toHaveBeenLastCalledWith('Grace')
+
+    await user.clear(search)
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    expect(onSearch).toHaveBeenLastCalledWith('')
+  })
+
+  it('says when no member matches the email', async () => {
+    const listAllMembers = vi.fn(() => Promise.resolve(pageOf<OperatorMember>([])))
+    renderWithQueries(
+      <OperatorMemberList
+        listAllMembers={listAllMembers}
+        page={undefined}
+        email="nobody"
+        onPageChange={vi.fn()}
+        onSearch={vi.fn()}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText('No member’s email contains “nobody”.')).toBeInTheDocument()
+    expect(listAllMembers).toHaveBeenCalledWith(undefined, 'nobody')
+  })
+})
+
 describe('OperatorMemberList when empty or failing', () => {
   it('says when there are no members yet', async () => {
     renderWithQueries(
       <OperatorMemberList
         listAllMembers={() => Promise.resolve(pageOf<OperatorMember>([]))}
         page={undefined}
+        email={undefined}
         onPageChange={vi.fn()}
+        onSearch={vi.fn()}
         onSelect={vi.fn()}
       />,
     )
@@ -219,7 +268,9 @@ describe('OperatorMemberList when empty or failing', () => {
       <OperatorMemberList
         listAllMembers={() => Promise.reject(new NetworkError())}
         page={undefined}
+        email={undefined}
         onPageChange={vi.fn()}
+        onSearch={vi.fn()}
         onSelect={vi.fn()}
       />,
     )
