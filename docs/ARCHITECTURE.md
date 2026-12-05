@@ -69,7 +69,7 @@ and operators, who land on the Operator section first (D20, D22).
 | `/operator` | The platform's summary, the onboarding form, and every partner, a page at a time, with its programs and members |
 | `/operator/partners/:id` | A partner's programs and number of members, *Manage as*, and its activity |
 | `/operator/partners/:id/manage/*` | The Partner section for that partner, under the notice *Acting for* |
-| `/operator/members` | Every member, with their partners and balances in every program |
+| `/operator/members` | Every member, with their partners and balances in every program, searchable by email with `?email=` |
 | `/operator/members/:id` | A member's enrolments, each opening its partner, and balances |
 | `/partner` | The overview, the member form, and the first page of members |
 | `/partner?page=2&size=10` | That page of members |
@@ -174,7 +174,7 @@ already has the key, and refetches when the key is invalidated.
 | `['partner', scope, 'members', 'one', id]` | A member | `getMember` |
 | `['operator', 'partners', 'summary']` | The platform's summary, which an onboarding refreshes | `getPlatformSummary` |
 | `['operator', 'partners', page]`, `['operator', 'partner', id]` | The operator's pages and details of partners; an onboarding invalidates every page under `['operator', 'partners']` | `listAllPartners`, `getAnyPartner` |
-| `['operator', 'members', page]`, `['operator', 'member', id]` | The operator's pages and details of members | `listAllMembers`, `getAnyMember` |
+| `['operator', 'members', email, page]`, `['operator', 'member', id]` | The operator's pages and details of members | `listAllMembers`, `getAnyMember` |
 | `['partner', scope, 'members', 'activity']` | The partner's activity summary | `getActivity` |
 | `['partner', scope, 'members', 'one', id, 'wallets', page]` | A page of a member's wallets | `listMemberWallets` |
 | `['partner', scope, 'apiKeys']` | The partner's API keys, without secrets | `listApiKeys` |
@@ -381,6 +381,15 @@ details show its activity with the Partner section's `Dashboard`, read with
 managing that partner; a latest transaction opens its member in the Operator
 section. `OperatorViews.test.tsx` covers the summary, and `App.test.tsx` the
 two pages.
+
+Since step 6.6 the operator's members have a search by email above the list
+(API step 7.19, API D54). The text lives in the URL as `?email=`, with the
+page, so a search survives a reload, a link, and going back; a new search
+starts at the first page, an empty one shows every member again, and the
+box follows the URL. `listAllMembers(page, email)` sends it as
+`filter[email]`, the cache key includes it, and no match says *No member's
+email contains* the text. `OperatorViews.test.tsx` covers the form and the
+empty result, and `App.test.tsx` the URL.
 
 ## Code quality
 

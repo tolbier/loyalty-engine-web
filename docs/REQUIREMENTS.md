@@ -231,7 +231,8 @@ Starts after the API's operator views (API step 7.10).
   (API step 7.17, D23).
 - [x] **6.5** Show the platform's summary in the Operator section, and each
   partner's activity in its details (API step 7.18).
-- [ ] **6.6** Search members by email in the Operator section (API step 7.19).
+- [x] **6.6** Search members by email in the Operator section, kept in the URL
+  (API step 7.19).
 - [ ] **6.7** Run the ledger reconciliation and show its discrepancies in the
   Operator section (API step 7.20).
 - [ ] **6.8** Show the audit log in the Operator section (API step 7.21).

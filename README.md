@@ -68,9 +68,10 @@ and open the email in the API's local mailbox at
 <http://localhost:4000/dev/mailbox>: its link comes back to this app's sign-in
 page. Every section requires signing in, and shows only to the roles it allows:
 the Operator section to operators, with every partner and every member of the
-platform, with the platform's totals of partners, members, and points per
-program and each partner's activity, where an operator also onboards a partner
-with its first program and user, who gets an invitation by email, and the
+platform, members searchable by email, with the platform's totals of partners,
+members, and points per program and each partner's activity, where an operator
+also onboards a partner with its first program and user, who gets an
+invitation by email, and the
 Partner section to partner users and operators. The Partner section shows only
 the user's partner: its members, the customers it enrols, and its programs, in
 which points move. A partner user also manages the partner's API keys, which

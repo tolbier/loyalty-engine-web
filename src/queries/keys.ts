@@ -16,7 +16,8 @@ export const queryKeys = {
     summary: ['operator', 'partners', 'summary'] as const,
     partners: (page: Page | undefined) => ['operator', 'partners', page ?? null] as const,
     partner: (id: string) => ['operator', 'partner', id] as const,
-    members: (page: Page | undefined) => ['operator', 'members', page ?? null] as const,
+    members: (page: Page | undefined, email?: string) =>
+      ['operator', 'members', email ?? null, page ?? null] as const,
     member: (id: string) => ['operator', 'member', id] as const,
   },
 }

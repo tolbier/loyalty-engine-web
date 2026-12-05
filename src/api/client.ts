@@ -87,6 +87,8 @@ function createApiMethods(
       method?: string
       body?: unknown
       page?: Page
+      /** JSON:API filters, such as `{ email: 'ada' }`, sent as `filter[email]`. */
+      filter?: Record<string, string>
       idempotencyKey?: string
       csrfToken?: string | null
     } = {},
@@ -96,6 +98,8 @@ function createApiMethods(
       url.searchParams.set('page[number]', String(init.page.number))
       url.searchParams.set('page[size]', String(init.page.size))
     }
+    for (const [name, value] of Object.entries(init.filter ?? {}))
+      url.searchParams.set(`filter[${name}]`, value)
 
     const headers: Record<string, string> = { Accept: JSON_API }
     if (init.body !== undefined) headers['Content-Type'] = JSON_API
@@ -195,8 +199,12 @@ function createApiMethods(
     getAnyPartner: (id: string): Promise<OperatorPartner> =>
       request(`/api/v1/operator/partners/${encodeURIComponent(id)}`, parseOperatorPartnerDocument),
 
-    listAllMembers: (page?: Page): Promise<Collection<OperatorMember>> =>
-      request('/api/v1/operator/members', parseOperatorMemberCollection, { page }),
+    // With an email, the members whose email contains it, in any case (API D54).
+    listAllMembers: (page?: Page, email?: string): Promise<Collection<OperatorMember>> =>
+      request('/api/v1/operator/members', parseOperatorMemberCollection, {
+        page,
+        filter: email ? { email } : undefined,
+      }),
 
     getAnyMember: (id: string): Promise<OperatorMember> =>
       request(`/api/v1/operator/members/${encodeURIComponent(id)}`, parseOperatorMemberDocument),

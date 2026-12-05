@@ -633,7 +633,23 @@ describe('App', () => {
     renderAt('/operator/members?page=2&size=10', fakeApi({ listAllMembers }))
 
     expect(await screen.findByText('No members yet.')).toBeInTheDocument()
-    expect(listAllMembers).toHaveBeenCalledWith({ number: 2, size: 10 })
+    expect(listAllMembers).toHaveBeenCalledWith({ number: 2, size: 10 }, undefined)
+  })
+
+  it("keeps the operator's member search in the URL, from its first page", async () => {
+    const user = userEvent.setup()
+    const listAllMembers = vi.fn(() => Promise.resolve(emptyCollection<OperatorMember>()))
+    renderAt('/operator/members?email=ada&page=2&size=10', fakeApi({ listAllMembers }))
+
+    expect(await screen.findByText('No member’s email contains “ada”.')).toBeInTheDocument()
+    expect(listAllMembers).toHaveBeenCalledWith({ number: 2, size: 10 }, 'ada')
+
+    await user.clear(screen.getByRole('searchbox', { name: 'Email' }))
+    await user.type(screen.getByRole('searchbox', { name: 'Email' }), 'grace')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+
+    expect(await screen.findByText('No member’s email contains “grace”.')).toBeInTheDocument()
+    expect(listAllMembers).toHaveBeenLastCalledWith(undefined, 'grace')
   })
 
   it('goes back to the partners from a partner opened by its URL', async () => {

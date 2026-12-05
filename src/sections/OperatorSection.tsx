@@ -144,12 +144,17 @@ function MembersRoute({ api }: Props) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const page = useMemo(() => pageFrom(params), [params])
+  // The search lives in the URL with its page; a new search starts at the first page.
+  const email = params.get('email') || undefined
+  const withEmail = (rest: Record<string, string>) => (email ? { email, ...rest } : rest)
 
   return (
     <OperatorMemberList
       listAllMembers={api.listAllMembers}
       page={page}
-      onPageChange={({ number, size }) => setParams({ page: String(number), size: String(size) })}
+      email={email}
+      onPageChange={({ number, size }) => setParams(withEmail({ page: String(number), size: String(size) }))}
+      onSearch={(text) => setParams(text ? { email: text } : {})}
       onSelect={(id) => navigate(memberPath(id))}
     />
   )
