@@ -30,6 +30,7 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     getAnyMember: unused,
     getActivity: () => Promise.resolve({ memberCount: 0, programs: [], latestTransactions: [] }),
     getPlatformSummary: () => Promise.resolve({ partnerCount: 1, memberCount: 0, programs: [] }),
+    getReconciliation: () => Promise.resolve({ reconciled: true, discrepancies: [] }),
     getMember: unused,
     listMemberWallets: unused,
     enrolMember: unused,
@@ -567,6 +568,17 @@ describe('App', () => {
     ).toEqual(['Operator', 'Partner'])
     expect(await screen.findByRole('heading', { name: 'Partners' })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: 'Operator' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it("opens the ledger's reconciliation from the Operator section's navigation", async () => {
+    const user = userEvent.setup()
+    renderAt('/operator', fakeApi())
+
+    const nav = await screen.findByRole('navigation', { name: 'Operator' })
+    await user.click(within(nav).getByRole('link', { name: 'Reconciliation' }))
+
+    const report = await screen.findByRole('region', { name: 'Reconciliation' })
+    expect(await within(report).findByRole('status')).toHaveTextContent('The ledger is consistent')
   })
 
   it("opens a member from the operator's members, and their partner from it", async () => {

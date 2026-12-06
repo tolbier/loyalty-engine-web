@@ -233,7 +233,7 @@ Starts after the API's operator views (API step 7.10).
   partner's activity in its details (API step 7.18).
 - [x] **6.6** Search members by email in the Operator section, kept in the URL
   (API step 7.19).
-- [ ] **6.7** Run the ledger reconciliation and show its discrepancies in the
+- [x] **6.7** Run the ledger reconciliation and show its discrepancies in the
   Operator section (API step 7.20).
 - [ ] **6.8** Show the audit log in the Operator section (API step 7.21).
 - [ ] **6.9** Stop offering operators the Partner section at `/partner`, which

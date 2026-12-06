@@ -71,6 +71,7 @@ and operators, who land on the Operator section first (D20, D22).
 | `/operator/partners/:id/manage/*` | The Partner section for that partner, under the notice *Acting for* |
 | `/operator/members` | Every member, with their partners and balances in every program, searchable by email with `?email=` |
 | `/operator/members/:id` | A member's enrolments, each opening its partner, and balances |
+| `/operator/reconciliation` | The ledger's reconciliation: whether it is consistent, or every discrepancy |
 | `/partner` | The overview, the member form, and the first page of members |
 | `/partner?page=2&size=10` | That page of members |
 | `/partner/members/:id` | A member's details, wallets, and balances |
@@ -89,6 +90,7 @@ flowchart TD
   Operator -->|Members| OperatorMembers["/operator/members"]
   OperatorMembers -->|select a member| OperatorMember["/operator/members/:id"]
   OperatorMember -->|select an enrolment's partner| OperatorPartner
+  Operator -->|Reconciliation| Reconciliation["/operator/reconciliation"]
   Root -->|no session| Request
   Root -->|no allowed section| NoSections[no sections message]
   Partner -->|no session| Request
@@ -175,6 +177,7 @@ already has the key, and refetches when the key is invalidated.
 | `['operator', 'partners', 'summary']` | The platform's summary, which an onboarding refreshes | `getPlatformSummary` |
 | `['operator', 'partners', page]`, `['operator', 'partner', id]` | The operator's pages and details of partners; an onboarding invalidates every page under `['operator', 'partners']` | `listAllPartners`, `getAnyPartner` |
 | `['operator', 'members', email, page]`, `['operator', 'member', id]` | The operator's pages and details of members | `listAllMembers`, `getAnyMember` |
+| `['operator', 'reconciliation']` | The ledger's reconciliation, which *Run again* refetches | `getReconciliation` |
 | `['partner', scope, 'members', 'activity']` | The partner's activity summary | `getActivity` |
 | `['partner', scope, 'members', 'one', id, 'wallets', page]` | A page of a member's wallets | `listMemberWallets` |
 | `['partner', scope, 'apiKeys']` | The partner's API keys, without secrets | `listApiKeys` |
@@ -390,6 +393,17 @@ box follows the URL. `listAllMembers(page, email)` sends it as
 `filter[email]`, the cache key includes it, and no match says *No member's
 email contains* the text. `OperatorViews.test.tsx` covers the form and the
 empty result, and `App.test.tsx` the URL.
+
+Since step 6.7 the Operator section's navigation opens *Reconciliation* at
+`/operator/reconciliation`, from `GET /api/v1/operator/reconciliation` (API
+step 7.20, API D55). The component `Reconciliation` runs it when the page
+opens and again with *Run again*, which refetches its query. A consistent
+ledger shows a status that says so; otherwise an alert counts the
+discrepancies and a table lists each one's kind, subject (a transaction or
+an account, by public id, or *unknown*), currency, and expected and actual
+amounts. The client rejects a kind or subject type it does not know with a
+`ResponseFormatError`. `Reconciliation.test.tsx` covers the component,
+`client.test.ts` the document, and `App.test.tsx` the navigation.
 
 ## Code quality
 

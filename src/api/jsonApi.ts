@@ -15,10 +15,12 @@ import type {
   PlatformSummary,
   Program,
   ProgramActivity,
+  Reconciliation,
   Session,
   Transaction,
   Wallet,
 } from './types.ts'
+import { DISCREPANCY_KINDS } from './types.ts'
 
 /**
  * Parsers from JSON:API documents to the client's types. Each throws a
@@ -305,6 +307,40 @@ export function parsePlatformSummaryDocument(body: unknown): PlatformSummary {
         partnerId: string(program.partnerId, 'platform program partnerId'),
         partnerName: string(program.partnerName, 'platform program partnerName'),
         ...parseProgramActivity(program),
+      }
+    }),
+  }
+}
+
+const SUBJECT_TYPES = ['transactions', 'accounts'] as const
+
+function oneOf<T extends string>(values: readonly T[], value: unknown, what: string): T {
+  const text = string(value, what)
+  if (!(values as readonly string[]).includes(text)) throw new FormatProblem(`${what} is unknown`)
+  return text as T
+}
+
+/** The ledger's reconciliation for the operator (API D55). */
+export function parseReconciliationDocument(body: unknown): Reconciliation {
+  const data = resource(object(body, 'document').data, 'reconciliations')
+  const attributes = object(data.attributes, 'reconciliation attributes')
+  if (typeof attributes.reconciled !== 'boolean') {
+    throw new FormatProblem('reconciliation reconciled is not a boolean')
+  }
+  return {
+    reconciled: attributes.reconciled,
+    discrepancies: array(attributes.discrepancies, 'reconciliation discrepancies').map((value) => {
+      const discrepancy = object(value, 'discrepancy')
+      const subject = object(discrepancy.subject, 'discrepancy subject')
+      return {
+        kind: oneOf(DISCREPANCY_KINDS, discrepancy.kind, 'discrepancy kind'),
+        subject: {
+          type: oneOf(SUBJECT_TYPES, subject.type, 'discrepancy subject type'),
+          id: nullableString(subject.id, 'discrepancy subject id'),
+        },
+        currency: nullableString(discrepancy.currency, 'discrepancy currency'),
+        expected: integer(discrepancy.expected, 'discrepancy expected'),
+        actual: integer(discrepancy.actual, 'discrepancy actual'),
       }
     }),
   }
