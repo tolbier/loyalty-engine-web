@@ -163,6 +163,30 @@ export type PlatformSummary = {
   programs: PlatformProgram[]
 }
 
+/** The kinds of discrepancy the reconciliation finds (API D55). */
+export const DISCREPANCY_KINDS = ['unbalanced_transaction', 'balance_mismatch'] as const
+
+export type DiscrepancyKind = (typeof DISCREPANCY_KINDS)[number]
+
+/**
+ * A discrepancy of the ledger: a transaction whose entries do not add up to
+ * zero, or an account whose balance differs from its entries' sum. The
+ * subject's id is `null` when the API cannot name it.
+ */
+export type Discrepancy = {
+  kind: DiscrepancyKind
+  subject: { type: 'transactions' | 'accounts'; id: string | null }
+  currency: string | null
+  expected: number
+  actual: number
+}
+
+/** The ledger's reconciliation of GET /api/v1/operator/reconciliation (API D55). */
+export type Reconciliation = {
+  reconciled: boolean
+  discrepancies: Discrepancy[]
+}
+
 /** The reason codes of the API's catalog (its D32), never renamed or deleted. */
 export const REVERSAL_REASONS = ['refund', 'reward_not_delivered', 'correction', 'fraud', 'other'] as const
 

@@ -18,6 +18,7 @@ import { OperatorMemberList } from '../components/OperatorMemberList.tsx'
 import { OperatorPartnerDetails } from '../components/OperatorPartnerDetails.tsx'
 import { OperatorPartnerList } from '../components/OperatorPartnerList.tsx'
 import { PlatformSummary } from '../components/PlatformSummary.tsx'
+import { Reconciliation } from '../components/Reconciliation.tsx'
 import { queryKeys } from '../queries/keys.ts'
 import { PartnerScope } from '../queries/partnerScope.tsx'
 import { PartnerSection } from './PartnerSection.tsx'
@@ -29,6 +30,7 @@ type Props = {
 
 const partnersPath = '/operator'
 const membersPath = '/operator/members'
+const reconciliationPath = '/operator/reconciliation'
 const partnerPath = (id: string) => `/operator/partners/${encodeURIComponent(id)}`
 const managePath = (id: string) => `${partnerPath(id)}/manage`
 const memberPath = (id: string) => `${membersPath}/${encodeURIComponent(id)}`
@@ -40,7 +42,8 @@ const memberPath = (id: string) => `${membersPath}/${encodeURIComponent(id)}`
  * partner below the platform's summary and lands on its details, which show
  * its activity (API D51, D53), and
  * manages any partner in the Partner section, under that partner's path, with
- * a notice of whom they act for (API D52).
+ * a notice of whom they act for (API D52). The reconciliation checks the
+ * ledger's consistency (API D55).
  */
 export function OperatorSection({ api }: Props) {
   return (
@@ -49,7 +52,7 @@ export function OperatorSection({ api }: Props) {
         <NavLink to={partnersPath} end>
           Partners
         </NavLink>{' '}
-        <NavLink to={membersPath}>Members</NavLink>
+        <NavLink to={membersPath}>Members</NavLink> <NavLink to={reconciliationPath}>Reconciliation</NavLink>
       </nav>
       <Routes>
         <Route index element={<PartnersRoute api={api} />} />
@@ -57,6 +60,7 @@ export function OperatorSection({ api }: Props) {
         <Route path="partners/:partnerId/manage/*" element={<ManageRoute api={api} />} />
         <Route path="members" element={<MembersRoute api={api} />} />
         <Route path="members/:memberId" element={<MemberRoute api={api} />} />
+        <Route path="reconciliation" element={<Reconciliation getReconciliation={api.getReconciliation} />} />
       </Routes>
     </>
   )

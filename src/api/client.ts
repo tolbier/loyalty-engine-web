@@ -17,6 +17,7 @@ import {
   parseOperatorPartnerDocument,
   parsePlatformSummaryDocument,
   parseProgramCollection,
+  parseReconciliationDocument,
   parseSessionDocument,
   parseTransactionCollection,
   parseTransactionDocument,
@@ -37,6 +38,7 @@ import type {
   Page,
   PlatformSummary,
   Program,
+  Reconciliation,
   Reversal,
   Session,
   Transaction,
@@ -212,6 +214,10 @@ function createApiMethods(
     // The platform's partners, members, and points per program (API D53).
     getPlatformSummary: (): Promise<PlatformSummary> =>
       request('/api/v1/operator/summary', parsePlatformSummaryDocument),
+
+    // Checks every transaction and balance against the entries (API D55).
+    getReconciliation: (): Promise<Reconciliation> =>
+      request('/api/v1/operator/reconciliation', parseReconciliationDocument),
 
     getActivity: (): Promise<Activity> => request('/api/v1/activity', parseActivityDocument),
 

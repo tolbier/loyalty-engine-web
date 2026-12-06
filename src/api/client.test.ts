@@ -954,3 +954,82 @@ describe('getPlatformSummary', () => {
     await expect(api.getPlatformSummary()).rejects.toBeInstanceOf(ResponseFormatError)
   })
 })
+
+describe('getReconciliation', () => {
+  it('parses whether the ledger reconciles and each discrepancy with its subject', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: {
+          type: 'reconciliations',
+          id: 'ledger',
+          attributes: {
+            reconciled: false,
+            discrepancies: [
+              {
+                kind: 'balance_mismatch',
+                subject: { type: 'accounts', id: 'a-1' },
+                currency: 'ACME',
+                expected: 70,
+                actual: 75,
+              },
+              {
+                kind: 'unbalanced_transaction',
+                subject: { type: 'transactions', id: 't-1' },
+                currency: null,
+                expected: 0,
+                actual: 5,
+              },
+            ],
+          },
+          links: { self: '/api/v1/operator/reconciliation' },
+        },
+      }),
+    )
+
+    await expect(api.getReconciliation()).resolves.toEqual({
+      reconciled: false,
+      discrepancies: [
+        {
+          kind: 'balance_mismatch',
+          subject: { type: 'accounts', id: 'a-1' },
+          currency: 'ACME',
+          expected: 70,
+          actual: 75,
+        },
+        {
+          kind: 'unbalanced_transaction',
+          subject: { type: 'transactions', id: 't-1' },
+          currency: null,
+          expected: 0,
+          actual: 5,
+        },
+      ],
+    })
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/operator/reconciliation')
+  })
+
+  it('rejects an unknown kind of discrepancy with a ResponseFormatError', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: {
+          type: 'reconciliations',
+          id: 'ledger',
+          attributes: {
+            reconciled: false,
+            discrepancies: [
+              {
+                kind: 'other',
+                subject: { type: 'accounts', id: null },
+                currency: null,
+                expected: 0,
+                actual: 1,
+              },
+            ],
+          },
+        },
+      }),
+    )
+
+    await expect(api.getReconciliation()).rejects.toBeInstanceOf(ResponseFormatError)
+  })
+})
