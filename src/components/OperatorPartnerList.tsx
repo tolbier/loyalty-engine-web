@@ -3,6 +3,7 @@ import type { Collection, OperatorPartner, Page } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
 import { Pagination } from './Pagination.tsx'
+import { TableScroll } from './TableScroll.tsx'
 
 type Props = {
   listAllPartners: (page?: Page) => Promise<Collection<OperatorPartner>>
@@ -24,7 +25,7 @@ export function OperatorPartnerList({ listAllPartners, page, onPageChange, onSel
       <h2 id="operator-partners-heading">Partners</h2>
       {partners.isPending && <p>Loading partners…</p>}
       {partners.isError && <p role="alert">Could not load partners: {describeError(partners.error)}.</p>}
-      {partners.isSuccess && partners.data.total === 0 && <p>No partners yet.</p>}
+      {partners.isSuccess && partners.data.total === 0 && <p className="empty-state">No partners yet.</p>}
       {partners.isSuccess && partners.data.total > 0 && (
         <>
           <Pagination
@@ -34,28 +35,30 @@ export function OperatorPartnerList({ listAllPartners, page, onPageChange, onSel
             noun={['partner', 'partners']}
             onPage={onPageChange}
           />
-          <table aria-label="Partners">
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Programs</th>
-                <th scope="col">Members</th>
-              </tr>
-            </thead>
-            <tbody>
-              {partners.data.items.map((partner) => (
-                <tr key={partner.id}>
-                  <td>
-                    <button type="button" onClick={() => onSelect(partner.id)}>
-                      {partner.name}
-                    </button>
-                  </td>
-                  <td>{partner.programs.map((p) => `${p.name} (${p.currency})`).join(', ')}</td>
-                  <td>{partner.memberCount}</td>
+          <TableScroll label="Partners">
+            <table aria-label="Partners">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Programs</th>
+                  <th scope="col">Members</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {partners.data.items.map((partner) => (
+                  <tr key={partner.id}>
+                    <td>
+                      <button type="button" onClick={() => onSelect(partner.id)}>
+                        {partner.name}
+                      </button>
+                    </td>
+                    <td>{partner.programs.map((p) => `${p.name} (${p.currency})`).join(', ')}</td>
+                    <td>{partner.memberCount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </>
       )}
     </section>

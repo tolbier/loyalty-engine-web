@@ -267,7 +267,7 @@ semantic HTML the views already have.
   the sections' and pages' navigation, and a centered, responsive content area.
 - [x] **7.3** Style forms and buttons: fields, labels, field errors, primary,
   secondary, and destructive buttons, and their loading and disabled states.
-- [ ] **7.4** Style tables, pagination, and empty states, with tables that
+- [x] **7.4** Style tables, pagination, and empty states, with tables that
   stay readable on small screens.
 - [ ] **7.5** Style alerts, status messages, and the cards of the overview,
   the dashboard, and the platform's totals.

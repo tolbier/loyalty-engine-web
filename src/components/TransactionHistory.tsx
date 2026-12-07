@@ -13,6 +13,7 @@ import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { useIntentKey } from '../queries/useIntentKey.ts'
 import { describeError } from './describeError.ts'
 import { Pagination } from './Pagination.tsx'
+import { TableScroll } from './TableScroll.tsx'
 import { formatDate, formatPoints, KIND_LABELS } from './transactionFormat.ts'
 
 type Reverse = (transactionId: string, reversal: Reversal, idempotencyKey: string) => Promise<Transaction>
@@ -69,49 +70,51 @@ export function TransactionHistory({
       <h3 id={`history-${walletId}`}>Transactions</h3>
       {reversed && <p role="status">Transaction {reversed} was reversed.</p>}
       {items.length === 0 ? (
-        <p>No transactions yet.</p>
+        <p className="empty-state">No transactions yet.</p>
       ) : (
-        <table>
-          <caption>Transactions</caption>
-          <thead>
-            <tr>
-              <th scope="col">Date</th>
-              <th scope="col">Type</th>
-              <th scope="col">Points</th>
-              <th scope="col">Reference</th>
-              <th scope="col">Reason</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((t) => (
-              <tr key={t.id}>
-                <td>{formatDate(t.insertedAt)}</td>
-                <td>{KIND_LABELS[t.kind]}</td>
-                <td>{formatPoints(t.points)}</td>
-                <td>{t.externalReference ?? ''}</td>
-                <td>{reasonLabel(t.reason)}</td>
-                <td>
-                  {t.kind !== 'reversal' &&
-                    (reversedIds.has(t.id) ? (
-                      'Reversed'
-                    ) : (
-                      <button
-                        type="button"
-                        aria-label={`Reverse transaction ${t.id}`}
-                        onClick={() => {
-                          setReversed(null)
-                          setReversing(t.id)
-                        }}
-                      >
-                        Reverse
-                      </button>
-                    ))}
-                </td>
+        <TableScroll label="Transactions">
+          <table>
+            <caption>Transactions</caption>
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Type</th>
+                <th scope="col">Points</th>
+                <th scope="col">Reference</th>
+                <th scope="col">Reason</th>
+                <th scope="col">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {items.map((t) => (
+                <tr key={t.id}>
+                  <td>{formatDate(t.insertedAt)}</td>
+                  <td>{KIND_LABELS[t.kind]}</td>
+                  <td>{formatPoints(t.points)}</td>
+                  <td>{t.externalReference ?? ''}</td>
+                  <td>{reasonLabel(t.reason)}</td>
+                  <td>
+                    {t.kind !== 'reversal' &&
+                      (reversedIds.has(t.id) ? (
+                        'Reversed'
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={`Reverse transaction ${t.id}`}
+                          onClick={() => {
+                            setReversed(null)
+                            setReversing(t.id)
+                          }}
+                        >
+                          Reverse
+                        </button>
+                      ))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
       {reversing && (
         <ReversalForm

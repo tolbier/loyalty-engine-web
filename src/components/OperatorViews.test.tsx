@@ -75,6 +75,7 @@ describe('OperatorPartnerList', () => {
 
     const table = await screen.findByRole('table', { name: 'Partners' })
     expect(rowsOf(table)).toEqual([['Acme', 'Acme Points (ACME), Acme Miles (MILES)', '3']])
+    expect(screen.getByRole('region', { name: 'Partners table' })).toContainElement(table)
     await user.click(within(table).getByRole('button', { name: 'Acme' }))
     expect(onSelect).toHaveBeenCalledWith('p-1')
   })
@@ -120,7 +121,7 @@ describe('OperatorPartnerList when empty', () => {
       />,
     )
 
-    expect(await screen.findByText('No partners yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No partners yet.')).toHaveClass('empty-state')
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 })

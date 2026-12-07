@@ -4,6 +4,7 @@ import type { AuditAction, AuditDetails, AuditEntry, Collection, Page } from '..
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
 import { Pagination } from './Pagination.tsx'
+import { TableScroll } from './TableScroll.tsx'
 
 type Props = {
   listAuditEntries: (page?: Page, partnerId?: string) => Promise<Collection<AuditEntry>>
@@ -78,7 +79,7 @@ export function AuditLog({
       )}
       {entries.isPending && <p>Loading the audit log…</p>}
       {entries.isError && <p role="alert">Could not load the audit log: {describeError(entries.error)}.</p>}
-      {entries.isSuccess && entries.data.total === 0 && <p>No actions yet.</p>}
+      {entries.isSuccess && entries.data.total === 0 && <p className="empty-state">No actions yet.</p>}
       {entries.isSuccess && entries.data.total > 0 && (
         <>
           <Pagination
@@ -88,36 +89,38 @@ export function AuditLog({
             noun={['action', 'actions']}
             onPage={onPageChange}
           />
-          <table aria-label="Audit log">
-            <thead>
-              <tr>
-                <th scope="col">When</th>
-                <th scope="col">Who</th>
-                <th scope="col">Partner</th>
-                <th scope="col">Action</th>
-                <th scope="col">Subject</th>
-                <th scope="col">Details</th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.data.items.map((entry) => (
-                <tr key={entry.id}>
-                  <td>{new Date(entry.occurredAt).toLocaleString()}</td>
-                  <td>{actorOf(entry)}</td>
-                  <td>
-                    <PartnerCell partner={entry.partner} onPartner={onPartner} />
-                  </td>
-                  <td>{actionLabels[entry.action]}</td>
-                  <td>
-                    {subjectLabels[entry.subject.type]} {entry.subject.id}
-                  </td>
-                  <td>
-                    <DetailsCell details={entry.details} onMember={onMember} />
-                  </td>
+          <TableScroll label="Audit log">
+            <table aria-label="Audit log">
+              <thead>
+                <tr>
+                  <th scope="col">When</th>
+                  <th scope="col">Who</th>
+                  <th scope="col">Partner</th>
+                  <th scope="col">Action</th>
+                  <th scope="col">Subject</th>
+                  <th scope="col">Details</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {entries.data.items.map((entry) => (
+                  <tr key={entry.id}>
+                    <td>{new Date(entry.occurredAt).toLocaleString()}</td>
+                    <td>{actorOf(entry)}</td>
+                    <td>
+                      <PartnerCell partner={entry.partner} onPartner={onPartner} />
+                    </td>
+                    <td>{actionLabels[entry.action]}</td>
+                    <td>
+                      {subjectLabels[entry.subject.type]} {entry.subject.id}
+                    </td>
+                    <td>
+                      <DetailsCell details={entry.details} onMember={onMember} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </>
       )}
     </section>

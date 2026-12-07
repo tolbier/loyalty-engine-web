@@ -4,6 +4,7 @@ import { ApiError } from '../api/errors.ts'
 import type { PartnerUser } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { describeError } from './describeError.ts'
+import { TableScroll } from './TableScroll.tsx'
 
 type Props = {
   listPartnerUsers: () => Promise<PartnerUser[]>
@@ -35,20 +36,22 @@ export function PartnerUsers({ listPartnerUsers, inviteUser }: Props) {
       {users.isSuccess && (
         <>
           <Invitation inviteUser={inviteUser} onInvited={refresh} />
-          <table aria-label="Users">
-            <thead>
-              <tr>
-                <th scope="col">Email</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.data.map((user) => (
-                <tr key={user.id}>
-                  <td>{user.email}</td>
+          <TableScroll label="Users">
+            <table aria-label="Users">
+              <thead>
+                <tr>
+                  <th scope="col">Email</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {users.data.map((user) => (
+                  <tr key={user.id}>
+                    <td>{user.email}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </>
       )}
     </section>

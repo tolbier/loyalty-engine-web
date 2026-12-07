@@ -3,6 +3,7 @@ import { ApiError } from '../api/errors.ts'
 import type { OperatorPartner } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
+import { TableScroll } from './TableScroll.tsx'
 
 type Props = {
   partnerId: string
@@ -49,24 +50,26 @@ export function OperatorPartnerDetails({ partnerId, getAnyPartner, onBack, onMan
             {partner.data.memberCount} {partner.data.memberCount === 1 ? 'member' : 'members'}
           </p>
           {partner.data.programs.length === 0 ? (
-            <p>No programs yet.</p>
+            <p className="empty-state">No programs yet.</p>
           ) : (
-            <table aria-label="Programs">
-              <thead>
-                <tr>
-                  <th scope="col">Program</th>
-                  <th scope="col">Currency</th>
-                </tr>
-              </thead>
-              <tbody>
-                {partner.data.programs.map((program) => (
-                  <tr key={program.id}>
-                    <td>{program.name}</td>
-                    <td>{program.currency}</td>
+            <TableScroll label="Programs">
+              <table aria-label="Programs">
+                <thead>
+                  <tr>
+                    <th scope="col">Program</th>
+                    <th scope="col">Currency</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {partner.data.programs.map((program) => (
+                    <tr key={program.id}>
+                      <td>{program.name}</td>
+                      <td>{program.currency}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
           )}
         </>
       )}

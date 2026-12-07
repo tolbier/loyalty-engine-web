@@ -4,6 +4,7 @@ import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { formatBalances } from './balances.ts'
 import { describeError } from './describeError.ts'
 import { Pagination } from './Pagination.tsx'
+import { TableScroll } from './TableScroll.tsx'
 
 type Props = {
   listMembers: (page?: Page) => Promise<Collection<Member>>
@@ -39,7 +40,7 @@ function MembersPage({
   onPage: (page: Page) => void
   onSelect: (memberId: string) => void
 }) {
-  if (items.length === 0 && total === 0) return <p>No members yet.</p>
+  if (items.length === 0 && total === 0) return <p className="empty-state">No members yet.</p>
 
   // A page past the last one, for example after members are removed: its page
   // number would be misleading, so offer the first page instead.
@@ -71,28 +72,30 @@ function MembersPage({
   return (
     <>
       {pagination('top')}
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Email</th>
-            <th scope="col">Points</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((member) => (
-            <tr key={member.id}>
-              <td>
-                <button type="button" onClick={() => onSelect(member.id)}>
-                  {member.name}
-                </button>
-              </td>
-              <td>{member.email}</td>
-              <td>{points(member)}</td>
+      <TableScroll label="Members">
+        <table aria-label="Members">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Points</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {items.map((member) => (
+              <tr key={member.id}>
+                <td>
+                  <button type="button" onClick={() => onSelect(member.id)}>
+                    {member.name}
+                  </button>
+                </td>
+                <td>{member.email}</td>
+                <td>{points(member)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
       {pagination('bottom')}
     </>
   )

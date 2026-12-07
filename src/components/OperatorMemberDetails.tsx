@@ -4,6 +4,7 @@ import type { OperatorMember } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
 import { memberBalances } from './OperatorMemberList.tsx'
+import { TableScroll } from './TableScroll.tsx'
 
 type Props = {
   memberId: string
@@ -34,28 +35,30 @@ export function OperatorMemberDetails({ memberId, getAnyMember, onPartner, onBac
         <>
           <h2>{member.data.email}</h2>
           <p>{memberBalances(member.data)}</p>
-          <table aria-label="Enrolments">
-            <thead>
-              <tr>
-                <th scope="col">Partner</th>
-                <th scope="col">Customer reference</th>
-                <th scope="col">Name</th>
-              </tr>
-            </thead>
-            <tbody>
-              {member.data.enrolments.map((enrolment) => (
-                <tr key={enrolment.partnerId}>
-                  <td>
-                    <button type="button" onClick={() => onPartner(enrolment.partnerId)}>
-                      {enrolment.partnerName ?? enrolment.partnerId}
-                    </button>
-                  </td>
-                  <td>{enrolment.customerReference}</td>
-                  <td>{enrolment.name}</td>
+          <TableScroll label="Enrolments">
+            <table aria-label="Enrolments">
+              <thead>
+                <tr>
+                  <th scope="col">Partner</th>
+                  <th scope="col">Customer reference</th>
+                  <th scope="col">Name</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {member.data.enrolments.map((enrolment) => (
+                  <tr key={enrolment.partnerId}>
+                    <td>
+                      <button type="button" onClick={() => onPartner(enrolment.partnerId)}>
+                        {enrolment.partnerName ?? enrolment.partnerId}
+                      </button>
+                    </td>
+                    <td>{enrolment.customerReference}</td>
+                    <td>{enrolment.name}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </>
       )}
     </section>

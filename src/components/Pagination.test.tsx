@@ -64,4 +64,10 @@ describe('Pagination', () => {
 
     expect(screen.queryByText(/Page/)).not.toBeInTheDocument()
   })
+
+  it('lays out its buttons and page text as pagination', () => {
+    renderPagination({})
+
+    expect(screen.getByRole('navigation')).toHaveClass('pagination')
+  })
 })
