@@ -35,14 +35,16 @@ export function WalletList({ memberId, listMemberWallets }: Props) {
           <thead>
             <tr>
               <th scope="col">Wallet</th>
-              <th scope="col">Balance</th>
+              <th scope="col" className="num">
+                Balance
+              </th>
             </tr>
           </thead>
           <tbody>
             {items.map((wallet) => (
               <tr key={wallet.id}>
                 <td>{wallet.id}</td>
-                <td>{formatBalances(wallet.accounts)}</td>
+                <td className="num">{formatBalances(wallet.accounts)}</td>
               </tr>
             ))}
           </tbody>

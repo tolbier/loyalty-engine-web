@@ -78,19 +78,21 @@ function MembersPage({
             <tr>
               <th scope="col">Name</th>
               <th scope="col">Email</th>
-              <th scope="col">Points</th>
+              <th scope="col" className="num">
+                Points
+              </th>
             </tr>
           </thead>
           <tbody>
             {items.map((member) => (
               <tr key={member.id}>
                 <td>
-                  <button type="button" onClick={() => onSelect(member.id)}>
+                  <button type="button" className="link-button" onClick={() => onSelect(member.id)}>
                     {member.name}
                   </button>
                 </td>
                 <td>{member.email}</td>
-                <td>{points(member)}</td>
+                <td className="num">{points(member)}</td>
               </tr>
             ))}
           </tbody>

@@ -272,6 +272,15 @@ Since step 7.6 a *Skip to content* link comes first on every page: hidden
 until it takes the focus, it moves the keyboard past the header to `main`,
 `#content`, which takes the focus without drawing a ring.
 
+Since step 7.8 the lists are lighter to scan. `formatNumber`, in
+`components/numbers.ts`, separates the thousands of every figure, as
+*5,345,357*, in the tables, the balances, the points moved, the audit log's
+details, and the cards. Figure columns take `num`, aligned to the right
+with digits of one width. A button that opens a page, such as a partner's or
+a member's name in a list, takes `link-button` and reads as a link, while
+actions keep the button style. `Pagination` shows its buttons only when
+there is more than one page.
+
 ## Data flow
 
 TanStack Query holds the data of the API (D15). A view asks for its data with

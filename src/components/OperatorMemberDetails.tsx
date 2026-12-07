@@ -48,7 +48,11 @@ export function OperatorMemberDetails({ memberId, getAnyMember, onPartner, onBac
                 {member.data.enrolments.map((enrolment) => (
                   <tr key={enrolment.partnerId}>
                     <td>
-                      <button type="button" onClick={() => onPartner(enrolment.partnerId)}>
+                      <button
+                        type="button"
+                        className="link-button"
+                        onClick={() => onPartner(enrolment.partnerId)}
+                      >
                         {enrolment.partnerName ?? enrolment.partnerId}
                       </button>
                     </td>

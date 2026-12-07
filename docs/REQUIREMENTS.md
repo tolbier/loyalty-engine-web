@@ -278,7 +278,7 @@ semantic HTML the views already have.
   with its partner, which opens the partner's details, and their points
   earned, redeemed, and outstanding. The *Partners* tab keeps the onboarding
   form and the list of partners only.
-- [ ] **7.8** Polish the lists: names that open a page show as links rather
+- [x] **7.8** Polish the lists: names that open a page show as links rather
   than bordered buttons, figures align to the right with thousands
   separators, and a single page shows no *Previous* and *Next* buttons.
 

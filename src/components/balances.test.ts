@@ -15,4 +15,8 @@ describe('formatBalances', () => {
   it('says there are no points when there are no accounts', () => {
     expect(formatBalances([])).toBe('No points')
   })
+
+  it('separates the thousands', () => {
+    expect(formatBalances([{ currency: 'ACME', balance: 5324034 }])).toBe('5,324,034 ACME')
+  })
 })
