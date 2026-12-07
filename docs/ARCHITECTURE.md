@@ -70,7 +70,7 @@ and operators, who land on the Operator section first (D20, D22).
 | `/` | Redirects to the user's first section, to `/sign-in` without a session, or says no section is open |
 | `/operator` | The home page, *Platform*: the platform's totals and every program's points, each opening its partner |
 | `/operator/partners?page&size` | The onboarding form and every partner, a page at a time, with its programs and members |
-| `/operator/partners/:id` | A partner's programs and number of members, *Manage as*, and its activity |
+| `/operator/partners/:id?page&size` | A partner's name, *Manage as*, and *Audit log*; its latest transactions and members, a page at a time; and its cards |
 | `/operator/partners/:id/manage/*` | The Partner section for that partner, under the notice *Acting for* |
 | `/operator/members` | Every member, with their partners and balances in every program, searchable by email with `?email=` |
 | `/operator/members/:id` | A member's enrolments, each opening its partner, and balances |
@@ -135,9 +135,8 @@ access on its endpoints, which until then still answer without a session.
 | `OperatorMemberList` | Every member with their partners, each opening its details, and balances in every program, a page at a time | `listAllMembers` |
 | `MemberFilters`, `AuditFilters` | The *Filters* widgets: the members' search by email, and the audit log's partner | `listAllPartners` |
 | `OperatorMemberDetails` | A member's balances and enrolments, each opening its partner, or not found | `getAnyMember` |
-| `Overview` | The number of members and the points earned, redeemed, and outstanding per program | `getActivity` |
+| `Overview` | The number of members, and a card per program with its points earned, redeemed, and outstanding | `getActivity` |
 | `LatestTransactions` | The latest transactions, each opening its member | `getActivity` |
-| `Dashboard` | `Overview` and `LatestTransactions` together, in a partner's details | `getActivity` |
 | `PageLayout` | A page's body and its side column of widgets | — |
 | `EnrolmentForm` | *Enrol a customer*: customer reference, name, and email (API D46), with errors on their fields | `enrolMember` |
 | `MemberList` | A page of members with their points, and navigation | `listMembers` |
@@ -307,9 +306,10 @@ the cards, and the short tables:
 | *Audit log* | The entries | *Filters*: the partner |
 | *API keys* | The keys | The new key's form |
 | *Users* | The users | The invitation |
+| A partner, for the operator | *Latest transactions*, the members | The *Members* card, a card per program |
 
 `Dashboard` splits into `Overview`, the figures, and `LatestTransactions`,
-which share the activity's query; a partner's details show both together.
+which share the activity's query.
 Forms in the column put their labels above full-width fields, and a single
 page of members shows its page text once, above the list.
 
@@ -333,6 +333,15 @@ for another page from 1 to the last; the page is asked for once, at the size of
 the pages, and any other number restores the current one. The row reads *Page
 [n] of N* and *Go*, between the buttons, and ends with the count, such as *102
 members*. A single page still shows its text only.
+
+Since step 7.13 a partner's details for the operator show each fact once.
+`OperatorPartnerDetails` keeps its name, *Manage as*, and *Audit log*, and,
+within its `PartnerScope`, the body holds its latest transactions and its
+members, a page at a time with the page in the URL, each opening their
+details in the Operator section, while the side column holds `Overview`
+untitled: the *Members* card and a card per program with its points earned,
+redeemed, and outstanding. The programs' tables and the members' line are
+gone, and the Partner section's *Overview* shows the same program cards.
 
 ## Data flow
 

@@ -12,8 +12,9 @@ import {
 } from 'react-router'
 import type { ApiClient } from '../api/client.ts'
 import { AuditLog } from '../components/AuditLog.tsx'
-import { Dashboard } from '../components/Dashboard.tsx'
+import { LatestTransactions, Overview } from '../components/Dashboard.tsx'
 import { AuditFilters, MemberFilters } from '../components/Filters.tsx'
+import { MemberList } from '../components/MemberList.tsx'
 import { OnboardingForm } from '../components/OnboardingForm.tsx'
 import { OperatorMemberDetails } from '../components/OperatorMemberDetails.tsx'
 import { OperatorMemberList } from '../components/OperatorMemberList.tsx'
@@ -128,7 +129,11 @@ function PartnersRoute({ api }: Props) {
 function PartnerRoute({ api }: Props) {
   const { partnerId = '' } = useParams()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const page = useMemo(() => pageFrom(params), [params])
   const scoped = useMemo(() => api.forPartner(partnerId), [api, partnerId])
+  const openMember = (id: string) => navigate(memberPath(id))
+
   return (
     <>
       <OperatorPartnerDetails
@@ -139,7 +144,15 @@ function PartnerRoute({ api }: Props) {
         onAuditLog={(id) => navigate(`${auditPath}?partner=${encodeURIComponent(id)}`)}
       />
       <PartnerScope partnerId={partnerId}>
-        <Dashboard getActivity={scoped.getActivity} onSelect={(id) => navigate(memberPath(id))} />
+        <PageLayout side={<Overview getActivity={scoped.getActivity} titled={false} />}>
+          <LatestTransactions getActivity={scoped.getActivity} onSelect={openMember} />
+          <MemberList
+            listMembers={scoped.listMembers}
+            page={page}
+            onPageChange={({ number, size }) => setParams({ page: String(number), size: String(size) })}
+            onSelect={openMember}
+          />
+        </PageLayout>
       </PartnerScope>
     </>
   )

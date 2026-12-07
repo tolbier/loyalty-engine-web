@@ -300,7 +300,7 @@ semantic HTML the views already have.
   with the current page's number to go to any page, by its arrows at once or
   by a number typed with Enter or *Go*, with the count at the row's end, in
   the one `Pagination` that every paginated list shares.
-- [ ] **7.13** Lay out a partner's details for the operator as a body of its
+- [x] **7.13** Lay out a partner's details for the operator as a body of its
   latest transactions and its members, a page at a time, each opening their
   details, and a side column of a *Members* card and a card per program with
   its points earned, redeemed, and outstanding, which replace the programs'

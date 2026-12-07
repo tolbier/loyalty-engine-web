@@ -3,7 +3,6 @@ import { ApiError } from '../api/errors.ts'
 import type { OperatorPartner } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
-import { TableScroll } from './TableScroll.tsx'
 
 type Props = {
   partnerId: string
@@ -16,9 +15,9 @@ type Props = {
 }
 
 /**
- * One partner, its programs, and its number of members, for the operator (API
- * D49), who can manage it as its staff would (API D52) and read its audit
- * log (API D57).
+ * One partner's name for the operator (API D49), who can manage it as its
+ * staff would (API D52) and read its audit log (API D57); its figures, its
+ * activity, and its members follow it (D25).
  */
 export function OperatorPartnerDetails({ partnerId, getAnyPartner, onBack, onManage, onAuditLog }: Props) {
   const partner = useQuery({
@@ -46,31 +45,6 @@ export function OperatorPartnerDetails({ partnerId, getAnyPartner, onBack, onMan
           <button type="button" onClick={() => onAuditLog(partner.data.id)}>
             Audit log
           </button>
-          <p>
-            {partner.data.memberCount} {partner.data.memberCount === 1 ? 'member' : 'members'}
-          </p>
-          {partner.data.programs.length === 0 ? (
-            <p className="empty-state">No programs yet.</p>
-          ) : (
-            <TableScroll label="Programs">
-              <table aria-label="Programs">
-                <thead>
-                  <tr>
-                    <th scope="col">Program</th>
-                    <th scope="col">Currency</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {partner.data.programs.map((program) => (
-                    <tr key={program.id}>
-                      <td>{program.name}</td>
-                      <td>{program.currency}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableScroll>
-          )}
         </>
       )}
     </section>
