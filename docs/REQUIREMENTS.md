@@ -300,6 +300,11 @@ semantic HTML the views already have.
   with the current page's number to go to any page, by its arrows at once or
   by a number typed with Enter or *Go*, with the count at the row's end, in
   the one `Pagination` that every paginated list shares.
+- [ ] **7.13** Lay out a partner's details for the operator as a body of its
+  latest transactions and its members, a page at a time, each opening their
+  details, and a side column of a *Members* card and a card per program with
+  its points earned, redeemed, and outstanding, which replace the programs'
+  two tables; the Partner section's overview shows the same cards.
 
 Acceptance: every view has a consistent, responsive layout, every text meets
 WCAG AA contrast, and the app is usable with the keyboard alone and passes
