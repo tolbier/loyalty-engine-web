@@ -135,6 +135,10 @@ describe('AuditLog', () => {
                 currency: 'GLOB',
               }),
               at('e-4', 'points_earned', {}),
+              {
+                ...at('e-5', 'user_invited', { email: 'lin@acme.com' }),
+                subject: { type: 'users', id: 'u-2' },
+              },
             ]),
           )
         }
@@ -147,7 +151,9 @@ describe('AuditLog', () => {
       'bob@example.com · customer C-1',
       'Globex · Globex Miles (GLOB)',
       '—',
+      'lin@acme.com',
     ])
+    expect(rowsOf(table)[4]!.slice(3, 5)).toEqual(['Invited a user', 'User u-2'])
 
     await user.click(screen.getByRole('button', { name: 'bob@example.com' }))
     expect(onMember).toHaveBeenCalledWith('m-2')

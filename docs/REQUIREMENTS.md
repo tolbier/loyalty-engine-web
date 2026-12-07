@@ -242,7 +242,7 @@ Starts after the API's operator views (API step 7.10).
 - [x] **6.10** Show each audit entry's details in the audit log: the member,
   points, and program of a movement, and what each other action names (API
   step 7.23).
-- [ ] **6.11** Show a colleague's invitation in the audit log: the
+- [x] **6.11** Show a colleague's invitation in the audit log: the
   `user_invited` action, its `users` subject, and the invited user's email
   (API step 7.14).
 - [ ] **6.12** Add a Users page to the Partner section: list the partner's

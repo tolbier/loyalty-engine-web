@@ -433,6 +433,11 @@ member's email is a button that opens their details at
 `/operator/members/:id`, and an entry recorded before the API kept details
 shows a dash. The client checks each field it reads when present.
 
+Since step 6.11 the log also shows a colleague's invitation (API step 7.14,
+API D59): the action *Invited a user*, its subject *User* with the invited
+user's id, and their email as its details, without a link, since an invited
+user is not a member.
+
 ## Code quality
 
 Biome lints and formats the code, configured in `biome.json` to match its
