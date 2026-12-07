@@ -95,5 +95,5 @@ function NotFound() {
 function OwnPartnerSection({ api }: { api: ApiClient }) {
   const session = useSession(api)
   const partnerUser = session.data?.user.roles.includes('partner_user') ?? false
-  return <PartnerSection api={api} managesApiKeys={partnerUser} />
+  return <PartnerSection api={api} managesPartner={partnerUser} />
 }

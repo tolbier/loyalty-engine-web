@@ -76,6 +76,7 @@ and operators, who land on the Operator section first (D20, D22).
 | `/partner` | The overview, the member form, and the first page of members |
 | `/partner?page=2&size=10` | That page of members |
 | `/partner/members/:id` | A member's details, wallets, and balances |
+| `/partner/users` | The partner's users, and a form that invites a colleague |
 | `/sign-in` | The form that requests a sign-in link |
 | `/sign-in#token=…` | The page an emailed link opens: it signs in and goes to `/` |
 | Any other path | A not-found page with a link to `/` |
@@ -101,6 +102,7 @@ flowchart TD
   Partner -->|no session| Request
   Partner -->|role not allowed| NotAvailable[section not available]
   Partner -->|select or create a member| Member["/partner/members/:id"]
+  Partner -->|Users| Users["/partner/users"]
   Member -->|back| Partner
   Unknown["unknown path"] --> NotFound[not-found page]
   Email[emailed link] --> SignIn["/sign-in#token"]
@@ -135,6 +137,7 @@ access on its endpoints, which until then still answer without a session.
 | `WalletList` | Each wallet's balances per currency | None |
 | `TransactionForm` | The form to earn or redeem points in a wallet, in a program of the partner | `earnPoints`, `redeemPoints` |
 | `TransactionHistory` | A page of a wallet's transactions, and the reversal form | `listWalletTransactions`, `reverseTransaction` |
+| `PartnerUsers` | The partner's users, oldest first, by email; a form that invites a colleague by email, says they will get an email to sign in, and reloads the list; a taken or invalid email shown on its field | `listPartnerUsers`, `inviteUser` |
 | `ApiKeys` | The partner's API keys with their prefix, last use, and status; a form that shows a new key's secret once; revocation after a confirmation; revoked keys hidden until *Show revoked* | `listApiKeys`, `createApiKey`, `revokeApiKey` |
 | `SessionBar` | Who is signed in and *Sign out*, or a *Sign in* link | `getCurrentUser`, `signOut` |
 | `SignInPage` | The link request form, or the sign-in of an opened link | `requestSignInLink`, `signIn` |
@@ -158,6 +161,15 @@ partner (API D47). A new key's secret stays on screen, with a copy button and a
 warning, until the user says it is stored; the cache and the list never hold it.
 Revoking asks for a confirmation in the key's row, and a revoked key stays
 listed with its date, hidden until the user checks *Show revoked*.
+
+Since step 6.12 the same navigation opens *Users* at `/partner/users`, or under
+the managed partner's path for an operator (API steps 7.14 and 7.24, API D59).
+`PartnerUsers` lists the partner's users from `GET /api/v1/users` and invites
+a colleague with `POST /api/v1/users`: the email is trimmed and required
+before sending, a `422` on `/data/attributes/email`, such as a taken email,
+shows on the field, and a success says the colleague will get an email to sign
+in and reloads the list. `PartnerSection`'s `managesPartner` offers both pages
+to a partner user and to an operator managing a partner.
 
 Since step 5.7 the overview reads the partner's activity summary, `GET
 /api/v1/activity` (API steps 7.11 and 7.16, API D50), in one request: the
@@ -186,6 +198,7 @@ already has the key, and refetches when the key is invalidated.
 | `['operator', 'reconciliation']` | The ledger's reconciliation, which *Run again* refetches | `getReconciliation` |
 | `['partner', scope, 'members', 'activity']` | The partner's activity summary | `getActivity` |
 | `['partner', scope, 'members', 'one', id, 'wallets', page]` | A page of a member's wallets | `listMemberWallets` |
+| `['partner', scope, 'users']` | The partner's users | `listPartnerUsers` |
 | `['partner', scope, 'apiKeys']` | The partner's API keys, without secrets | `listApiKeys` |
 | `['partner', scope, 'programs']` | The partner's programs, up to 100 | `listPrograms` |
 | `['partner', scope, 'members', 'wallet', id, 'transactions', page]` | A page of a wallet's transactions | `listWalletTransactions` |

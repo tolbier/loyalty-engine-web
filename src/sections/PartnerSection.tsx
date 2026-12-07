@@ -7,6 +7,7 @@ import { Dashboard } from '../components/Dashboard.tsx'
 import { EnrolmentForm } from '../components/EnrolmentForm.tsx'
 import { MemberDetails } from '../components/MemberDetails.tsx'
 import { MemberList } from '../components/MemberList.tsx'
+import { PartnerUsers } from '../components/PartnerUsers.tsx'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { pageFrom } from './pageFrom.ts'
 
@@ -14,8 +15,8 @@ type Props = {
   api: ApiMethods
   /** Where the section is mounted: `/partner`, or the managed partner's path for an operator. */
   basePath?: string
-  /** Whether the user manages the partner's API keys, which an operator of no chosen partner cannot. */
-  managesApiKeys: boolean
+  /** Whether the user manages the partner's API keys and users, which an operator of no chosen partner cannot. */
+  managesPartner: boolean
 }
 
 type RouteProps = { api: ApiMethods }
@@ -24,19 +25,21 @@ const BasePath = createContext('/partner')
 
 /**
  * The partner staff's section: the overview and the members, one member's
- * details, and the partner's API keys (API D47) for those who manage them.
+ * details, and the partner's API keys (API D47) and users (API D59) for
+ * those who manage the partner.
  * A partner user works for their partner at `/partner`; an operator works for
  * a partner they choose under its path, with a client that names it (API D52).
  */
-export function PartnerSection({ api, basePath = '/partner', managesApiKeys }: Props) {
+export function PartnerSection({ api, basePath = '/partner', managesPartner }: Props) {
   return (
     <BasePath.Provider value={basePath}>
-      {managesApiKeys && (
+      {managesPartner && (
         <nav aria-label="Partner">
           <NavLink to={basePath} end>
             Members
           </NavLink>{' '}
-          <NavLink to={`${basePath}/api-keys`}>API keys</NavLink>
+          <NavLink to={`${basePath}/api-keys`}>API keys</NavLink>{' '}
+          <NavLink to={`${basePath}/users`}>Users</NavLink>
         </nav>
       )}
       <Routes>
@@ -51,6 +54,10 @@ export function PartnerSection({ api, basePath = '/partner', managesApiKeys }: P
               revokeApiKey={api.revokeApiKey}
             />
           }
+        />
+        <Route
+          path="users"
+          element={<PartnerUsers listPartnerUsers={api.listPartnerUsers} inviteUser={api.inviteUser} />}
         />
       </Routes>
     </BasePath.Provider>
