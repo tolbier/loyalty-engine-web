@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import type { AuditAction, AuditEntry, Collection, Page } from '../api/types.ts'
+import type { ReactNode } from 'react'
+import type { AuditAction, AuditDetails, AuditEntry, Collection, Page } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
 import { Pagination } from './Pagination.tsx'
@@ -15,6 +16,8 @@ type Props = {
   onPartner: (partnerId: string) => void
   /** Shows every partner's entries again. */
   onShowAll: () => void
+  /** Opens a member's details. */
+  onMember: (memberId: string) => void
 }
 
 const actionLabels: Record<AuditAction, string> = {
@@ -43,9 +46,18 @@ const actorOf = ({ actor }: AuditEntry) =>
 /**
  * The audit log for the operator (API D57): who did what, for which partner,
  * on what, and when, newest first, a page at a time, of every partner or of
- * one. Each entry's partner opens its details.
+ * one, with what each action changed as it was then (API D58). Each entry's
+ * partner and member open their details.
  */
-export function AuditLog({ listAuditEntries, page, partnerId, onPageChange, onPartner, onShowAll }: Props) {
+export function AuditLog({
+  listAuditEntries,
+  page,
+  partnerId,
+  onPageChange,
+  onPartner,
+  onShowAll,
+  onMember,
+}: Props) {
   const entries = useQuery({
     queryKey: queryKeys.operator.auditEntries(page, partnerId),
     queryFn: () => listAuditEntries(page, partnerId),
@@ -82,6 +94,7 @@ export function AuditLog({ listAuditEntries, page, partnerId, onPageChange, onPa
                 <th scope="col">Partner</th>
                 <th scope="col">Action</th>
                 <th scope="col">Subject</th>
+                <th scope="col">Details</th>
               </tr>
             </thead>
             <tbody>
@@ -95,6 +108,9 @@ export function AuditLog({ listAuditEntries, page, partnerId, onPageChange, onPa
                   <td>{actionLabels[entry.action]}</td>
                   <td>
                     {subjectLabels[entry.subject.type]} {entry.subject.id}
+                  </td>
+                  <td>
+                    <DetailsCell details={entry.details} onMember={onMember} />
                   </td>
                 </tr>
               ))}
@@ -120,4 +136,27 @@ function PartnerCell({
       {partner.name ?? partner.id}
     </button>
   )
+}
+
+/**
+ * What an entry's action changed: a movement's amount, program, and member,
+ * an enrolment's member, a key's or token's name, or an onboarding's partner
+ * and program; a dash when the entry has none.
+ */
+function DetailsCell({ details, onMember }: { details: AuditDetails; onMember: (memberId: string) => void }) {
+  const { member } = details
+  const parts: ReactNode[] = []
+  if (details.amount !== undefined) parts.push(`${details.amount} ${details.currency}, ${details.program}`)
+  if (details.partner) parts.push(`${details.partner} · ${details.program} (${details.currency})`)
+  if (details.name) parts.push(details.name)
+  if (member)
+    parts.push(
+      <button key="member" type="button" onClick={() => onMember(member.id)}>
+        {member.email}
+      </button>,
+    )
+  if (details.customerReference) parts.push(`customer ${details.customerReference}`)
+  if (details.reversedTransactionId) parts.push(`reverses ${details.reversedTransactionId}`)
+  if (parts.length === 0) return '—'
+  return parts.flatMap((part, index) => (index === 0 ? [part] : [' · ', part]))
 }

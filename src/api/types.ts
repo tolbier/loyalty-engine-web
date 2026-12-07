@@ -201,6 +201,26 @@ export type AuditEntry = {
   actor: { type: (typeof AUDIT_ACTOR_TYPES)[number]; id: string; label: string }
   partner: { id: string; name: string | null } | null
   subject: { type: (typeof AUDIT_SUBJECT_TYPES)[number]; id: string }
+  details: AuditDetails
+}
+
+/**
+ * What an audit entry's action changed, as it was then (API D58); each action
+ * names only its own fields, and an entry recorded before API step 7.23 none.
+ */
+export type AuditDetails = {
+  /** A movement's or an enrolment's member. */
+  member?: { id: string; email: string }
+  /** A movement's signed amount, currency, and program. */
+  amount?: number
+  currency?: string
+  program?: string
+  reversedTransactionId?: string
+  customerReference?: string
+  /** An API key's or a personal token's name. */
+  name?: string
+  /** An onboarded partner's name, with its program and currency. */
+  partner?: string
 }
 
 /** The kinds of discrepancy the reconciliation finds (API D55). */

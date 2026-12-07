@@ -201,6 +201,7 @@ function AuditRoute({ api }: Props) {
       }
       onPartner={(id) => navigate(partnerPath(id))}
       onShowAll={() => setParams({})}
+      onMember={(id) => navigate(memberPath(id))}
     />
   )
 }

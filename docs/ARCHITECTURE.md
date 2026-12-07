@@ -95,6 +95,7 @@ flowchart TD
   Operator -->|Audit log| Audit["/operator/audit?partner&page&size"]
   OperatorPartner -->|Audit log| Audit
   Audit -->|select an entry's partner| OperatorPartner
+  Audit -->|select an entry's member| OperatorMember
   Root -->|no session| Request
   Root -->|no allowed section| NoSections[no sections message]
   Partner -->|no session| Request
@@ -423,6 +424,14 @@ actor, or subject type it does not know with a `ResponseFormatError`.
 `AuditLog.test.tsx` covers the component, `client.test.ts` the document,
 `OperatorViews.test.tsx` the partner's button, and `App.test.tsx` the
 navigation and the URL.
+
+Since step 6.10 each entry also shows its *Details* (API step 7.23, API
+D58): a movement's signed amount, currency, and program, its member, and the
+transaction a reversal reverses; an enrolment's member and customer
+reference; a key's or token's name; an onboarding's partner and program. A
+member's email is a button that opens their details at
+`/operator/members/:id`, and an entry recorded before the API kept details
+shows a dash. The client checks each field it reads when present.
 
 ## Code quality
 

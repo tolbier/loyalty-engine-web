@@ -25,6 +25,12 @@ const earned: AuditEntry = {
   actor: { type: 'apiKeys', id: 'k-1', label: 'POS' },
   partner: { id: 'p-1', name: 'Acme' },
   subject: { type: 'transactions', id: 't-1' },
+  details: {
+    member: { id: 'm-1', email: 'ada@example.com' },
+    amount: 50,
+    currency: 'ACME',
+    program: 'Acme Points',
+  },
 }
 
 const tokenCreated: AuditEntry = {
@@ -34,6 +40,7 @@ const tokenCreated: AuditEntry = {
   actor: { type: 'users', id: 'u-1', label: 'ada@example.com' },
   partner: null,
   subject: { type: 'personalTokens', id: 'pt-1' },
+  details: { name: 'CLI' },
 }
 
 const props = {
@@ -42,6 +49,7 @@ const props = {
   onPageChange: vi.fn(),
   onPartner: vi.fn(),
   onShowAll: vi.fn(),
+  onMember: vi.fn(),
 }
 
 describe('AuditLog', () => {
@@ -58,8 +66,8 @@ describe('AuditLog', () => {
 
     const table = await screen.findByRole('table', { name: 'Audit log' })
     expect(rowsOf(table).map((row) => row.slice(1))).toEqual([
-      ['POS (API key)', 'Acme', 'Earned points', 'Transaction t-1'],
-      ['ada@example.com', '—', 'Created a personal token', 'Personal token pt-1'],
+      ['POS (API key)', 'Acme', 'Earned points', 'Transaction t-1', '50 ACME, Acme Points · ada@example.com'],
+      ['ada@example.com', '—', 'Created a personal token', 'Personal token pt-1', 'CLI'],
     ])
     expect(rowsOf(table)[0]![0]).toBe(new Date(earned.occurredAt).toLocaleString())
 
@@ -94,5 +102,54 @@ describe('AuditLog', () => {
 
     renderWithQueries(<AuditLog {...props} listAuditEntries={() => Promise.reject(new NetworkError())} />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the audit log')
+  })
+
+  it('describes each action by its details, and opens a movement’s member', async () => {
+    const user = userEvent.setup()
+    const onMember = vi.fn()
+    const at = (id: string, action: AuditEntry['action'], details: AuditEntry['details']): AuditEntry => ({
+      ...earned,
+      id,
+      action,
+      details,
+    })
+    renderWithQueries(
+      <AuditLog
+        {...props}
+        onMember={onMember}
+        listAuditEntries={() =>
+          Promise.resolve(
+            collection([
+              at('e-1', 'transaction_reversed', {
+                ...earned.details,
+                amount: -50,
+                reversedTransactionId: 't-0',
+              }),
+              at('e-2', 'member_enrolled', {
+                member: { id: 'm-2', email: 'bob@example.com' },
+                customerReference: 'C-1',
+              }),
+              at('e-3', 'partner_onboarded', {
+                partner: 'Globex',
+                program: 'Globex Miles',
+                currency: 'GLOB',
+              }),
+              at('e-4', 'points_earned', {}),
+            ]),
+          )
+        }
+      />,
+    )
+
+    const table = await screen.findByRole('table', { name: 'Audit log' })
+    expect(rowsOf(table).map((row) => row[5])).toEqual([
+      '-50 ACME, Acme Points · ada@example.com · reverses t-0',
+      'bob@example.com · customer C-1',
+      'Globex · Globex Miles (GLOB)',
+      '—',
+    ])
+
+    await user.click(screen.getByRole('button', { name: 'bob@example.com' }))
+    expect(onMember).toHaveBeenCalledWith('m-2')
   })
 })
