@@ -860,7 +860,7 @@ describe('operator views', () => {
     ])
   })
 
-  it('searches members by a part of their email, a page at a time', async () => {
+  it('filters members by a part of their email and by a partner, a page at a time', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [operatorAda],
@@ -870,10 +870,10 @@ describe('operator views', () => {
       }),
     )
 
-    await api.listAllMembers({ number: 2, size: 10 }, 'ada+1@')
+    await api.listAllMembers({ number: 2, size: 10 }, { email: 'ada+1@', partnerId: 'p-1' })
 
     expect(fetch.mock.calls[0]![0]).toBe(
-      'http://api.test/api/v1/operator/members?page%5Bnumber%5D=2&page%5Bsize%5D=10&filter%5Bemail%5D=ada%2B1%40',
+      'http://api.test/api/v1/operator/members?page%5Bnumber%5D=2&page%5Bsize%5D=10&filter%5Bemail%5D=ada%2B1%40&filter%5Bpartner%5D=p-1',
     )
   })
 

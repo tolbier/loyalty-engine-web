@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { type FormEvent, type ReactNode, useEffect, useId, useState } from 'react'
-import type { Collection, OperatorPartner, Page } from '../api/types.ts'
+import type { Collection, MemberFilter, OperatorPartner, Page } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 
 /** The partners the audit log's filter offers: the API's largest page (D25). */
@@ -17,20 +17,60 @@ function FiltersWidget({ children }: { children: ReactNode }) {
   )
 }
 
-/** The operator's search of members by email, which follows the URL's, as going back changes it. */
-export function MemberFilters({
-  email,
-  onSearch,
-}: {
-  email: string | undefined
-  onSearch: (email: string) => void
-}) {
-  const [text, setText] = useState(email ?? '')
-  useEffect(() => setText(email ?? ''), [email])
+type PartnerOptionsProps = {
+  listAllPartners: (page?: Page) => Promise<Collection<OperatorPartner>>
+  /** The chosen partner, or undefined for every partner. */
+  partnerId: string | undefined
+  onPartnerChange: (partnerId: string | undefined) => void
+}
+
+/**
+ * The choice of a partner, or every partner, among the first page of the
+ * operator's partners; a chosen partner past it stays chosen.
+ */
+function PartnerSelect({ listAllPartners, partnerId, onPartnerChange }: PartnerOptionsProps) {
+  const id = useId()
+  const partners = useQuery({
+    queryKey: queryKeys.operator.partners(PARTNERS_PAGE),
+    queryFn: () => listAllPartners(PARTNERS_PAGE),
+  })
+  const items = partners.data?.items ?? []
+  const listed = items.some((partner) => partner.id === partnerId)
+
+  return (
+    <p>
+      <label htmlFor={id}>Partner</label>
+      <select id={id} value={partnerId ?? ''} onChange={(e) => onPartnerChange(e.target.value || undefined)}>
+        <option value="">Every partner</option>
+        {partnerId && !listed && <option value={partnerId}>The chosen partner</option>}
+        {items.map((partner) => (
+          <option key={partner.id} value={partner.id}>
+            {partner.name}
+          </option>
+        ))}
+      </select>
+    </p>
+  )
+}
+
+type MemberFiltersProps = Pick<PartnerOptionsProps, 'listAllPartners'> & {
+  /** The filters of the URL, which these follow, as going back changes them. */
+  filter: MemberFilter
+  /** Applies new filters; an empty email or no partner drops that filter. */
+  onFilter: (filter: MemberFilter) => void
+}
+
+/**
+ * The operator's filters of members: a search by email, applied with
+ * *Search*, and a partner, applied when chosen, each keeping the other.
+ */
+export function MemberFilters({ listAllPartners, filter, onFilter }: MemberFiltersProps) {
+  const [text, setText] = useState(filter.email ?? '')
+  useEffect(() => setText(filter.email ?? ''), [filter.email])
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    onSearch(text.trim())
+    onFilter({ ...filter, email: text.trim() || undefined })
   }
 
   return (
@@ -42,6 +82,11 @@ export function MemberFilters({
               Email <input type="search" value={text} onChange={(event) => setText(event.target.value)} />
             </label>
           </p>
+          <PartnerSelect
+            listAllPartners={listAllPartners}
+            partnerId={filter.partnerId}
+            onPartnerChange={(partnerId) => onFilter({ ...filter, partnerId })}
+          />
           <button type="submit">Search</button>
         </form>
       </search>
@@ -49,45 +94,11 @@ export function MemberFilters({
   )
 }
 
-type AuditFiltersProps = {
-  listAllPartners: (page?: Page) => Promise<Collection<OperatorPartner>>
-  /** The partner whose entries to show, or undefined for every partner's. */
-  partnerId: string | undefined
-  onPartnerChange: (partnerId: string | undefined) => void
-}
-
-/**
- * The choice of the partner whose audit log to show, or every partner's,
- * among the first page of the operator's partners; a chosen partner past it
- * stays chosen.
- */
-export function AuditFilters({ listAllPartners, partnerId, onPartnerChange }: AuditFiltersProps) {
-  const id = useId()
-  const partners = useQuery({
-    queryKey: queryKeys.operator.partners(PARTNERS_PAGE),
-    queryFn: () => listAllPartners(PARTNERS_PAGE),
-  })
-  const items = partners.data?.items ?? []
-  const listed = items.some((partner) => partner.id === partnerId)
-
+/** The choice of the partner whose audit log to show, or every partner's. */
+export function AuditFilters(props: PartnerOptionsProps) {
   return (
     <FiltersWidget>
-      <p>
-        <label htmlFor={id}>Partner</label>
-        <select
-          id={id}
-          value={partnerId ?? ''}
-          onChange={(e) => onPartnerChange(e.target.value || undefined)}
-        >
-          <option value="">Every partner</option>
-          {partnerId && !listed && <option value={partnerId}>The chosen partner</option>}
-          {items.map((partner) => (
-            <option key={partner.id} value={partner.id}>
-              {partner.name}
-            </option>
-          ))}
-        </select>
-      </p>
+      <PartnerSelect {...props} />
     </FiltersWidget>
   )
 }

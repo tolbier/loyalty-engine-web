@@ -1,4 +1,4 @@
-import type { Page } from '../api/types.ts'
+import type { MemberFilter, Page } from '../api/types.ts'
 
 /**
  * The cache keys of the API's resources. A key's prefix covers everything
@@ -16,8 +16,8 @@ export const queryKeys = {
     summary: ['operator', 'partners', 'summary'] as const,
     partners: (page: Page | undefined) => ['operator', 'partners', page ?? null] as const,
     partner: (id: string) => ['operator', 'partner', id] as const,
-    members: (page: Page | undefined, email?: string) =>
-      ['operator', 'members', email ?? null, page ?? null] as const,
+    members: (page: Page | undefined, { email, partnerId }: MemberFilter = {}) =>
+      ['operator', 'members', email ?? null, partnerId ?? null, page ?? null] as const,
     member: (id: string) => ['operator', 'member', id] as const,
     // The audit log, a page at a time, of every partner or of one.
     auditEntries: (page: Page | undefined, partnerId?: string) =>
