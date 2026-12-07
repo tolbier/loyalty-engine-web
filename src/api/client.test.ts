@@ -1044,6 +1044,12 @@ describe('listAuditEntries', () => {
       actor: { type: 'apiKeys', id: 'k-1', label: 'POS' },
       partner: { id: 'p-1', name: 'Acme' },
       subject: { type: 'transactions', id: 't-1' },
+      details: {
+        member: { id: 'm-1', email: 'ada@example.com' },
+        amount: 50,
+        currency: 'ACME',
+        program: 'Acme Points',
+      },
     },
   }
 
@@ -1067,6 +1073,12 @@ describe('listAuditEntries', () => {
         actor: { type: 'apiKeys', id: 'k-1', label: 'POS' },
         partner: { id: 'p-1', name: 'Acme' },
         subject: { type: 'transactions', id: 't-1' },
+        details: {
+          member: { id: 'm-1', email: 'ada@example.com' },
+          amount: 50,
+          currency: 'ACME',
+          program: 'Acme Points',
+        },
       },
       {
         id: 'e-2',
@@ -1075,6 +1087,12 @@ describe('listAuditEntries', () => {
         actor: { type: 'apiKeys', id: 'k-1', label: 'POS' },
         partner: null,
         subject: { type: 'transactions', id: 't-1' },
+        details: {
+          member: { id: 'm-1', email: 'ada@example.com' },
+          amount: 50,
+          currency: 'ACME',
+          program: 'Acme Points',
+        },
       },
     ])
     expect(fetch.mock.calls[0]![0]).toBe(
@@ -1092,5 +1110,21 @@ describe('listAuditEntries', () => {
     )
 
     await expect(api.listAuditEntries()).rejects.toBeInstanceOf(ResponseFormatError)
+  })
+
+  it('reads an entry recorded before its details as having none', async () => {
+    const { attributes } = entry
+    const { details: _details, ...withoutDetails } = attributes
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: [{ ...entry, attributes: { ...withoutDetails, details: {} } }],
+        links: { first: null, prev: null, next: null, last: null },
+        meta: { total: 1 },
+      }),
+    )
+
+    const page = await api.listAuditEntries()
+
+    expect(page.items[0]!.details).toEqual({})
   })
 })

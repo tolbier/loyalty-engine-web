@@ -3,6 +3,7 @@ import type {
   Account,
   Activity,
   ApiKey,
+  AuditDetails,
   AuditEntry,
   Collection,
   CreatedApiKey,
@@ -370,7 +371,35 @@ function parseAuditEntry(value: unknown): AuditEntry {
       type: oneOf(AUDIT_SUBJECT_TYPES, subject.type, 'audit entry subject type'),
       id: string(subject.id, 'audit entry subject id'),
     },
+    details: parseAuditDetails(object(attributes.details, 'audit entry details')),
   }
+}
+
+// Keeps only the fields an entry's details name, each checked when present.
+function parseAuditDetails(details: Json): AuditDetails {
+  const parsed: AuditDetails = {}
+  const text = (key: string) =>
+    details[key] === undefined ? undefined : string(details[key], `audit entry details.${key}`)
+  if (details.member !== undefined) {
+    const member = object(details.member, 'audit entry details.member')
+    parsed.member = {
+      id: string(member.id, 'audit entry details.member.id'),
+      email: string(member.email, 'audit entry details.member.email'),
+    }
+  }
+  if (details.amount !== undefined) parsed.amount = integer(details.amount, 'audit entry details.amount')
+  for (const key of [
+    'currency',
+    'program',
+    'reversedTransactionId',
+    'customerReference',
+    'name',
+    'partner',
+  ] as const) {
+    const value = text(key)
+    if (value !== undefined) parsed[key] = value
+  }
+  return parsed
 }
 
 /** A page of the audit log for the operator (API D57). */

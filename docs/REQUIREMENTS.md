@@ -239,7 +239,7 @@ Starts after the API's operator views (API step 7.10).
 - [ ] **6.9** Stop offering operators the Partner section at `/partner`, which
   acts for the demo partner: they manage partners only from the Operator
   section (D23, API step 7.22).
-- [ ] **6.10** Show each audit entry's details in the audit log: the member,
+- [x] **6.10** Show each audit entry's details in the audit log: the member,
   points, and program of a movement, and what each other action names (API
   step 7.23).
 
