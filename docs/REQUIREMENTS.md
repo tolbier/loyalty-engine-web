@@ -245,6 +245,8 @@ Starts after the API's operator views (API step 7.10).
 - [ ] **6.11** Show a colleague's invitation in the audit log: the
   `user_invited` action, its `users` subject, and the invited user's email
   (API step 7.14).
+- [ ] **6.12** Add a Users page to the Partner section: list the partner's
+  users and invite a colleague by email (API steps 7.14 and 7.24).
 
 Acceptance: an operator sees every partner and member, onboards partners, acts
 for any partner with every action recorded, and checks the platform's totals,
