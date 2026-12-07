@@ -1,5 +1,7 @@
 # Loyalty Engine Web
 
+![Loyalty Engine](public/logo.svg)
+
 React + TypeScript frontend for Loyalty Engine. It shows whether the API is
 available, lists members with their points, shows a member's wallets and
 balances, creates members and moves their points, and signs users in with
@@ -128,6 +130,8 @@ src/
   components/     the views: API status, members, details, forms
   queries/        TanStack Query's client, the cache keys, and the intent key
   App.tsx         the layout and the routes of each section
+  styles/         the design tokens of the light and dark palettes, and the base styles
+  theme/          the theme the user chooses: the system's, light, or dark
   sections/       one per role, with its routes, and the roles that open each
   session/        the session of the API's cookie and the sign-in page
 ```

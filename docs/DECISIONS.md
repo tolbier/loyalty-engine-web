@@ -618,3 +618,32 @@ section never shows an operator requests that the API refuses.
 - D23's consequence is met: the client no longer offers `/partner` to
   operators.
 - An operator who opens `/partner` sees *Section not available*.
+
+## D25. Style the app with its own tokens, following the system's theme
+
+**Context.** The views had semantic, accessible HTML and no styles, and the
+roadmap's section 7 gives the app a visual design.
+
+**Decision.**
+
+- The app has its own CSS on custom properties, without a component library
+  or a utility framework: design tokens in `styles/tokens.css` and base
+  styles in `styles/base.css`, with a sober, neutral look and one indigo
+  accent.
+- A light and a dark palette: the system's preference chooses by default,
+  and the user may force either with a *Theme* select, kept in
+  `localStorage` and applied as `data-theme` on `<html>`, before the first
+  paint by an inline script in `index.html`.
+- The logo is an SVG drawn with the tokens' colors on a transparent
+  background.
+- A test checks the WCAG AA contrast of the tokens in both palettes.
+
+**Reason.** Custom properties keep the markup unchanged and accessible, add
+no dependency, and switch palettes without duplicating styles; testing the
+contrast keeps it from regressing as colors change.
+
+**Consequences.**
+
+- The dark palette's tokens appear twice in `tokens.css`, for the system's
+  preference and for the user's choice; the test checks they match.
+- The later steps of section 7 style the components on these tokens only.

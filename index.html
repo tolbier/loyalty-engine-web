@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Loyalty Engine</title>
+    <script>
+      // Applies a theme the user forced before the first paint (D25); theme.ts
+      // keeps it under the same key.
+      try {
+        const theme = localStorage.getItem('theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme)
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -92,6 +92,8 @@ describe('App', () => {
     renderAt('/', fakeApi())
 
     expect(screen.getByRole('heading', { level: 1, name: 'Loyalty Engine' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Loyalty Engine' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Theme' })).toBeInTheDocument()
   })
 
   it('shows the members', async () => {

@@ -260,7 +260,7 @@ visual language that are usable and accessible, with its own CSS built on
 custom properties, without a component library, and without changing the
 semantic HTML the views already have.
 
-- [ ] **7.1** Add the design tokens and base styles: typography, a color
+- [x] **7.1** Add the design tokens and base styles: typography, a color
   palette whose text meets WCAG AA contrast, spacing, radii, a visible focus
   style, and `prefers-reduced-motion`.
 - [ ] **7.2** Lay out the app shell: a header with the brand and the session,

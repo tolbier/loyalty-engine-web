@@ -34,7 +34,9 @@ src/
   queries/        the query client's policy and the cache keys of the API's data
   sections/       the sections, the roles that open them, their guard, OperatorSection, and PartnerSection
   session/        the session of the API's cookie, its bar, and the sign-in page
-  components/     the views and their pure helpers
+  components/     the views and their pure helpers, and the Logo
+  styles/         tokens.css, the design tokens of both palettes, and base.css
+  theme/          the user's theme preference and ThemeSelect
   test/           jest-dom setup, and renderWithQueries for component tests
 ```
 
@@ -184,6 +186,39 @@ transactions, newest first. The client finds each transaction's member
 through the included account and its wallet, and the overview opens it. Its
 key is `['members', 'activity']`, so an enrolment or a movement, which
 invalidate `['members']`, refreshes it.
+
+## Visual design
+
+Since step 7.1 the app has its own CSS on custom properties, without a
+component library (D25). `main.tsx` loads `styles/tokens.css`, the design
+tokens, and `styles/base.css`, the base styles that read them: typography,
+spacing, radii, the colors of each palette, and a visible focus ring on
+`:focus-visible`. `--transition` drops to `0s` under
+`prefers-reduced-motion`.
+
+The light palette applies by default and the dark one when the system prefers
+it. `ThemeSelect`, a *Theme* select of *System*, *Light*, and *Dark*, lets the
+user force either: `theme/theme.ts` sets `data-theme` on `<html>` and keeps
+the choice in `localStorage` under `theme`, and *System* removes both. An
+inline script in `index.html` applies a forced theme before the first paint,
+so the page never flashes the other palette.
+
+```mermaid
+flowchart LR
+  Stored[localStorage theme] -->|index.html script, ThemeSelect| Attr["html data-theme"]
+  System[prefers-color-scheme] --> Tokens[tokens.css]
+  Attr --> Tokens
+  Tokens -->|custom properties| Base[base.css and Logo]
+```
+
+`Logo` draws the seal, its star, and the *LoyaltyEngine* wordmark in SVG on a
+transparent background, with the tokens' colors, so it suits both palettes;
+it is the page's `h1`, named *Loyalty Engine*. `public/logo.svg` is the same
+logo with the light palette's colors fixed, for use outside the app, such as
+the README. `tokens.test.ts` reads
+`tokens.css` and checks that every text color meets WCAG AA, 4.5:1, on the
+backgrounds it sits on, and the focus ring 3:1, in both palettes, and that the
+system's dark palette matches the forced one.
 
 ## Data flow
 
