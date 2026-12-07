@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import { type FormEvent, useEffect, useState } from 'react'
 import type { Collection, OperatorMember, Page } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { formatBalances } from './balances.ts'
@@ -14,9 +13,9 @@ type Props = {
   /** The text the members' emails contain, or undefined for every member. Kept by the parent. */
   email: string | undefined
   onPageChange: (page: Page) => void
-  /** Searches by an email, trimmed; an empty one shows every member. */
-  onSearch: (email: string) => void
   onSelect: (memberId: string) => void
+  /** Opens a partner's details. */
+  onPartner: (partnerId: string) => void
 }
 
 /** The points of a member in every program. */
@@ -25,9 +24,18 @@ export const memberBalances = (member: OperatorMember) =>
 
 /**
  * Every member, a page at a time, with their partners and balances in every
- * program (API D49), or those whose email contains a text (API D54).
+ * program (API D49), or those whose email contains a text (API D54), which
+ * `MemberFilters` chooses; each member and each of their partners open their
+ * details.
  */
-export function OperatorMemberList({ listAllMembers, page, email, onPageChange, onSearch, onSelect }: Props) {
+export function OperatorMemberList({
+  listAllMembers,
+  page,
+  email,
+  onPageChange,
+  onSelect,
+  onPartner,
+}: Props) {
   const members = useQuery({
     queryKey: queryKeys.operator.members(page, email),
     queryFn: () => listAllMembers(page, email),
@@ -36,7 +44,6 @@ export function OperatorMemberList({ listAllMembers, page, email, onPageChange, 
   return (
     <section aria-labelledby="operator-members-heading">
       <h2 id="operator-members-heading">Members</h2>
-      <EmailSearch email={email} onSearch={onSearch} />
       {members.isPending && <p>Loading members…</p>}
       {members.isError && <p role="alert">Could not load members: {describeError(members.error)}.</p>}
       {members.isSuccess && members.data.total === 0 && (
@@ -70,7 +77,20 @@ export function OperatorMemberList({ listAllMembers, page, email, onPageChange, 
                         {member.email}
                       </button>
                     </td>
-                    <td>{member.enrolments.map((e) => e.partnerName ?? e.partnerId).join(', ')}</td>
+                    <td>
+                      {member.enrolments.map((enrolment, index) => (
+                        <span key={enrolment.partnerId}>
+                          {index > 0 && ', '}
+                          <button
+                            type="button"
+                            className="link-button"
+                            onClick={() => onPartner(enrolment.partnerId)}
+                          >
+                            {enrolment.partnerName ?? enrolment.partnerId}
+                          </button>
+                        </span>
+                      ))}
+                    </td>
                     <td className="num">{memberBalances(member)}</td>
                   </tr>
                 ))}
@@ -80,27 +100,5 @@ export function OperatorMemberList({ listAllMembers, page, email, onPageChange, 
         </>
       )}
     </section>
-  )
-}
-
-/** The search box, which follows the email of the URL, as going back changes it. */
-function EmailSearch({ email, onSearch }: { email: string | undefined; onSearch: (email: string) => void }) {
-  const [text, setText] = useState(email ?? '')
-  useEffect(() => setText(email ?? ''), [email])
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    onSearch(text.trim())
-  }
-
-  return (
-    <search aria-label="Search members">
-      <form onSubmit={submit}>
-        <label>
-          Email <input type="search" value={text} onChange={(event) => setText(event.target.value)} />
-        </label>{' '}
-        <button type="submit">Search</button>
-      </form>
-    </search>
   )
 }

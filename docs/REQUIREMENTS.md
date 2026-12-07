@@ -291,7 +291,7 @@ semantic HTML the views already have.
   absent from pages without widgets. Forms in the column put their labels
   above full-width fields, and a single page of a list shows its page text
   once.
-- [ ] **7.11** Move the lists' filters to a *Filters* widget in the side
+- [x] **7.11** Move the lists' filters to a *Filters* widget in the side
   column: the operator's search of members by email, and a choice of the
   partner whose audit log to show, or every partner's. Each partner in the
   operator's list of members opens its details.

@@ -202,17 +202,18 @@ describe('OperatorPartnerDetails, managing', () => {
 })
 
 describe('OperatorMemberList', () => {
-  it('lists every member with their partners and balances, and opens one', async () => {
+  it('lists every member with their partners and balances, and opens one, or one of their partners', async () => {
     const user = userEvent.setup()
     const onSelect = vi.fn()
+    const onPartner = vi.fn()
     renderWithQueries(
       <OperatorMemberList
         listAllMembers={() => Promise.resolve(pageOf([ada]))}
         page={undefined}
         email={undefined}
         onPageChange={vi.fn()}
-        onSearch={vi.fn()}
         onSelect={onSelect}
+        onPartner={onPartner}
       />,
     )
 
@@ -220,36 +221,12 @@ describe('OperatorMemberList', () => {
     expect(rowsOf(table)).toEqual([['ada@example.com', 'Acme, Globex', '120 ACME, 5 GLOB']])
     await user.click(within(table).getByRole('button', { name: 'ada@example.com' }))
     expect(onSelect).toHaveBeenCalledWith('m-1')
+    await user.click(within(table).getByRole('button', { name: 'Globex' }))
+    expect(onPartner).toHaveBeenCalledWith('p-2')
   })
 })
 
-describe('OperatorMemberList search', () => {
-  it('searches by email, and clears the search with an empty one', async () => {
-    const user = userEvent.setup()
-    const onSearch = vi.fn()
-    renderWithQueries(
-      <OperatorMemberList
-        listAllMembers={() => Promise.resolve(pageOf([ada]))}
-        page={undefined}
-        email="ada"
-        onPageChange={vi.fn()}
-        onSearch={onSearch}
-        onSelect={vi.fn()}
-      />,
-    )
-
-    const search = screen.getByRole('searchbox', { name: 'Email' })
-    expect(search).toHaveValue('ada')
-    await user.clear(search)
-    await user.type(search, ' Grace ')
-    await user.click(screen.getByRole('button', { name: 'Search' }))
-    expect(onSearch).toHaveBeenLastCalledWith('Grace')
-
-    await user.clear(search)
-    await user.click(screen.getByRole('button', { name: 'Search' }))
-    expect(onSearch).toHaveBeenLastCalledWith('')
-  })
-
+describe('OperatorMemberList filtered by email', () => {
   it('says when no member matches the email', async () => {
     const listAllMembers = vi.fn(() => Promise.resolve(pageOf<OperatorMember>([])))
     renderWithQueries(
@@ -258,8 +235,8 @@ describe('OperatorMemberList search', () => {
         page={undefined}
         email="nobody"
         onPageChange={vi.fn()}
-        onSearch={vi.fn()}
         onSelect={vi.fn()}
+        onPartner={vi.fn()}
       />,
     )
 
@@ -276,8 +253,8 @@ describe('OperatorMemberList when empty or failing', () => {
         page={undefined}
         email={undefined}
         onPageChange={vi.fn()}
-        onSearch={vi.fn()}
         onSelect={vi.fn()}
+        onPartner={vi.fn()}
       />,
     )
 
@@ -292,8 +269,8 @@ describe('OperatorMemberList when empty or failing', () => {
         page={undefined}
         email={undefined}
         onPageChange={vi.fn()}
-        onSearch={vi.fn()}
         onSelect={vi.fn()}
+        onPartner={vi.fn()}
       />,
     )
 
