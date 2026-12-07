@@ -281,6 +281,13 @@ a member's name in a list, takes `link-button` and reads as a link, while
 actions keep the button style. `Pagination` shows its buttons only when
 there is more than one page.
 
+Since step 7.9 the header shows the API's status as *API* and an indicator:
+a hollow circle while checking, a filled green dot when the API is available,
+and a red cross when it is not, so its shape tells the state apart without
+color. The indicator is an image named with the full message, such as the
+reason the API is unavailable, which a tooltip of its own shows at once on
+hover.
+
 ## Data flow
 
 TanStack Query holds the data of the API (D15). A view asks for its data with
