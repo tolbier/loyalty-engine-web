@@ -83,7 +83,7 @@ function ledgerApi({ balance = 120 } = {}) {
       const user = {
         type: 'users',
         id: 'u-1',
-        attributes: { email: 'grace@example.com', roles: ['operator'] },
+        attributes: { email: 'grace@example.com', roles: ['partner_user'] },
       }
       return { status: 200, body: { data: user, meta: { csrfToken: 'csrf-1' } } }
     }

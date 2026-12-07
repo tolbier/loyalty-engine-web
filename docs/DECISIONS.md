@@ -598,3 +598,23 @@ returns to it.
 - D22's consequence is met: the Partner section acts for a chosen partner.
 - At `/partner` an operator still acts for the demo partner until the API
   requires a partner; then the client stops offering it to operators.
+
+## D24. Keep operators out of the Partner section
+
+**Context.** At `/partner` an operator acted for the demo partner (D22, D23),
+and the API now answers `400` `partner_required` to an operator who names no
+partner (API D60).
+
+**Decision.** The Partner section at `/partner` opens to the `partner_user`
+role only. An operator manages a partner only from the Operator section, at
+`/operator/partners/:id/manage`, and `PartnerSection` loses its
+`managesPartner` flag, since everyone who sees it manages the partner.
+
+**Reason.** An operator never acts for a partner they did not choose, and the
+section never shows an operator requests that the API refuses.
+
+**Consequences.**
+
+- D23's consequence is met: the client no longer offers `/partner` to
+  operators.
+- An operator who opens `/partner` sees *Section not available*.

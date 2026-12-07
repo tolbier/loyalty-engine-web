@@ -67,6 +67,10 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
   return client
 }
 
+/** A fake API whose session is a partner user's, who opens the Partner section. */
+const partnerApi = (overrides: Partial<ApiClient> = {}) =>
+  fakeApi({ getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])), ...overrides })
+
 const noPages = { first: null, prev: null, next: null, last: null }
 const emptyCollection = <T,>(): Collection<T> => ({ items: [], total: 0, pages: noPages })
 const ada: Member = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
@@ -93,7 +97,7 @@ describe('App', () => {
   it('shows the members', async () => {
     renderAt(
       '/partner',
-      fakeApi({
+      partnerApi({
         listMembers: () =>
           Promise.resolve({
             items: [{ id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }],
@@ -117,7 +121,7 @@ describe('App', () => {
     const ada = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
     renderAt(
       '/partner',
-      fakeApi({
+      partnerApi({
         listMembers: () =>
           Promise.resolve({
             items: [ada],
@@ -150,7 +154,7 @@ describe('App', () => {
     const page = (number: number) => ({ number, size: 1 })
     renderAt(
       '/partner',
-      fakeApi({
+      partnerApi({
         listMembers: (requested) =>
           Promise.resolve(
             requested?.number === 2
@@ -191,7 +195,7 @@ describe('App', () => {
     let created = false
     renderAt(
       '/partner',
-      fakeApi({
+      partnerApi({
         listMembers: () =>
           Promise.resolve({
             items: created ? [ada] : [],
@@ -233,7 +237,7 @@ describe('App', () => {
   it('opens a member from its URL', async () => {
     renderAt(
       '/partner/members/ada',
-      fakeApi({
+      partnerApi({
         getMember: (id) => (id === 'ada' ? Promise.resolve(ada) : Promise.reject(new Error(id))),
         listMemberWallets: () => Promise.resolve(emptyCollection()),
       }),
@@ -246,7 +250,7 @@ describe('App', () => {
     const requested: (Page | undefined)[] = []
     renderAt(
       '/partner?page=2&size=10',
-      fakeApi({
+      partnerApi({
         listMembers: (page) => {
           requested.push(page)
           return Promise.resolve(emptyCollection<Member>())
@@ -262,7 +266,7 @@ describe('App', () => {
     const user = userEvent.setup()
     renderAt(
       '/partner/members/ada',
-      fakeApi({
+      partnerApi({
         getMember: () => Promise.resolve(ada),
         listMemberWallets: () => Promise.resolve(emptyCollection()),
         listMembers: () => Promise.resolve(emptyCollection<Member>()),
@@ -280,7 +284,7 @@ describe('App', () => {
     const wallet = () => ({ id: 'w-1', memberId: 'ada', accounts: [{ currency: 'DEMO', balance }] })
     renderAt(
       '/partner/members/ada',
-      fakeApi({
+      partnerApi({
         getMember: () => Promise.resolve({ ...ada, wallets: [wallet()] }),
         listMemberWallets: () =>
           Promise.resolve({
@@ -331,7 +335,7 @@ describe('App', () => {
     })
     renderAt(
       '/partner/members/ada',
-      fakeApi({
+      partnerApi({
         getMember: () => Promise.resolve({ ...ada, wallets: [wallet()] }),
         listMemberWallets: () => Promise.resolve({ items: [wallet()], total: 1, pages: noPages }),
         listWalletTransactions: () => {
@@ -364,7 +368,7 @@ describe('App', () => {
     const reads = { wallets: 0, transactions: 0 }
     renderAt(
       '/partner/members/ada',
-      fakeApi({
+      partnerApi({
         getMember: () => Promise.resolve({ ...ada, wallets: [wallet] }),
         listMemberWallets: () => {
           reads.wallets++
@@ -412,7 +416,7 @@ describe('App', () => {
     const reads = { wallets: 0, transactions: 0 }
     renderAt(
       '/partner/members/ada',
-      fakeApi({
+      partnerApi({
         getMember: () => Promise.resolve({ ...ada, wallets: [wallet] }),
         listMemberWallets: () => {
           reads.wallets++
@@ -456,7 +460,7 @@ describe('App', () => {
   })
 
   it('sends a visitor without a session from a section to the sign-in page', async () => {
-    renderAt('/partner/members/ada', fakeApi({ getCurrentUser: signedOut }))
+    renderAt('/partner/members/ada', partnerApi({ getCurrentUser: signedOut }))
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Ada Lovelace' })).not.toBeInTheDocument()
@@ -481,7 +485,7 @@ describe('App', () => {
     const user = userEvent.setup()
     renderAt(
       '/partner',
-      fakeApi({
+      partnerApi({
         getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])),
         listMembers: () => Promise.resolve(emptyCollection()),
         listApiKeys: () => Promise.resolve([]),
@@ -499,7 +503,7 @@ describe('App', () => {
     const user = userEvent.setup()
     renderAt(
       '/partner',
-      fakeApi({
+      partnerApi({
         getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])),
         listMembers: () => Promise.resolve(emptyCollection()),
         listPartnerUsers: () =>
@@ -514,17 +518,20 @@ describe('App', () => {
     expect(await screen.findByText('ada@acme.com')).toBeInTheDocument()
   })
 
-  it('does not offer API keys to an operator, who has no partner', async () => {
-    renderAt('/partner', fakeApi({ listMembers: () => Promise.resolve(emptyCollection()) }))
+  it('keeps an operator out of the Partner section, which they reach by managing a partner', async () => {
+    const listMembers = vi.fn(() => Promise.resolve(emptyCollection<Member>()))
+    renderAt('/partner', fakeApi({ listMembers }))
 
-    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'API keys' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Section not available' })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Sections' })
+    expect(within(nav).queryByRole('link', { name: 'Partner' })).not.toBeInTheDocument()
+    expect(listMembers).not.toHaveBeenCalled()
   })
 
   it('sends a user whose session expires to the sign-in page', async () => {
     renderAt(
       '/partner',
-      fakeApi({
+      partnerApi({
         getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])),
         listMembers: () =>
           Promise.reject(
@@ -541,7 +548,7 @@ describe('App', () => {
     const user = userEvent.setup()
     renderAt(
       '/partner',
-      fakeApi({
+      partnerApi({
         getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])),
         listMembers: () => Promise.resolve(emptyCollection()),
         enrolMember: () =>
@@ -561,7 +568,7 @@ describe('App', () => {
 
   it('keeps a user without roles out of every section', async () => {
     const listMembers = vi.fn(() => Promise.resolve(emptyCollection<Member>()))
-    renderAt('/partner', fakeApi({ getCurrentUser: () => Promise.resolve(sessionWith([])), listMembers }))
+    renderAt('/partner', partnerApi({ getCurrentUser: () => Promise.resolve(sessionWith([])), listMembers }))
 
     expect(await screen.findByRole('heading', { name: 'Section not available' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Partner' })).not.toBeInTheDocument()
@@ -577,7 +584,7 @@ describe('App', () => {
   it('says so when the API cannot say who is signed in, without opening the section', async () => {
     renderAt(
       '/partner',
-      fakeApi({
+      partnerApi({
         getCurrentUser: () =>
           Promise.reject(new ApiError(500, [{ status: 500, code: 'internal_server_error', title: 'Error' }])),
       }),
@@ -587,7 +594,7 @@ describe('App', () => {
     expect(screen.queryByRole('heading', { name: 'Overview' })).not.toBeInTheDocument()
   })
 
-  it('opens the Operator section to an operator from the root URL, with the Partner section too', async () => {
+  it('opens the Operator section to an operator from the root URL, without the Partner section', async () => {
     renderAt('/', fakeApi())
 
     const nav = await screen.findByRole('navigation', { name: 'Sections' })
@@ -595,7 +602,7 @@ describe('App', () => {
       within(nav)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Operator', 'Partner'])
+    ).toEqual(['Operator'])
     expect(await screen.findByRole('heading', { name: 'Partners' })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: 'Operator' })).toHaveAttribute('aria-current', 'page')
   })

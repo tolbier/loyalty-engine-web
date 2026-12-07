@@ -162,14 +162,20 @@ warning, until the user says it is stored; the cache and the list never hold it.
 Revoking asks for a confirmation in the key's row, and a revoked key stays
 listed with its date, hidden until the user checks *Show revoked*.
 
+Since step 6.9 the Partner section at `/partner` opens to partner users only
+(D24, API D60): the API answers an operator `400` `partner_required` without a
+partner, so an operator gets *Section not available* there and no *Partner*
+link in the navigation, and manages a partner only from the Operator section,
+with *Manage as*. `PartnerSection` therefore always offers its navigation.
+
 Since step 6.12 the same navigation opens *Users* at `/partner/users`, or under
 the managed partner's path for an operator (API steps 7.14 and 7.24, API D59).
 `PartnerUsers` lists the partner's users from `GET /api/v1/users` and invites
 a colleague with `POST /api/v1/users`: the email is trimmed and required
 before sending, a `422` on `/data/attributes/email`, such as a taken email,
 shows on the field, and a success says the colleague will get an email to sign
-in and reloads the list. `PartnerSection`'s `managesPartner` offers both pages
-to a partner user and to an operator managing a partner.
+in and reloads the list. Both pages are offered wherever the section shows: to
+a partner user and to an operator managing a partner.
 
 Since step 5.7 the overview reads the partner's activity summary, `GET
 /api/v1/activity` (API steps 7.11 and 7.16, API D50), in one request: the

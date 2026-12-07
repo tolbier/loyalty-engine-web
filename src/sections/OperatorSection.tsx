@@ -145,7 +145,7 @@ function ManageRoute({ api }: Props) {
       <p role="status">
         Acting for {partner.data?.name ?? 'a partner'} <Link to={partnersPath}>Change partner</Link>
       </p>
-      <PartnerSection api={scoped} basePath={managePath(partnerId)} managesPartner />
+      <PartnerSection api={scoped} basePath={managePath(partnerId)} />
     </PartnerScope>
   )
 }

@@ -15,8 +15,6 @@ type Props = {
   api: ApiMethods
   /** Where the section is mounted: `/partner`, or the managed partner's path for an operator. */
   basePath?: string
-  /** Whether the user manages the partner's API keys and users, which an operator of no chosen partner cannot. */
-  managesPartner: boolean
 }
 
 type RouteProps = { api: ApiMethods }
@@ -25,23 +23,21 @@ const BasePath = createContext('/partner')
 
 /**
  * The partner staff's section: the overview and the members, one member's
- * details, and the partner's API keys (API D47) and users (API D59) for
- * those who manage the partner.
+ * details, and the partner's API keys (API D47) and users (API D59).
  * A partner user works for their partner at `/partner`; an operator works for
- * a partner they choose under its path, with a client that names it (API D52).
+ * a partner they choose under its path, with a client that names it (API D52,
+ * D60).
  */
-export function PartnerSection({ api, basePath = '/partner', managesPartner }: Props) {
+export function PartnerSection({ api, basePath = '/partner' }: Props) {
   return (
     <BasePath.Provider value={basePath}>
-      {managesPartner && (
-        <nav aria-label="Partner">
-          <NavLink to={basePath} end>
-            Members
-          </NavLink>{' '}
-          <NavLink to={`${basePath}/api-keys`}>API keys</NavLink>{' '}
-          <NavLink to={`${basePath}/users`}>Users</NavLink>
-        </nav>
-      )}
+      <nav aria-label="Partner">
+        <NavLink to={basePath} end>
+          Members
+        </NavLink>{' '}
+        <NavLink to={`${basePath}/api-keys`}>API keys</NavLink>{' '}
+        <NavLink to={`${basePath}/users`}>Users</NavLink>
+      </nav>
       <Routes>
         <Route index element={<MembersRoute api={api} />} />
         <Route path="members/:memberId" element={<MemberRoute api={api} />} />
