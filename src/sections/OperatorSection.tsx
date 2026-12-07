@@ -13,6 +13,7 @@ import {
 import type { ApiClient } from '../api/client.ts'
 import { AuditLog } from '../components/AuditLog.tsx'
 import { Dashboard } from '../components/Dashboard.tsx'
+import { AuditFilters, MemberFilters } from '../components/Filters.tsx'
 import { OnboardingForm } from '../components/OnboardingForm.tsx'
 import { OperatorMemberDetails } from '../components/OperatorMemberDetails.tsx'
 import { OperatorMemberList } from '../components/OperatorMemberList.tsx'
@@ -175,14 +176,20 @@ function MembersRoute({ api }: Props) {
   const withEmail = (rest: Record<string, string>) => (email ? { email, ...rest } : rest)
 
   return (
-    <OperatorMemberList
-      listAllMembers={api.listAllMembers}
-      page={page}
-      email={email}
-      onPageChange={({ number, size }) => setParams(withEmail({ page: String(number), size: String(size) }))}
-      onSearch={(text) => setParams(text ? { email: text } : {})}
-      onSelect={(id) => navigate(memberPath(id))}
-    />
+    <PageLayout
+      side={<MemberFilters email={email} onSearch={(text) => setParams(text ? { email: text } : {})} />}
+    >
+      <OperatorMemberList
+        listAllMembers={api.listAllMembers}
+        page={page}
+        email={email}
+        onPageChange={({ number, size }) =>
+          setParams(withEmail({ page: String(number), size: String(size) }))
+        }
+        onSelect={(id) => navigate(memberPath(id))}
+        onPartner={(id) => navigate(partnerPath(id))}
+      />
+    </PageLayout>
   )
 }
 
@@ -208,16 +215,25 @@ function AuditRoute({ api }: Props) {
   const withPartner = (rest: Record<string, string>) => (partnerId ? { partner: partnerId, ...rest } : rest)
 
   return (
-    <AuditLog
-      listAuditEntries={api.listAuditEntries}
-      page={page}
-      partnerId={partnerId}
-      onPageChange={({ number, size }) =>
-        setParams(withPartner({ page: String(number), size: String(size) }))
+    <PageLayout
+      side={
+        <AuditFilters
+          listAllPartners={api.listAllPartners}
+          partnerId={partnerId}
+          onPartnerChange={(id) => setParams(id ? { partner: id } : {})}
+        />
       }
-      onPartner={(id) => navigate(partnerPath(id))}
-      onShowAll={() => setParams({})}
-      onMember={(id) => navigate(memberPath(id))}
-    />
+    >
+      <AuditLog
+        listAuditEntries={api.listAuditEntries}
+        page={page}
+        partnerId={partnerId}
+        onPageChange={({ number, size }) =>
+          setParams(withPartner({ page: String(number), size: String(size) }))
+        }
+        onPartner={(id) => navigate(partnerPath(id))}
+        onMember={(id) => navigate(memberPath(id))}
+      />
+    </PageLayout>
   )
 }

@@ -48,7 +48,6 @@ const props = {
   partnerId: undefined,
   onPageChange: vi.fn(),
   onPartner: vi.fn(),
-  onShowAll: vi.fn(),
   onMember: vi.fn(),
 }
 
@@ -75,25 +74,19 @@ describe('AuditLog', () => {
     expect(onPartner).toHaveBeenCalledWith('p-1')
   })
 
-  it('reads the page and the partner it is given, and offers every partner again', async () => {
-    const user = userEvent.setup()
+  it('reads the page and the partner it is given', async () => {
     const listAuditEntries = vi.fn(() => Promise.resolve(collection([earned])))
-    const onShowAll = vi.fn()
     renderWithQueries(
       <AuditLog
         {...props}
         listAuditEntries={listAuditEntries}
         page={{ number: 2, size: 10 }}
         partnerId="p-1"
-        onShowAll={onShowAll}
       />,
     )
 
-    expect(await screen.findByText('Showing the actions for one partner.')).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: 'Audit log' })).toBeInTheDocument()
     expect(listAuditEntries).toHaveBeenCalledWith({ number: 2, size: 10 }, 'p-1')
-
-    await user.click(screen.getByRole('button', { name: 'Show all' }))
-    expect(onShowAll).toHaveBeenCalled()
   })
 
   it('says when there are no entries, and when the log cannot load', async () => {

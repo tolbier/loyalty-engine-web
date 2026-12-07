@@ -132,7 +132,8 @@ access on its endpoints, which until then still answer without a session.
 | `ApiStatus` | Whether the API is available | `getHealth` |
 | `OperatorPartnerList` | Every partner with its programs and number of members, a page at a time | `listAllPartners` |
 | `OperatorPartnerDetails` | A partner's programs and number of members, or not found | `getAnyPartner` |
-| `OperatorMemberList` | Every member with their partners and balances in every program, a page at a time | `listAllMembers` |
+| `OperatorMemberList` | Every member with their partners, each opening its details, and balances in every program, a page at a time | `listAllMembers` |
+| `MemberFilters`, `AuditFilters` | The *Filters* widgets: the members' search by email, and the audit log's partner | `listAllPartners` |
 | `OperatorMemberDetails` | A member's balances and enrolments, each opening its partner, or not found | `getAnyMember` |
 | `Overview` | The number of members and the points earned, redeemed, and outstanding per program | `getActivity` |
 | `LatestTransactions` | The latest transactions, each opening its member | `getActivity` |
@@ -302,6 +303,8 @@ the cards, and the short tables:
 | *Partners* | The partners | *Onboard a partner* |
 | The partner's *Members* | *Latest transactions*, the members | *Overview*, *Enrol a customer* |
 | A member | The transactions | The wallets, the points form |
+| The operator's *Members* | The members | *Filters*: the search by email |
+| *Audit log* | The entries | *Filters*: the partner |
 | *API keys* | The keys | The new key's form |
 | *Users* | The users | The invitation |
 
@@ -309,6 +312,14 @@ the cards, and the short tables:
 which share the activity's query; a partner's details show both together.
 Forms in the column put their labels above full-width fields, and a single
 page of members shows its page text once, above the list.
+
+Since step 7.11 the lists' filters are *Filters* widgets in the side column.
+`MemberFilters` holds the operator's search of members by email.
+`AuditFilters` chooses the audit log's partner among the first 100 of the
+operator's partners, the API's largest page, or *Every partner*, applied as
+soon as it changes; a partner chosen from its details but past that page
+stays chosen as *The chosen partner*. Both filters stay in the URL. Each
+partner in the operator's list of members opens its details.
 
 ## Data flow
 
@@ -574,7 +585,8 @@ marked *(API key)*; the partner, whose button opens its details, or a dash for
 a user of no partner; the action; and its subject. A partner's details offer
 *Audit log*, which opens the log at `?partner=` with that partner's id; the
 filter lives in the URL with the page, the client sends it as
-`filter[partner]`, and *Show all* removes it. The client rejects an action,
+`filter[partner]`, and since step 7.11 the *Filters* widget's *Every
+partner* removes it. The client rejects an action,
 actor, or subject type it does not know with a `ResponseFormatError`.
 `AuditLog.test.tsx` covers the component, `client.test.ts` the document,
 `OperatorViews.test.tsx` the partner's button, and `App.test.tsx` the
