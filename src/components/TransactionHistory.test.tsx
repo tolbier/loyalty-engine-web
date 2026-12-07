@@ -222,4 +222,15 @@ describe('TransactionHistory', () => {
     await screen.findByRole('status')
     expect(reverse.mock.calls[1]![2]).toBe(reverse.mock.calls[0]![2])
   })
+
+  it('marks the reversal as dangerous and the missing reason as an error', async () => {
+    const { user } = setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Reverse transaction t-1' }))
+    const confirm = screen.getByRole('button', { name: 'Confirm reversal' })
+    expect(confirm).toHaveClass('button--danger')
+    await user.click(confirm)
+
+    expect(screen.getByText('Choose a reason.')).toHaveClass('field-error')
+  })
 })

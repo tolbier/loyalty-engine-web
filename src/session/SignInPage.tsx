@@ -108,7 +108,11 @@ function RequestLinkForm({ api }: Props) {
           aria-invalid={emailError ? true : undefined}
           aria-describedby={emailError ? 'sign-in-email-error' : undefined}
         />{' '}
-        {emailError && <span id="sign-in-email-error">{emailError}</span>}
+        {emailError && (
+          <span className="field-error" id="sign-in-email-error">
+            {emailError}
+          </span>
+        )}
       </p>
       <button type="submit" disabled={request.isPending}>
         {request.isPending ? 'Sending…' : 'Send sign-in link'}

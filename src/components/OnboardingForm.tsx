@@ -108,7 +108,11 @@ export function OnboardingForm({ onboardPartner, onCreated }: Props) {
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
         />{' '}
-        {error && <span id={errorId}>{error}</span>}
+        {error && (
+          <span className="field-error" id={errorId}>
+            {error}
+          </span>
+        )}
       </p>
     )
   }
