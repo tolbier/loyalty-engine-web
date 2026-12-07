@@ -5,6 +5,7 @@ import type { Movement, Program, Transaction, Wallet } from '../api/types.ts'
 import { useIntentKey } from '../queries/useIntentKey.ts'
 import { formatBalances } from './balances.ts'
 import { describeError } from './describeError.ts'
+import { formatNumber } from './numbers.ts'
 
 type Move = (walletId: string, movement: Movement, idempotencyKey: string) => Promise<Transaction>
 
@@ -214,7 +215,7 @@ export function TransactionForm({ wallets, programs, earnPoints, redeemPoints, o
       {formError && <p role="alert">{formError}</p>}
       {done && sent && (
         <p role="status">
-          {ACTIONS[sent.action].done} {sent.move.amount} {sent.move.currency}. Balance:{' '}
+          {ACTIONS[sent.action].done} {formatNumber(sent.move.amount)} {sent.move.currency}. Balance:{' '}
           {formatBalances(done.accounts)}.
         </p>
       )}

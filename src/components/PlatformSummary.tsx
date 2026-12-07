@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { PlatformSummary as Summary } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
+import { formatNumber } from './numbers.ts'
 import { Stats } from './Stats.tsx'
 import { TableScroll } from './TableScroll.tsx'
 
@@ -41,25 +42,35 @@ export function PlatformSummary({ getPlatformSummary, onPartner }: Props) {
                   <tr>
                     <th scope="col">Partner</th>
                     <th scope="col">Program</th>
-                    <th scope="col">Earned</th>
-                    <th scope="col">Redeemed</th>
-                    <th scope="col">Outstanding</th>
+                    <th scope="col" className="num">
+                      Earned
+                    </th>
+                    <th scope="col" className="num">
+                      Redeemed
+                    </th>
+                    <th scope="col" className="num">
+                      Outstanding
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {summary.data.programs.map((program) => (
                     <tr key={`${program.partnerId}-${program.currency}`}>
                       <td>
-                        <button type="button" onClick={() => onPartner(program.partnerId)}>
+                        <button
+                          type="button"
+                          className="link-button"
+                          onClick={() => onPartner(program.partnerId)}
+                        >
                           {program.partnerName}
                         </button>
                       </td>
                       <td>
                         {program.name} ({program.currency})
                       </td>
-                      <td>{program.earned}</td>
-                      <td>{program.redeemed}</td>
-                      <td>{program.outstanding}</td>
+                      <td className="num">{formatNumber(program.earned)}</td>
+                      <td className="num">{formatNumber(program.redeemed)}</td>
+                      <td className="num">{formatNumber(program.outstanding)}</td>
                     </tr>
                   ))}
                 </tbody>

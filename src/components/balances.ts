@@ -1,4 +1,5 @@
 import type { Account } from '../api/types.ts'
+import { formatNumber } from './numbers.ts'
 
 /**
  * Balances in several currencies cannot be added, so they are summed per
@@ -11,5 +12,5 @@ export function formatBalances(accounts: Account[]): string {
   for (const { currency, balance } of accounts) {
     totals.set(currency, (totals.get(currency) ?? 0) + balance)
   }
-  return [...totals].map(([currency, balance]) => `${balance} ${currency}`).join(', ')
+  return [...totals].map(([currency, balance]) => `${formatNumber(balance)} ${currency}`).join(', ')
 }

@@ -79,7 +79,9 @@ export function TransactionHistory({
               <tr>
                 <th scope="col">Date</th>
                 <th scope="col">Type</th>
-                <th scope="col">Points</th>
+                <th scope="col" className="num">
+                  Points
+                </th>
                 <th scope="col">Reference</th>
                 <th scope="col">Reason</th>
                 <th scope="col">Actions</th>
@@ -90,7 +92,7 @@ export function TransactionHistory({
                 <tr key={t.id}>
                   <td>{formatDate(t.insertedAt)}</td>
                   <td>{KIND_LABELS[t.kind]}</td>
-                  <td>{formatPoints(t.points)}</td>
+                  <td className="num">{formatPoints(t.points)}</td>
                   <td>{t.externalReference ?? ''}</td>
                   <td>{reasonLabel(t.reason)}</td>
                   <td>

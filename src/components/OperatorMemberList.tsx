@@ -57,19 +57,21 @@ export function OperatorMemberList({ listAllMembers, page, email, onPageChange, 
                 <tr>
                   <th scope="col">Email</th>
                   <th scope="col">Partners</th>
-                  <th scope="col">Points</th>
+                  <th scope="col" className="num">
+                    Points
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {members.data.items.map((member) => (
                   <tr key={member.id}>
                     <td>
-                      <button type="button" onClick={() => onSelect(member.id)}>
+                      <button type="button" className="link-button" onClick={() => onSelect(member.id)}>
                         {member.email}
                       </button>
                     </td>
                     <td>{member.enrolments.map((e) => e.partnerName ?? e.partnerId).join(', ')}</td>
-                    <td>{memberBalances(member)}</td>
+                    <td className="num">{memberBalances(member)}</td>
                   </tr>
                 ))}
               </tbody>

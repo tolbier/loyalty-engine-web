@@ -46,13 +46,6 @@ describe('Pagination', () => {
     expect(onPage.mock.calls).toEqual([[page(1)], [page(3)]])
   })
 
-  it('disables both buttons on a single page', () => {
-    renderPagination()
-
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
-  })
-
   it('uses the singular for one entry', () => {
     renderPagination({ total: 1 })
 
@@ -69,5 +62,12 @@ describe('Pagination', () => {
     renderPagination({})
 
     expect(screen.getByRole('navigation')).toHaveClass('pagination')
+  })
+
+  it('shows no buttons on a single page, only its text', () => {
+    renderPagination()
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.getByText('Page 1 of 1 · 1 member')).toBeInTheDocument()
   })
 })

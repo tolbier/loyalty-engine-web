@@ -384,14 +384,14 @@ describe('PlatformSummary', () => {
         partnerName: 'Acme',
         name: 'Acme Points',
         currency: 'ACME',
-        earned: 100,
-        redeemed: 30,
-        outstanding: 70,
+        earned: 5345357,
+        redeemed: 21323,
+        outstanding: 5324034,
       },
     ],
   }
 
-  it("shows the platform's partners, members, and each program's points with its partner, which opens", async () => {
+  it("shows the platform's totals, and each program's points, aligned and separated, with its partner as a link", async () => {
     const user = userEvent.setup()
     const onPartner = vi.fn()
     renderWithQueries(
@@ -403,10 +403,15 @@ describe('PlatformSummary', () => {
       ['Members', '1'],
     ])
     const programs = screen.getByRole('table', { name: 'Programs' })
-    expect(rowsOf(programs)).toEqual([['Acme', 'Acme Points (ACME)', '100', '30', '70']])
+    expect(rowsOf(programs)).toEqual([['Acme', 'Acme Points (ACME)', '5,345,357', '21,323', '5,324,034']])
     expect(screen.queryByRole('heading', { name: 'Platform' })).not.toBeInTheDocument()
 
-    await user.click(within(programs).getByRole('button', { name: 'Acme' }))
+    expect(within(programs).getByText('5,345,357')).toHaveClass('num')
+    expect(within(programs).getByRole('columnheader', { name: 'Earned' })).toHaveClass('num')
+
+    const partner = within(programs).getByRole('button', { name: 'Acme' })
+    expect(partner).toHaveClass('link-button')
+    await user.click(partner)
     expect(onPartner).toHaveBeenCalledWith('p-1')
   })
 

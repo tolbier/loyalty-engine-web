@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { AuditAction, AuditDetails, AuditEntry, Collection, Page } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
+import { formatNumber } from './numbers.ts'
 import { Pagination } from './Pagination.tsx'
 import { TableScroll } from './TableScroll.tsx'
 
@@ -137,7 +138,7 @@ function PartnerCell({
 }) {
   if (!partner) return '—'
   return (
-    <button type="button" onClick={() => onPartner(partner.id)}>
+    <button type="button" className="link-button" onClick={() => onPartner(partner.id)}>
       {partner.name ?? partner.id}
     </button>
   )
@@ -151,13 +152,14 @@ function PartnerCell({
 function DetailsCell({ details, onMember }: { details: AuditDetails; onMember: (memberId: string) => void }) {
   const { member } = details
   const parts: ReactNode[] = []
-  if (details.amount !== undefined) parts.push(`${details.amount} ${details.currency}, ${details.program}`)
+  if (details.amount !== undefined)
+    parts.push(`${formatNumber(details.amount)} ${details.currency}, ${details.program}`)
   if (details.partner) parts.push(`${details.partner} · ${details.program} (${details.currency})`)
   if (details.name) parts.push(details.name)
   if (details.email) parts.push(details.email)
   if (member)
     parts.push(
-      <button key="member" type="button" onClick={() => onMember(member.id)}>
+      <button key="member" type="button" className="link-button" onClick={() => onMember(member.id)}>
         {member.email}
       </button>,
     )

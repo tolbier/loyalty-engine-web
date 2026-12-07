@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { Discrepancy, DiscrepancyKind, Reconciliation as Result } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
+import { formatNumber } from './numbers.ts'
 import { TableScroll } from './TableScroll.tsx'
 
 type Props = {
@@ -60,8 +61,12 @@ function Discrepancies({ discrepancies }: { discrepancies: Discrepancy[] }) {
               <th scope="col">Kind</th>
               <th scope="col">Subject</th>
               <th scope="col">Currency</th>
-              <th scope="col">Expected</th>
-              <th scope="col">Actual</th>
+              <th scope="col" className="num">
+                Expected
+              </th>
+              <th scope="col" className="num">
+                Actual
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -74,8 +79,8 @@ function Discrepancies({ discrepancies }: { discrepancies: Discrepancy[] }) {
                   {subjectLabels[discrepancy.subject.type]} {discrepancy.subject.id ?? 'unknown'}
                 </td>
                 <td>{discrepancy.currency ?? '—'}</td>
-                <td>{discrepancy.expected}</td>
-                <td>{discrepancy.actual}</td>
+                <td className="num">{formatNumber(discrepancy.expected)}</td>
+                <td className="num">{formatNumber(discrepancy.actual)}</td>
               </tr>
             ))}
           </tbody>

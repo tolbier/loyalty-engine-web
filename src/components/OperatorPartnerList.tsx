@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { Collection, OperatorPartner, Page } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
+import { formatNumber } from './numbers.ts'
 import { Pagination } from './Pagination.tsx'
 import { TableScroll } from './TableScroll.tsx'
 
@@ -41,19 +42,21 @@ export function OperatorPartnerList({ listAllPartners, page, onPageChange, onSel
                 <tr>
                   <th scope="col">Name</th>
                   <th scope="col">Programs</th>
-                  <th scope="col">Members</th>
+                  <th scope="col" className="num">
+                    Members
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {partners.data.items.map((partner) => (
                   <tr key={partner.id}>
                     <td>
-                      <button type="button" onClick={() => onSelect(partner.id)}>
+                      <button type="button" className="link-button" onClick={() => onSelect(partner.id)}>
                         {partner.name}
                       </button>
                     </td>
                     <td>{partner.programs.map((p) => `${p.name} (${p.currency})`).join(', ')}</td>
-                    <td>{partner.memberCount}</td>
+                    <td className="num">{formatNumber(partner.memberCount)}</td>
                   </tr>
                 ))}
               </tbody>

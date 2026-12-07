@@ -1,3 +1,4 @@
+import { formatNumber } from './numbers.ts'
 /** A figure to show on a card, such as a count of members. */
 export type Stat = { label: string; value: number }
 
@@ -13,7 +14,7 @@ export function Stats({ label, items }: Props) {
       {items.map((item) => (
         <li key={item.label} className="stat">
           <span className="stat__label">{item.label}</span>
-          <span className="stat__value">{item.value}</span>
+          <span className="stat__value">{formatNumber(item.value)}</span>
         </li>
       ))}
     </ul>
