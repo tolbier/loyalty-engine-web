@@ -285,7 +285,7 @@ semantic HTML the views already have.
   when it is available and a red cross when it is not, so the shape tells it
   apart without color, named with the full message, which a tooltip of its
   own shows on hover.
-- [ ] **7.10** Lay out each page as a body and a side column of widgets: the
+- [x] **7.10** Lay out each page as a body and a side column of widgets: the
   paginated tables in the body, and the forms, the cards, and the short
   tables in the column, which stacks below the body on small screens and is
   absent from pages without widgets. Forms in the column put their labels

@@ -98,7 +98,7 @@ function MembersPage({
           </tbody>
         </table>
       </TableScroll>
-      {pagination('bottom')}
+      {(pages.prev || pages.next) && pagination('bottom')}
     </>
   )
 }

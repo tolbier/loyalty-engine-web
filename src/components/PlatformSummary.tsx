@@ -3,6 +3,7 @@ import type { PlatformSummary as Summary } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
 import { formatNumber } from './numbers.ts'
+import { PageLayout } from './PageLayout.tsx'
 import { Stats } from './Stats.tsx'
 import { TableScroll } from './TableScroll.tsx'
 
@@ -24,14 +25,17 @@ export function PlatformSummary({ getPlatformSummary, onPartner }: Props) {
       {summary.isPending && <p>Loading summary…</p>}
       {summary.isError && <p role="alert">Could not load the summary: {describeError(summary.error)}.</p>}
       {summary.isSuccess && (
-        <>
-          <Stats
-            label="Totals"
-            items={[
-              { label: 'Partners', value: summary.data.partnerCount },
-              { label: 'Members', value: summary.data.memberCount },
-            ]}
-          />
+        <PageLayout
+          side={
+            <Stats
+              label="Totals"
+              items={[
+                { label: 'Partners', value: summary.data.partnerCount },
+                { label: 'Members', value: summary.data.memberCount },
+              ]}
+            />
+          }
+        >
           <h2>Programs</h2>
           {summary.data.programs.length === 0 ? (
             <p className="empty-state">No programs yet.</p>
@@ -77,7 +81,7 @@ export function PlatformSummary({ getPlatformSummary, onPartner }: Props) {
               </table>
             </TableScroll>
           )}
-        </>
+        </PageLayout>
       )}
     </section>
   )

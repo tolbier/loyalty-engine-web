@@ -928,4 +928,39 @@ describe('App', () => {
     await waitFor(() => expect(screen.queryByText(/Loading|Checking/)).not.toBeInTheDocument())
     expect(await axeViolations(container)).toEqual([])
   })
+
+  it("lays out the partner's members with the list in the body and the overview and enrolment beside it", async () => {
+    const { container } = renderAt(
+      '/partner',
+      partnerApi({ listMembers: () => Promise.resolve(emptyCollection()) }),
+    )
+
+    await screen.findByText('No members yet.')
+    const side = container.querySelector('.page__side') as HTMLElement
+    const body = container.querySelector('.page__body') as HTMLElement
+    expect(within(side).getByLabelText('Customer reference')).toBeInTheDocument()
+    expect(within(side).getByRole('heading', { name: 'Overview' })).toBeInTheDocument()
+    expect(within(body).getByRole('heading', { name: 'Members' })).toBeInTheDocument()
+    expect(within(body).getByRole('heading', { name: 'Latest transactions' })).toBeInTheDocument()
+  })
+
+  it("lays out the operator's partners with the list in the body and the onboarding beside it", async () => {
+    const { container } = renderAt('/operator/partners', fakeApi())
+
+    await screen.findByText('No partners yet.')
+    const side = container.querySelector('.page__side') as HTMLElement
+    expect(within(side).getByLabelText('Partner name')).toBeInTheDocument()
+    expect(
+      within(container.querySelector('.page__body') as HTMLElement).getByText('No partners yet.'),
+    ).toBeInTheDocument()
+  })
+
+  it('lays out the platform with its programs in the body and its totals beside them', async () => {
+    const { container } = renderAt('/operator', fakeApi())
+
+    await screen.findByRole('heading', { name: 'Programs' })
+    expect(
+      within(container.querySelector('.page__side') as HTMLElement).getByRole('list', { name: 'Totals' }),
+    ).toBeInTheDocument()
+  })
 })

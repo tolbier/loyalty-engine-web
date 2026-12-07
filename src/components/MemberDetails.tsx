@@ -12,6 +12,7 @@ import type {
 } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { describeError } from './describeError.ts'
+import { PageLayout } from './PageLayout.tsx'
 import { TransactionForm } from './TransactionForm.tsx'
 import { TransactionHistory } from './TransactionHistory.tsx'
 import { WalletList } from './WalletList.tsx'
@@ -71,25 +72,32 @@ export function MemberDetails({
         <>
           <h2>{member.data.name}</h2>
           <p>{member.data.email}</p>
-          <WalletList memberId={memberId} listMemberWallets={listMemberWallets} />
-          {member.data.wallets.length > 0 && (
-            <Points
-              wallets={member.data.wallets}
-              listPrograms={listPrograms}
-              earnPoints={earnPoints}
-              redeemPoints={redeemPoints}
-              onMoved={onMoved}
-            />
-          )}
-          {member.data.wallets.map((wallet) => (
-            <TransactionHistory
-              key={wallet.id}
-              walletId={wallet.id}
-              listWalletTransactions={listWalletTransactions}
-              reverseTransaction={reverseTransaction}
-              onReversed={onMoved}
-            />
-          ))}
+          <PageLayout
+            side={
+              <>
+                <WalletList memberId={memberId} listMemberWallets={listMemberWallets} />
+                {member.data.wallets.length > 0 && (
+                  <Points
+                    wallets={member.data.wallets}
+                    listPrograms={listPrograms}
+                    earnPoints={earnPoints}
+                    redeemPoints={redeemPoints}
+                    onMoved={onMoved}
+                  />
+                )}
+              </>
+            }
+          >
+            {member.data.wallets.map((wallet) => (
+              <TransactionHistory
+                key={wallet.id}
+                walletId={wallet.id}
+                listWalletTransactions={listWalletTransactions}
+                reverseTransaction={reverseTransaction}
+                onReversed={onMoved}
+              />
+            ))}
+          </PageLayout>
         </>
       )}
     </section>

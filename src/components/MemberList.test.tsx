@@ -221,4 +221,15 @@ describe('MemberList pages beyond the expected', () => {
 
     expect(onPageChange).toHaveBeenCalledWith({ number: 1, size: 2 })
   })
+
+  it('shows the page text once on a single page', async () => {
+    renderWithQueries(
+      <PagedMemberList
+        onSelect={() => {}}
+        listMembers={() => Promise.resolve(collection([member('ada', 'Ada')]))}
+      />,
+    )
+
+    expect(await screen.findAllByText('Page 1 of 1 · 1 member')).toHaveLength(1)
+  })
 })

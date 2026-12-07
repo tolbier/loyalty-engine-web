@@ -1,0 +1,22 @@
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { PageLayout } from './PageLayout.tsx'
+
+describe('PageLayout', () => {
+  it('puts the page in the body, and its widgets in a side column after it', () => {
+    const { container } = render(<PageLayout side={<p>Widget</p>}>Body</PageLayout>)
+
+    const body = container.querySelector('.page__body')
+    const side = container.querySelector('.page__side')
+    expect(body).toHaveTextContent('Body')
+    expect(side).toContainElement(screen.getByText('Widget'))
+    expect(body?.nextElementSibling).toBe(side)
+  })
+
+  it('has no side column without widgets', () => {
+    const { container } = render(<PageLayout side={null}>Body</PageLayout>)
+
+    expect(container).toHaveTextContent('Body')
+    expect(container.querySelector('.page__side')).not.toBeInTheDocument()
+  })
+})

@@ -164,3 +164,39 @@
   color: var(--color-danger);
   font-weight: 700;
 }
+
+/* A page with a side column of widgets (D25), below the body on small screens. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+  gap: var(--space-6) var(--space-8);
+  align-items: start;
+}
+
+.page__body,
+.page__side {
+  min-width: 0;
+}
+
+.page__side > :first-child > h2:first-child,
+.page__side > section:first-child > h2:first-child {
+  margin-top: 0;
+}
+
+/* Forms in the column put their labels above full-width fields. */
+.page__side form p {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.page__side form input:not([type="checkbox"], [type="radio"]),
+.page__side form select,
+.page__side form textarea {
+  width: 100%;
+}
+
+@media (max-width: 56rem) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
