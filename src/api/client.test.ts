@@ -1033,3 +1033,64 @@ describe('getReconciliation', () => {
     await expect(api.getReconciliation()).rejects.toBeInstanceOf(ResponseFormatError)
   })
 })
+
+describe('listAuditEntries', () => {
+  const entry = {
+    type: 'auditEntries',
+    id: 'e-1',
+    attributes: {
+      action: 'points_earned',
+      occurredAt: '2026-12-07T10:00:00.000000Z',
+      actor: { type: 'apiKeys', id: 'k-1', label: 'POS' },
+      partner: { id: 'p-1', name: 'Acme' },
+      subject: { type: 'transactions', id: 't-1' },
+    },
+  }
+
+  it('parses a page of entries, sending the page and the partner filter', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: [entry, { ...entry, id: 'e-2', attributes: { ...entry.attributes, partner: null } }],
+        links: { first: null, prev: null, next: null, last: null },
+        meta: { total: 2 },
+      }),
+    )
+
+    const page = await api.listAuditEntries({ number: 2, size: 10 }, 'p-1')
+
+    expect(page.total).toBe(2)
+    expect(page.items).toEqual([
+      {
+        id: 'e-1',
+        action: 'points_earned',
+        occurredAt: '2026-12-07T10:00:00.000000Z',
+        actor: { type: 'apiKeys', id: 'k-1', label: 'POS' },
+        partner: { id: 'p-1', name: 'Acme' },
+        subject: { type: 'transactions', id: 't-1' },
+      },
+      {
+        id: 'e-2',
+        action: 'points_earned',
+        occurredAt: '2026-12-07T10:00:00.000000Z',
+        actor: { type: 'apiKeys', id: 'k-1', label: 'POS' },
+        partner: null,
+        subject: { type: 'transactions', id: 't-1' },
+      },
+    ])
+    expect(fetch.mock.calls[0]![0]).toBe(
+      'http://api.test/api/v1/operator/audit-entries?page%5Bnumber%5D=2&page%5Bsize%5D=10&filter%5Bpartner%5D=p-1',
+    )
+  })
+
+  it('rejects an unknown action with a ResponseFormatError', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: [{ ...entry, attributes: { ...entry.attributes, action: 'other' } }],
+        links: { first: null, prev: null, next: null, last: null },
+        meta: { total: 1 },
+      }),
+    )
+
+    await expect(api.listAuditEntries()).rejects.toBeInstanceOf(ResponseFormatError)
+  })
+})

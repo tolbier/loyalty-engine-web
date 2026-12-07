@@ -71,6 +71,7 @@ and operators, who land on the Operator section first (D20, D22).
 | `/operator/partners/:id/manage/*` | The Partner section for that partner, under the notice *Acting for* |
 | `/operator/members` | Every member, with their partners and balances in every program, searchable by email with `?email=` |
 | `/operator/members/:id` | A member's enrolments, each opening its partner, and balances |
+| `/operator/audit?partner=…&page&size` | The audit log, newest first, of every partner or of one; each entry's partner opens its details |
 | `/operator/reconciliation` | The ledger's reconciliation: whether it is consistent, or every discrepancy |
 | `/partner` | The overview, the member form, and the first page of members |
 | `/partner?page=2&size=10` | That page of members |
@@ -91,6 +92,9 @@ flowchart TD
   OperatorMembers -->|select a member| OperatorMember["/operator/members/:id"]
   OperatorMember -->|select an enrolment's partner| OperatorPartner
   Operator -->|Reconciliation| Reconciliation["/operator/reconciliation"]
+  Operator -->|Audit log| Audit["/operator/audit?partner&page&size"]
+  OperatorPartner -->|Audit log| Audit
+  Audit -->|select an entry's partner| OperatorPartner
   Root -->|no session| Request
   Root -->|no allowed section| NoSections[no sections message]
   Partner -->|no session| Request
@@ -177,6 +181,7 @@ already has the key, and refetches when the key is invalidated.
 | `['operator', 'partners', 'summary']` | The platform's summary, which an onboarding refreshes | `getPlatformSummary` |
 | `['operator', 'partners', page]`, `['operator', 'partner', id]` | The operator's pages and details of partners; an onboarding invalidates every page under `['operator', 'partners']` | `listAllPartners`, `getAnyPartner` |
 | `['operator', 'members', email, page]`, `['operator', 'member', id]` | The operator's pages and details of members | `listAllMembers`, `getAnyMember` |
+| `['operator', 'auditEntries', partnerId, page]` | A page of the audit log, of every partner or of one | `listAuditEntries` |
 | `['operator', 'reconciliation']` | The ledger's reconciliation, which *Run again* refetches | `getReconciliation` |
 | `['partner', scope, 'members', 'activity']` | The partner's activity summary | `getActivity` |
 | `['partner', scope, 'members', 'one', id, 'wallets', page]` | A page of a member's wallets | `listMemberWallets` |
@@ -404,6 +409,20 @@ an account, by public id, or *unknown*), currency, and expected and actual
 amounts. The client rejects a kind or subject type it does not know with a
 `ResponseFormatError`. `Reconciliation.test.tsx` covers the component,
 `client.test.ts` the document, and `App.test.tsx` the navigation.
+
+Since step 6.8 the Operator section's navigation opens *Audit log* at
+`/operator/audit`, from `GET /api/v1/operator/audit-entries` (API step 7.21,
+API D57). `AuditLog` lists who did what, newest first and a page at a time:
+when, in the browser's locale; who, the user's email or the API key's name
+marked *(API key)*; the partner, whose button opens its details, or a dash for
+a user of no partner; the action; and its subject. A partner's details offer
+*Audit log*, which opens the log at `?partner=` with that partner's id; the
+filter lives in the URL with the page, the client sends it as
+`filter[partner]`, and *Show all* removes it. The client rejects an action,
+actor, or subject type it does not know with a `ResponseFormatError`.
+`AuditLog.test.tsx` covers the component, `client.test.ts` the document,
+`OperatorViews.test.tsx` the partner's button, and `App.test.tsx` the
+navigation and the URL.
 
 ## Code quality
 

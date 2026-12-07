@@ -163,6 +163,46 @@ export type PlatformSummary = {
   programs: PlatformProgram[]
 }
 
+/** The actions the audit log records (API D57). */
+export const AUDIT_ACTIONS = [
+  'member_enrolled',
+  'points_earned',
+  'points_redeemed',
+  'transaction_reversed',
+  'partner_onboarded',
+  'api_key_created',
+  'api_key_revoked',
+  'personal_token_created',
+  'personal_token_revoked',
+] as const
+
+export type AuditAction = (typeof AUDIT_ACTIONS)[number]
+
+export const AUDIT_ACTOR_TYPES = ['users', 'apiKeys'] as const
+
+export const AUDIT_SUBJECT_TYPES = [
+  'members',
+  'transactions',
+  'partners',
+  'apiKeys',
+  'personalTokens',
+] as const
+
+/**
+ * An entry of the audit log of GET /api/v1/operator/audit-entries (API D57):
+ * who did what, for which partner, on what, and when. The actor's label is
+ * the user's email or the API key's name when it acted; the partner is null
+ * for a user of no partner, such as an operator.
+ */
+export type AuditEntry = {
+  id: string
+  action: AuditAction
+  occurredAt: string
+  actor: { type: (typeof AUDIT_ACTOR_TYPES)[number]; id: string; label: string }
+  partner: { id: string; name: string | null } | null
+  subject: { type: (typeof AUDIT_SUBJECT_TYPES)[number]; id: string }
+}
+
 /** The kinds of discrepancy the reconciliation finds (API D55). */
 export const DISCREPANCY_KINDS = ['unbalanced_transaction', 'balance_mismatch'] as const
 

@@ -19,6 +19,9 @@ export const queryKeys = {
     members: (page: Page | undefined, email?: string) =>
       ['operator', 'members', email ?? null, page ?? null] as const,
     member: (id: string) => ['operator', 'member', id] as const,
+    // The audit log, a page at a time, of every partner or of one.
+    auditEntries: (page: Page | undefined, partnerId?: string) =>
+      ['operator', 'auditEntries', partnerId ?? null, page ?? null] as const,
     // The ledger's reconciliation, which an operator runs again on demand.
     reconciliation: ['operator', 'reconciliation'] as const,
   },

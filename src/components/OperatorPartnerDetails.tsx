@@ -10,13 +10,16 @@ type Props = {
   onBack: () => void
   /** Opens the Partner section for this partner (API D52). */
   onManage: (partnerId: string) => void
+  /** Opens the audit log of this partner (API D57). */
+  onAuditLog: (partnerId: string) => void
 }
 
 /**
  * One partner, its programs, and its number of members, for the operator (API
- * D49), who can manage it as its staff would (API D52).
+ * D49), who can manage it as its staff would (API D52) and read its audit
+ * log (API D57).
  */
-export function OperatorPartnerDetails({ partnerId, getAnyPartner, onBack, onManage }: Props) {
+export function OperatorPartnerDetails({ partnerId, getAnyPartner, onBack, onManage, onAuditLog }: Props) {
   const partner = useQuery({
     queryKey: queryKeys.operator.partner(partnerId),
     queryFn: () => getAnyPartner(partnerId),
@@ -38,6 +41,9 @@ export function OperatorPartnerDetails({ partnerId, getAnyPartner, onBack, onMan
           <h2>{partner.data.name}</h2>
           <button type="button" onClick={() => onManage(partner.data.id)}>
             Manage as {partner.data.name}
+          </button>{' '}
+          <button type="button" onClick={() => onAuditLog(partner.data.id)}>
+            Audit log
           </button>
           <p>
             {partner.data.memberCount} {partner.data.memberCount === 1 ? 'member' : 'members'}
