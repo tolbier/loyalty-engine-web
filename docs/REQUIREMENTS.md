@@ -309,6 +309,10 @@ semantic HTML the views already have.
   filter beside *Email* kept in the URL, and replace the members of a
   partner's details with a *View members* button on its *Members* card that
   opens them filtered by the partner (API step 7.25).
+- [ ] **7.15** Replace *Latest transactions* with *Transactions*, every
+  transaction of the partner, newest first, a page at a time with the page in
+  the URL, each opening its member, in a partner's details for the operator
+  and in the Partner section's *Overview* (API step 7.26).
 
 Acceptance: every view has a consistent, responsive layout, every text meets
 WCAG AA contrast, and the app is usable with the keyboard alone and passes
