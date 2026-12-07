@@ -169,7 +169,7 @@ reach the site, its previews included. It hides the interface; it does not
 protect the API, which any HTTP client still reaches.
 
 **Consequences.** The API's section 7 adds sign-in and authorization (its
-D42), and Access stays until the public demo of the web client's step 9.1.
+D42), and Access stays until the public demo of the web client's step 10.1.
 A custom domain needs its own Access application (step 5.1).
 
 ## D11. Follow the project's engineering principles in a React client
@@ -330,7 +330,7 @@ data from the API.
 `useState`, and ignored late answers with a flag; creating a member reloaded
 the list through a key passed down from its section. The ledger of section 4
 writes and must then refresh the balance, the history, and the dashboard,
-sign-in adds the current user to every view, and section 8 refreshes data on
+sign-in adds the current user to every view, and section 9 refreshes data on
 real-time events. Doing that by hand would grow a cache of our own.
 
 **Decision.**
