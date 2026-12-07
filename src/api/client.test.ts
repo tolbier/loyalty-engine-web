@@ -1127,4 +1127,32 @@ describe('listAuditEntries', () => {
 
     expect(page.items[0]!.details).toEqual({})
   })
+
+  it("reads a colleague's invitation, with the invited user's email", async () => {
+    const invitation = {
+      ...entry,
+      attributes: {
+        ...entry.attributes,
+        action: 'user_invited',
+        actor: { type: 'users', id: 'u-1', label: 'ada@acme.com' },
+        subject: { type: 'users', id: 'u-2' },
+        details: { email: 'lin@acme.com' },
+      },
+    }
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: [invitation],
+        links: { first: null, prev: null, next: null, last: null },
+        meta: { total: 1 },
+      }),
+    )
+
+    const page = await api.listAuditEntries()
+
+    expect(page.items[0]).toMatchObject({
+      action: 'user_invited',
+      subject: { type: 'users', id: 'u-2' },
+      details: { email: 'lin@acme.com' },
+    })
+  })
 })

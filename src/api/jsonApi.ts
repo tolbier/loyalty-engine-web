@@ -395,6 +395,7 @@ function parseAuditDetails(details: Json): AuditDetails {
     'customerReference',
     'name',
     'partner',
+    'email',
   ] as const) {
     const value = text(key)
     if (value !== undefined) parsed[key] = value

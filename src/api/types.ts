@@ -174,6 +174,7 @@ export const AUDIT_ACTIONS = [
   'api_key_revoked',
   'personal_token_created',
   'personal_token_revoked',
+  'user_invited',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -186,6 +187,7 @@ export const AUDIT_SUBJECT_TYPES = [
   'partners',
   'apiKeys',
   'personalTokens',
+  'users',
 ] as const
 
 /**
@@ -219,6 +221,8 @@ export type AuditDetails = {
   customerReference?: string
   /** An API key's or a personal token's name. */
   name?: string
+  /** An invited colleague's email (API D59). */
+  email?: string
   /** An onboarded partner's name, with its program and currency. */
   partner?: string
 }

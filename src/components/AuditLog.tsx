@@ -30,6 +30,7 @@ const actionLabels: Record<AuditAction, string> = {
   api_key_revoked: 'Revoked an API key',
   personal_token_created: 'Created a personal token',
   personal_token_revoked: 'Revoked a personal token',
+  user_invited: 'Invited a user',
 }
 
 const subjectLabels: Record<AuditEntry['subject']['type'], string> = {
@@ -38,6 +39,7 @@ const subjectLabels: Record<AuditEntry['subject']['type'], string> = {
   partners: 'Partner',
   apiKeys: 'API key',
   personalTokens: 'Personal token',
+  users: 'User',
 }
 
 const actorOf = ({ actor }: AuditEntry) =>
@@ -140,8 +142,8 @@ function PartnerCell({
 
 /**
  * What an entry's action changed: a movement's amount, program, and member,
- * an enrolment's member, a key's or token's name, or an onboarding's partner
- * and program; a dash when the entry has none.
+ * an enrolment's member, a key's or token's name, an invited user's email,
+ * or an onboarding's partner and program; a dash when the entry has none.
  */
 function DetailsCell({ details, onMember }: { details: AuditDetails; onMember: (memberId: string) => void }) {
   const { member } = details
@@ -149,6 +151,7 @@ function DetailsCell({ details, onMember }: { details: AuditDetails; onMember: (
   if (details.amount !== undefined) parts.push(`${details.amount} ${details.currency}, ${details.program}`)
   if (details.partner) parts.push(`${details.partner} · ${details.program} (${details.currency})`)
   if (details.name) parts.push(details.name)
+  if (details.email) parts.push(details.email)
   if (member)
     parts.push(
       <button key="member" type="button" onClick={() => onMember(member.id)}>
