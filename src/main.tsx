@@ -6,6 +6,8 @@ import { App } from './App.tsx'
 // Importing the client validates the configuration before rendering.
 import { api } from './api/client.ts'
 import { createQueryClient } from './queries/queryClient.ts'
+import './styles/tokens.css'
+import './styles/base.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('index.html has no #root element')

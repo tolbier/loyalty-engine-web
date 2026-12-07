@@ -1,6 +1,7 @@
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router'
 import type { ApiClient } from './api/client.ts'
 import { ApiStatus } from './components/ApiStatus.tsx'
+import { Logo } from './components/Logo.tsx'
 import { operatorSection, partnerSection, sectionsFor } from './sections/access.ts'
 import { OperatorSection } from './sections/OperatorSection.tsx'
 import { PartnerSection } from './sections/PartnerSection.tsx'
@@ -8,6 +9,7 @@ import { SectionGuard, SessionGate } from './sections/SectionGuard.tsx'
 import { SessionBar } from './session/SessionBar.tsx'
 import { SignInPage } from './session/SignInPage.tsx'
 import { useSession } from './session/useSession.ts'
+import { ThemeSelect } from './theme/ThemeSelect.tsx'
 
 type Props = {
   api: ApiClient
@@ -23,9 +25,12 @@ type Props = {
 export function App({ api }: Props) {
   return (
     <main>
-      <h1>Loyalty Engine</h1>
+      <h1>
+        <Logo />
+      </h1>
       <ApiStatus getHealth={api.getHealth} />
       <SessionBar api={api} />
+      <ThemeSelect />
       <SectionNav api={api} />
       <Routes>
         <Route index element={<Home api={api} />} />
