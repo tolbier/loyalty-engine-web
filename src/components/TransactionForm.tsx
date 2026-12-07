@@ -140,7 +140,11 @@ export function TransactionForm({ wallets, programs, earnPoints, redeemPoints, o
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
         />{' '}
-        {error && <span id={errorId}>{error}</span>}
+        {error && (
+          <span className="field-error" id={errorId}>
+            {error}
+          </span>
+        )}
       </p>
     )
   }
@@ -196,7 +200,11 @@ export function TransactionForm({ wallets, programs, earnPoints, redeemPoints, o
               </option>
             ))}
           </select>{' '}
-          {fieldErrors.currency && <span id="transaction-currency-error">{fieldErrors.currency}</span>}
+          {fieldErrors.currency && (
+            <span className="field-error" id="transaction-currency-error">
+              {fieldErrors.currency}
+            </span>
+          )}
         </p>
         {field('externalReference', 'External reference (optional)')}
         <button type="submit" disabled={pending}>

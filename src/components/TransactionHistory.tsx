@@ -207,7 +207,11 @@ function ReversalForm({ transactionId, reverseTransaction, onCancel, onReversed 
             </option>
           ))}
         </select>{' '}
-        {reasonError && <span id="reversal-reason-error">{reasonError}</span>}
+        {reasonError && (
+          <span className="field-error" id="reversal-reason-error">
+            {reasonError}
+          </span>
+        )}
       </p>
       <p>
         <label htmlFor="reversal-reference">External reference (optional)</label>{' '}
@@ -218,7 +222,7 @@ function ReversalForm({ transactionId, reverseTransaction, onCancel, onReversed 
           onChange={(e) => change(() => setExternalReference(e.target.value))}
         />
       </p>
-      <button type="submit" disabled={pending}>
+      <button type="submit" className="button--danger" disabled={pending}>
         {pending ? 'Reversing…' : 'Confirm reversal'}
       </button>{' '}
       <button type="button" onClick={onCancel} disabled={pending}>

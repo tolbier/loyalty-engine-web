@@ -39,6 +39,7 @@ const textPairs = [
   ['color-danger', 'color-surface'],
   ['color-success', 'color-bg'],
   ['color-success', 'color-surface'],
+  ['color-on-danger', 'color-danger'],
 ] as const
 
 const palettes = {
@@ -51,6 +52,13 @@ describe('design tokens', () => {
     it.each(textPairs)(`meets WCAG AA in the ${name} palette: %s on %s`, (text, background) => {
       expect(contrast(palette[text]!, palette[background]!)).toBeGreaterThanOrEqual(4.5)
     })
+
+    it.each(['color-bg', 'color-surface'] as const)(
+      `gives the fields' border 3:1 against %s in the ${name} palette`,
+      (background) => {
+        expect(contrast(palette['color-field-border']!, palette[background]!)).toBeGreaterThanOrEqual(3)
+      },
+    )
 
     it(`gives the focus ring 3:1 against the background in the ${name} palette`, () => {
       expect(contrast(palette['color-focus']!, palette['color-bg']!)).toBeGreaterThanOrEqual(3)

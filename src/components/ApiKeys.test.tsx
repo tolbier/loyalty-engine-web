@@ -171,4 +171,15 @@ describe('ApiKeys', () => {
       'Could not load the API keys: the API could not be reached.',
     )
   })
+
+  it('marks the revocation as dangerous and the field error as an error', async () => {
+    const { user } = setup()
+    const table = await keysTable()
+
+    await user.click(screen.getByRole('button', { name: 'Create key' }))
+    expect(screen.getByText('Name is required.')).toHaveClass('field-error')
+
+    await user.click(within(table).getByRole('button', { name: 'Revoke Shop' }))
+    expect(screen.getByRole('button', { name: 'Yes, revoke Shop' })).toHaveClass('button--danger')
+  })
 })

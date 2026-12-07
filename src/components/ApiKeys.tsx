@@ -108,7 +108,11 @@ function NewApiKey({ createApiKey, onCreated }: NewApiKeyProps) {
             aria-invalid={nameError ? true : undefined}
             aria-describedby={nameError ? 'api-key-name-error' : undefined}
           />{' '}
-          {nameError && <span id="api-key-name-error">{nameError}</span>}
+          {nameError && (
+            <span className="field-error" id="api-key-name-error">
+              {nameError}
+            </span>
+          )}
         </p>
         <button type="submit" disabled={pending}>
           {pending ? 'Creating…' : 'Create key'}
@@ -205,6 +209,7 @@ function ApiKeyTable({ apiKeys, revokeApiKey, onRevoked }: ApiKeyTableProps) {
                     <>
                       <button
                         type="button"
+                        className="button--danger"
                         disabled={revocation.isPending}
                         onClick={() => revocation.mutate(apiKey.id)}
                       >

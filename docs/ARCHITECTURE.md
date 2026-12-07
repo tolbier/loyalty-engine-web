@@ -35,7 +35,7 @@ src/
   sections/       the sections, the roles that open them, their guard, OperatorSection, and PartnerSection
   session/        the session of the API's cookie, its bar, and the sign-in page
   components/     the views and their pure helpers, and the Logo
-  styles/         tokens.css, the design tokens of both palettes, base.css, and layout.css
+  styles/         tokens.css, the design tokens of both palettes, base.css, layout.css, and forms.css
   theme/          the user's theme preference and ThemeSelect
   test/           jest-dom setup, and renderWithQueries for component tests
 ```
@@ -238,6 +238,17 @@ flowchart TD
   Header --> Tools["API status, Theme, session"]
   Main --> PageNav["nav Operator or Partner: tabs"]
 ```
+
+Since step 7.3 `styles/forms.css` styles the fields and buttons. Fields
+have a border of `--color-field-border`, 3:1 against the backgrounds as
+WCAG asks of a control's boundary, and turn to the danger color when
+`aria-invalid` is set; the message under them, `field-error`, keeps the
+`aria-describedby` that names it. Every button is secondary by default, a
+form's submit button is primary, in the accent color, and `button--danger`
+marks the actions that cannot be undone: revoking an API key and reversing
+a transaction. Disabled controls fade and show a `not-allowed` cursor, and
+a pending button keeps its *…ing* label. `tokens.test.ts` also checks the
+fields' border and the text on the danger color.
 
 ## Data flow
 

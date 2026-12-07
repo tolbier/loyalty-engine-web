@@ -103,7 +103,11 @@ function Invitation({ inviteUser, onInvited }: InvitationProps) {
             aria-invalid={emailError ? true : undefined}
             aria-describedby={emailError ? 'invite-email-error' : undefined}
           />{' '}
-          {emailError && <span id="invite-email-error">{emailError}</span>}
+          {emailError && (
+            <span className="field-error" id="invite-email-error">
+              {emailError}
+            </span>
+          )}
         </p>
         <button type="submit" disabled={pending}>
           {pending ? 'Inviting…' : 'Invite'}

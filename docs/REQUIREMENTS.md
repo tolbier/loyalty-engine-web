@@ -265,7 +265,7 @@ semantic HTML the views already have.
   style, and `prefers-reduced-motion`.
 - [x] **7.2** Lay out the app shell: a header with the brand and the session,
   the sections' and pages' navigation, and a centered, responsive content area.
-- [ ] **7.3** Style forms and buttons: fields, labels, field errors, primary,
+- [x] **7.3** Style forms and buttons: fields, labels, field errors, primary,
   secondary, and destructive buttons, and their loading and disabled states.
 - [ ] **7.4** Style tables, pagination, and empty states, with tables that
   stay readable on small screens.
