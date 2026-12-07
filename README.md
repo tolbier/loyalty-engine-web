@@ -61,8 +61,9 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5173>. The page shows "API available" when the API is
-reachable, and "API unreachable" when it is stopped or CORS blocks this origin.
+Open <http://localhost:5173>. The header shows *API* with a green dot when the
+API is reachable, and a red cross when it is stopped or CORS blocks this
+origin; hovering over it gives the reason.
 
 To sign in, create a user in the API with `mix loyalty_engine.create_user
 you@example.com --operator`, request a link at <http://localhost:5173/sign-in>,

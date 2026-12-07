@@ -281,9 +281,10 @@ semantic HTML the views already have.
 - [x] **7.8** Polish the lists: names that open a page show as links rather
   than bordered buttons, figures align to the right with thousands
   separators, and a single page shows no *Previous* and *Next* buttons.
-- [ ] **7.9** Show the API's status as *API* and a dot: a filled green dot
+- [x] **7.9** Show the API's status as *API* and a dot: a filled green dot
   when it is available and a red cross when it is not, so the shape tells it
-  apart without color, named and titled with the full message.
+  apart without color, named with the full message, which a tooltip of its
+  own shows on hover.
 - [ ] **7.10** Lay out each page as a body and a side column of widgets: the
   paginated tables in the body, and the forms, the cards, and the short
   tables in the column, which stacks below the body on small screens and is

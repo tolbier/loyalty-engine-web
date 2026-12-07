@@ -128,3 +128,39 @@
     margin-left: 0;
   }
 }
+
+/* The API's status: API and an indicator whose shape tells the state apart. */
+.api-status__dot {
+  position: relative;
+  display: inline-block;
+  min-width: 1em;
+  text-align: center;
+}
+
+/* The full message, shown at once on hover, below the indicator. */
+.api-status__dot:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 1;
+  width: max-content;
+  max-width: 20rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+
+.api-status__dot--up {
+  color: var(--color-success);
+}
+
+.api-status__dot--down {
+  color: var(--color-danger);
+  font-weight: 700;
+}

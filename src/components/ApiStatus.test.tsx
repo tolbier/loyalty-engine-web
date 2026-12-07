@@ -7,17 +7,27 @@ import { ApiStatus } from './ApiStatus.tsx'
 
 const never = () => new Promise<Health>(() => {})
 
+/** The status's indicator, named with the full message, which its tooltip shows, and its shape. */
+async function indicator(message: string) {
+  const dot = await screen.findByRole('img', { name: message })
+  expect(dot).toHaveAttribute('data-tooltip', message)
+  expect(screen.getByRole('status')).toHaveTextContent(/^API/)
+  return dot
+}
+
 describe('ApiStatus', () => {
-  it('shows that the API is being checked while the request is pending', () => {
+  it('shows that the API is being checked while the request is pending', async () => {
     renderWithQueries(<ApiStatus getHealth={never} />)
 
-    expect(screen.getByRole('status')).toHaveTextContent('Checking the API…')
+    expect((await indicator('Checking the API…')).textContent).toBe('○')
   })
 
   it('shows the API as available when the health check succeeds', async () => {
     renderWithQueries(<ApiStatus getHealth={() => Promise.resolve({ status: 'ok' })} />)
 
-    expect(await screen.findByText('API available')).toBeInTheDocument()
+    const dot = await indicator('API available')
+    expect(dot.textContent).toBe('●')
+    expect(dot).toHaveClass('api-status__dot--up')
   })
 
   it('shows the API as unavailable when it answers 503', async () => {
@@ -26,15 +36,15 @@ describe('ApiStatus', () => {
     ])
     renderWithQueries(<ApiStatus getHealth={() => Promise.reject(error)} />)
 
-    expect(await screen.findByText('API unavailable: it is running but not ready (503)')).toBeInTheDocument()
+    const dot = await indicator('API unavailable: it is running but not ready (503)')
+    expect(dot.textContent).toBe('✕')
+    expect(dot).toHaveClass('api-status__dot--down')
   })
 
   it('shows the API as unreachable after a network or CORS failure', async () => {
     renderWithQueries(<ApiStatus getHealth={() => Promise.reject(new NetworkError())} />)
 
-    expect(
-      await screen.findByText('API unreachable: check that it is running and allows this origin (CORS)'),
-    ).toBeInTheDocument()
+    await indicator('API unreachable: check that it is running and allows this origin (CORS)')
   })
 
   it('shows the API as unavailable after an unexpected response', async () => {
@@ -42,6 +52,6 @@ describe('ApiStatus', () => {
       <ApiStatus getHealth={() => Promise.reject(new ResponseFormatError(502, 'the body is not JSON'))} />,
     )
 
-    expect(await screen.findByText('API unavailable: unexpected response (502)')).toBeInTheDocument()
+    await indicator('API unavailable: unexpected response (502)')
   })
 })

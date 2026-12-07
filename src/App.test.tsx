@@ -124,7 +124,7 @@ describe('App', () => {
   it('shows the API status', async () => {
     renderAt('/', fakeApi())
 
-    expect(await screen.findByText('API available')).toBeInTheDocument()
+    expect(await screen.findByRole('img', { name: 'API available' })).toBeInTheDocument()
   })
 
   it('opens the details of a selected member and goes back to the list', async () => {
