@@ -265,6 +265,10 @@ one with a success-colored edge, while *Acting for* keeps its own strip.
 label over its value: the members of the partner's overview and the
 partners and members of the platform's summary.
 
+Since step 7.6 a *Skip to content* link comes first on every page: hidden
+until it takes the focus, it moves the keyboard past the header to `main`,
+`#content`, which takes the focus without drawing a ring.
+
 ## Data flow
 
 TanStack Query holds the data of the API (D15). A view asks for its data with
@@ -430,6 +434,11 @@ configuration.
 `fetch`: an in-memory API that applies the API's idempotency rule. It covers
 the ledger views end to end, including an earn that the API applies but whose
 answer is lost, retried with the same `Idempotency-Key` and applied once.
+
+Since step 7.6 `App.test.tsx` runs axe, through `test/axe.ts`, on the main
+views of each section and on the sign-in page, once each has loaded, and
+expects no violation (D26). jsdom computes no styles, so axe's contrast rule
+stays off there and `tokens.test.ts` checks the contrast instead.
 
 | Case | Points form | Reversal |
 | --- | --- | --- |
