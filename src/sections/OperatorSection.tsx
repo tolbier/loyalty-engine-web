@@ -11,10 +11,10 @@ import {
   useSearchParams,
 } from 'react-router'
 import type { ApiClient } from '../api/client.ts'
+import type { MemberFilter } from '../api/types.ts'
 import { AuditLog } from '../components/AuditLog.tsx'
 import { LatestTransactions, Overview } from '../components/Dashboard.tsx'
 import { AuditFilters, MemberFilters } from '../components/Filters.tsx'
-import { MemberList } from '../components/MemberList.tsx'
 import { OnboardingForm } from '../components/OnboardingForm.tsx'
 import { OperatorMemberDetails } from '../components/OperatorMemberDetails.tsx'
 import { OperatorMemberList } from '../components/OperatorMemberList.tsx'
@@ -40,6 +40,7 @@ const auditPath = '/operator/audit'
 const partnerPath = (id: string) => `/operator/partners/${encodeURIComponent(id)}`
 const managePath = (id: string) => `${partnerPath(id)}/manage`
 const memberPath = (id: string) => `${membersPath}/${encodeURIComponent(id)}`
+const membersOfPartnerPath = (id: string) => `${membersPath}?partner=${encodeURIComponent(id)}`
 
 /**
  * The operator's section (API D49): the platform's summary, its home page,
@@ -124,13 +125,12 @@ function PartnersRoute({ api }: Props) {
 
 /**
  * A partner's details, then its activity as its own overview shows it, read
- * for that partner (API D52, D53), whose members open in this section.
+ * for that partner (API D52, D53), whose members open in this section, all of
+ * them filtered by the partner from its *Members* card.
  */
 function PartnerRoute({ api }: Props) {
   const { partnerId = '' } = useParams()
   const navigate = useNavigate()
-  const [params, setParams] = useSearchParams()
-  const page = useMemo(() => pageFrom(params), [params])
   const scoped = useMemo(() => api.forPartner(partnerId), [api, partnerId])
   const openMember = (id: string) => navigate(memberPath(id))
 
@@ -144,14 +144,16 @@ function PartnerRoute({ api }: Props) {
         onAuditLog={(id) => navigate(`${auditPath}?partner=${encodeURIComponent(id)}`)}
       />
       <PartnerScope partnerId={partnerId}>
-        <PageLayout side={<Overview getActivity={scoped.getActivity} titled={false} />}>
+        <PageLayout
+          side={
+            <Overview
+              getActivity={scoped.getActivity}
+              titled={false}
+              onViewMembers={() => navigate(membersOfPartnerPath(partnerId))}
+            />
+          }
+        >
           <LatestTransactions getActivity={scoped.getActivity} onSelect={openMember} />
-          <MemberList
-            listMembers={scoped.listMembers}
-            page={page}
-            onPageChange={({ number, size }) => setParams({ page: String(number), size: String(size) })}
-            onSelect={openMember}
-          />
         </PageLayout>
       </PartnerScope>
     </>
@@ -180,24 +182,37 @@ function ManageRoute({ api }: Props) {
   )
 }
 
+/** The members' filters as URL parameters, without the absent ones. */
+const memberFilterParams = ({ email, partnerId }: MemberFilter): Record<string, string> => ({
+  ...(email && { email }),
+  ...(partnerId && { partner: partnerId }),
+})
+
+/** The operator's members, whose filters and page live in the URL; new filters start at the first page. */
 function MembersRoute({ api }: Props) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const page = useMemo(() => pageFrom(params), [params])
-  // The search lives in the URL with its page; a new search starts at the first page.
   const email = params.get('email') || undefined
-  const withEmail = (rest: Record<string, string>) => (email ? { email, ...rest } : rest)
+  const partnerId = params.get('partner') || undefined
+  const filter = useMemo(() => ({ email, partnerId }), [email, partnerId])
 
   return (
     <PageLayout
-      side={<MemberFilters email={email} onSearch={(text) => setParams(text ? { email: text } : {})} />}
+      side={
+        <MemberFilters
+          listAllPartners={api.listAllPartners}
+          filter={filter}
+          onFilter={(next) => setParams(memberFilterParams(next))}
+        />
+      }
     >
       <OperatorMemberList
         listAllMembers={api.listAllMembers}
         page={page}
-        email={email}
+        filter={filter}
         onPageChange={({ number, size }) =>
-          setParams(withEmail({ page: String(number), size: String(size) }))
+          setParams({ ...memberFilterParams(filter), page: String(number), size: String(size) })
         }
         onSelect={(id) => navigate(memberPath(id))}
         onPartner={(id) => navigate(partnerPath(id))}

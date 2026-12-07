@@ -208,7 +208,7 @@ describe('OperatorMemberList', () => {
       <OperatorMemberList
         listAllMembers={() => Promise.resolve(pageOf([ada]))}
         page={undefined}
-        email={undefined}
+        filter={{}}
         onPageChange={vi.fn()}
         onSelect={onSelect}
         onPartner={onPartner}
@@ -224,14 +224,14 @@ describe('OperatorMemberList', () => {
   })
 })
 
-describe('OperatorMemberList filtered by email', () => {
+describe('OperatorMemberList filtered', () => {
   it('says when no member matches the email', async () => {
     const listAllMembers = vi.fn(() => Promise.resolve(pageOf<OperatorMember>([])))
     renderWithQueries(
       <OperatorMemberList
         listAllMembers={listAllMembers}
         page={undefined}
-        email="nobody"
+        filter={{ email: 'nobody' }}
         onPageChange={vi.fn()}
         onSelect={vi.fn()}
         onPartner={vi.fn()}
@@ -239,7 +239,23 @@ describe('OperatorMemberList filtered by email', () => {
     )
 
     expect(await screen.findByText('No member’s email contains “nobody”.')).toBeInTheDocument()
-    expect(listAllMembers).toHaveBeenCalledWith(undefined, 'nobody')
+    expect(listAllMembers).toHaveBeenCalledWith(undefined, { email: 'nobody' })
+  })
+  it('says when no member matches the filters of a partner', async () => {
+    const listAllMembers = vi.fn(() => Promise.resolve(pageOf<OperatorMember>([])))
+    renderWithQueries(
+      <OperatorMemberList
+        listAllMembers={listAllMembers}
+        page={undefined}
+        filter={{ email: 'nobody', partnerId: 'p-1' }}
+        onPageChange={vi.fn()}
+        onSelect={vi.fn()}
+        onPartner={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText('No members match these filters.')).toBeInTheDocument()
+    expect(listAllMembers).toHaveBeenCalledWith(undefined, { email: 'nobody', partnerId: 'p-1' })
   })
 })
 
@@ -249,7 +265,7 @@ describe('OperatorMemberList when empty or failing', () => {
       <OperatorMemberList
         listAllMembers={() => Promise.resolve(pageOf<OperatorMember>([]))}
         page={undefined}
-        email={undefined}
+        filter={{}}
         onPageChange={vi.fn()}
         onSelect={vi.fn()}
         onPartner={vi.fn()}
@@ -265,7 +281,7 @@ describe('OperatorMemberList when empty or failing', () => {
       <OperatorMemberList
         listAllMembers={() => Promise.reject(new NetworkError())}
         page={undefined}
-        email={undefined}
+        filter={{}}
         onPageChange={vi.fn()}
         onSelect={vi.fn()}
         onPartner={vi.fn()}

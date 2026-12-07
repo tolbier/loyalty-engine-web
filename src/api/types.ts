@@ -45,6 +45,9 @@ export type ApiKey = {
 /** A new API key with its secret, which the API shows only once. */
 export type CreatedApiKey = ApiKey & { key: string }
 
+/** The operator's filters of members: an email's text and a partner (API D54, step 7.25). */
+export type MemberFilter = { email?: string; partnerId?: string }
+
 export type Page = {
   number: number
   size: number

@@ -72,7 +72,7 @@ and operators, who land on the Operator section first (D20, D22).
 | `/operator/partners?page&size` | The onboarding form and every partner, a page at a time, with its programs and members |
 | `/operator/partners/:id?page&size` | A partner's name, *Manage as*, and *Audit log*; its latest transactions and members, a page at a time; and its cards |
 | `/operator/partners/:id/manage/*` | The Partner section for that partner, under the notice *Acting for* |
-| `/operator/members` | Every member, with their partners and balances in every program, searchable by email with `?email=` |
+| `/operator/members` | Every member, with their partners and balances in every program, filtered by email with `?email=` and by partner with `?partner=` |
 | `/operator/members/:id` | A member's enrolments, each opening its partner, and balances |
 | `/operator/audit?partner=…&page&size` | The audit log, newest first, of every partner or of one; each entry's partner opens its details |
 | `/operator/reconciliation` | The ledger's reconciliation: whether it is consistent, or every discrepancy |
@@ -133,7 +133,7 @@ access on its endpoints, which until then still answer without a session.
 | `OperatorPartnerList` | Every partner with its programs and number of members, a page at a time | `listAllPartners` |
 | `OperatorPartnerDetails` | A partner's programs and number of members, or not found | `getAnyPartner` |
 | `OperatorMemberList` | Every member with their partners, each opening its details, and balances in every program, a page at a time | `listAllMembers` |
-| `MemberFilters`, `AuditFilters` | The *Filters* widgets: the members' search by email, and the audit log's partner | `listAllPartners` |
+| `MemberFilters`, `AuditFilters` | The *Filters* widgets: the members' email and partner, and the audit log's partner | `listAllPartners` |
 | `OperatorMemberDetails` | A member's balances and enrolments, each opening its partner, or not found | `getAnyMember` |
 | `Overview` | The number of members, and a card per program with its points earned, redeemed, and outstanding | `getActivity` |
 | `LatestTransactions` | The latest transactions, each opening its member | `getActivity` |
@@ -314,7 +314,8 @@ Forms in the column put their labels above full-width fields, and a single
 page of members shows its page text once, above the list.
 
 Since step 7.11 the lists' filters are *Filters* widgets in the side column.
-`MemberFilters` holds the operator's search of members by email.
+`MemberFilters` holds the operator's filters of members, by email and, since
+step 7.14, by partner.
 `AuditFilters` chooses the audit log's partner among the first 100 of the
 operator's partners, the API's largest page, or *Every partner*, applied as
 soon as it changes; a partner chosen from its details but past that page
@@ -336,12 +337,26 @@ members*. A single page still shows its text only.
 
 Since step 7.13 a partner's details for the operator show each fact once.
 `OperatorPartnerDetails` keeps its name, *Manage as*, and *Audit log*, and,
-within its `PartnerScope`, the body holds its latest transactions and its
-members, a page at a time with the page in the URL, each opening their
-details in the Operator section, while the side column holds `Overview`
-untitled: the *Members* card and a card per program with its points earned,
-redeemed, and outstanding. The programs' tables and the members' line are
-gone, and the Partner section's *Overview* shows the same program cards.
+within its `PartnerScope`, the body holds its latest transactions, each
+opening its member in the Operator section, while the side column holds
+`Overview` untitled: the *Members* card and a card per program with its
+points earned, redeemed, and outstanding. The programs' tables and the
+members' line are gone, and the Partner section's *Overview* shows the same
+program cards.
+
+Since step 7.14 the operator's members filter by partner too (API step 7.25).
+`MemberFilters` puts a *Partner* choice, shared with `AuditFilters` as
+`PartnerSelect`, beside *Email*: the partner applies as soon as it changes
+and *Search* applies the email, each keeping the other. Both live in the URL,
+as `?partner=` and `?email=`, with the page; new filters start at the first
+page. A `MemberFilter`, `{ email, partnerId }`, carries them to
+`listAllMembers(page, filter)`, which sends `filter[email]` and
+`filter[partner]`, and to the cache key. With a partner, an empty result says
+*No members match these filters*. A partner's details no longer list its
+members: its *Members* card, through `Overview`'s `onViewMembers` and a
+`Stat`'s `action`, has a *View members* button that opens
+`/operator/members?partner=<id>`. The Partner section's own *Overview* has no
+such button.
 
 ## Data flow
 
@@ -583,7 +598,7 @@ Since step 6.6 the operator's members have a search by email above the list
 (API step 7.19, API D54). The text lives in the URL as `?email=`, with the
 page, so a search survives a reload, a link, and going back; a new search
 starts at the first page, an empty one shows every member again, and the
-box follows the URL. `listAllMembers(page, email)` sends it as
+box follows the URL. `listAllMembers(page, { email })` sends it as
 `filter[email]`, the cache key includes it, and no match says *No member's
 email contains* the text. `OperatorViews.test.tsx` covers the form and the
 empty result, and `App.test.tsx` the URL.

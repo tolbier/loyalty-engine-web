@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { Collection, OperatorMember, Page } from '../api/types.ts'
+import type { Collection, MemberFilter, OperatorMember, Page } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { formatBalances } from './balances.ts'
 import { describeError } from './describeError.ts'
@@ -7,11 +7,11 @@ import { Pagination } from './Pagination.tsx'
 import { TableScroll } from './TableScroll.tsx'
 
 type Props = {
-  listAllMembers: (page?: Page, email?: string) => Promise<Collection<OperatorMember>>
+  listAllMembers: (page?: Page, filter?: MemberFilter) => Promise<Collection<OperatorMember>>
   /** The page to show; undefined is the API's first page. Kept by the parent. */
   page: Page | undefined
-  /** The text the members' emails contain, or undefined for every member. Kept by the parent. */
-  email: string | undefined
+  /** The members' email text and partner, each absent for every member. Kept by the parent. */
+  filter: MemberFilter
   onPageChange: (page: Page) => void
   onSelect: (memberId: string) => void
   /** Opens a partner's details. */
@@ -22,23 +22,31 @@ type Props = {
 export const memberBalances = (member: OperatorMember) =>
   formatBalances(member.wallets.flatMap((wallet) => wallet.accounts))
 
+/** What an empty list says, for the filters that emptied it. */
+const emptyMessage = ({ email, partnerId }: MemberFilter) =>
+  partnerId
+    ? 'No members match these filters.'
+    : email
+      ? `No member’s email contains “${email}”.`
+      : 'No members yet.'
+
 /**
  * Every member, a page at a time, with their partners and balances in every
- * program (API D49), or those whose email contains a text (API D54), which
- * `MemberFilters` chooses; each member and each of their partners open their
- * details.
+ * program (API D49), or those whose email contains a text (API D54) or who
+ * are enrolled with a partner (API step 7.25), which `MemberFilters` chooses;
+ * each member and each of their partners open their details.
  */
 export function OperatorMemberList({
   listAllMembers,
   page,
-  email,
+  filter,
   onPageChange,
   onSelect,
   onPartner,
 }: Props) {
   const members = useQuery({
-    queryKey: queryKeys.operator.members(page, email),
-    queryFn: () => listAllMembers(page, email),
+    queryKey: queryKeys.operator.members(page, filter),
+    queryFn: () => listAllMembers(page, filter),
   })
 
   return (
@@ -46,9 +54,7 @@ export function OperatorMemberList({
       <h2 id="operator-members-heading">Members</h2>
       {members.isPending && <p>Loading members…</p>}
       {members.isError && <p role="alert">Could not load members: {describeError(members.error)}.</p>}
-      {members.isSuccess && members.data.total === 0 && (
-        <p className="empty-state">{email ? `No member’s email contains “${email}”.` : 'No members yet.'}</p>
-      )}
+      {members.isSuccess && members.data.total === 0 && <p className="empty-state">{emptyMessage(filter)}</p>}
       {members.isSuccess && members.data.total > 0 && (
         <>
           <Pagination

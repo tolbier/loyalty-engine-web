@@ -703,7 +703,7 @@ describe('App', () => {
     renderAt('/operator/members?page=2&size=10', fakeApi({ listAllMembers }))
 
     expect(await screen.findByText('No members yet.')).toBeInTheDocument()
-    expect(listAllMembers).toHaveBeenCalledWith({ number: 2, size: 10 }, undefined)
+    expect(listAllMembers).toHaveBeenCalledWith({ number: 2, size: 10 }, {})
   })
 
   it("keeps the operator's member search in the URL, from its first page", async () => {
@@ -712,7 +712,7 @@ describe('App', () => {
     const { container } = renderAt('/operator/members?email=ada&page=2&size=10', fakeApi({ listAllMembers }))
 
     expect(await screen.findByText('No member’s email contains “ada”.')).toBeInTheDocument()
-    expect(listAllMembers).toHaveBeenCalledWith({ number: 2, size: 10 }, 'ada')
+    expect(listAllMembers).toHaveBeenCalledWith({ number: 2, size: 10 }, { email: 'ada' })
 
     const search = within(await sideColumn(container)).getByRole('searchbox', { name: 'Email' })
     await user.clear(search)
@@ -720,7 +720,35 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }))
 
     expect(await screen.findByText('No member’s email contains “grace”.')).toBeInTheDocument()
-    expect(listAllMembers).toHaveBeenLastCalledWith(undefined, 'grace')
+    expect(listAllMembers).toHaveBeenLastCalledWith(undefined, { email: 'grace' })
+  })
+  it("keeps the operator's partner filter in the URL with the search and the page", async () => {
+    const user = userEvent.setup()
+    const listAllMembers = vi.fn(() => Promise.resolve(emptyCollection<OperatorMember>()))
+    const listAllPartners = () =>
+      Promise.resolve({
+        ...emptyCollection<OperatorPartner>(),
+        items: [
+          { id: 'p-1', name: 'Acme', memberCount: 0, programs: [] },
+          { id: 'p-2', name: 'Globex', memberCount: 0, programs: [] },
+        ],
+        total: 2,
+      })
+    const { container } = renderAt(
+      '/operator/members?email=ada&partner=p-1&page=2&size=10',
+      fakeApi({ listAllMembers, listAllPartners }),
+    )
+
+    expect(await screen.findByText('No members match these filters.')).toBeInTheDocument()
+    expect(listAllMembers).toHaveBeenCalledWith({ number: 2, size: 10 }, { email: 'ada', partnerId: 'p-1' })
+
+    const partner = within(await sideColumn(container)).getByRole('combobox', { name: 'Partner' })
+    await user.selectOptions(partner, await screen.findByRole('option', { name: 'Globex' }))
+    expect(listAllMembers).toHaveBeenLastCalledWith(undefined, { email: 'ada', partnerId: 'p-2' })
+
+    await user.selectOptions(partner, 'Every partner')
+    expect(await screen.findByText('No member’s email contains “ada”.')).toBeInTheDocument()
+    expect(listAllMembers).toHaveBeenLastCalledWith(undefined, { email: 'ada' })
   })
 
   it("opens the audit log from the Operator section's navigation, with its page in the URL", async () => {
@@ -834,10 +862,12 @@ describe('App', () => {
     expect(screen.queryByRole('list', { name: 'Totals' })).not.toBeInTheDocument()
   })
 
-  it("lays out a partner's details as its activity and members beside its cards, whose members open in the Operator section", async () => {
+  it("lays out a partner's details as its activity beside its cards, opening its members, filtered by it, from its Members card", async () => {
     const user = userEvent.setup()
     const acme = { id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }
+    const listAllMembers = vi.fn(() => Promise.resolve(emptyCollection<OperatorMember>()))
     const base = fakeApi({
+      listAllMembers,
       getAnyPartner: () => Promise.resolve(acme),
       getAnyMember: () =>
         Promise.resolve({ id: 'm-1', email: 'ada@example.com', enrolments: [], wallets: [] }),
@@ -860,11 +890,9 @@ describe('App', () => {
         },
       ],
     }
-    const listMembers = vi.fn(() =>
-      Promise.resolve({ ...emptyCollection<Member>(), items: [{ ...ada, id: 'm-1' }], total: 1 }),
-    )
+    const listMembers = vi.fn(() => Promise.resolve(emptyCollection<Member>()))
     const forPartner = vi.fn(() => ({ ...base, getActivity: () => Promise.resolve(activity), listMembers }))
-    const { container } = renderAt('/operator/partners/p-1?page=2&size=10', { ...base, forPartner })
+    const { container } = renderAt('/operator/partners/p-1', { ...base, forPartner })
 
     const side = await sideColumn(container)
     expect(await within(side).findByRole('list', { name: 'Acme Points (ACME)' })).toBeInTheDocument()
@@ -873,15 +901,24 @@ describe('App', () => {
     expect(screen.queryByRole('table', { name: 'Points per program' })).not.toBeInTheDocument()
     expect(forPartner).toHaveBeenCalledWith('p-1')
 
-    const body = container.querySelector('.page__body') as HTMLElement
-    expect(await within(body).findByRole('button', { name: 'Ada Lovelace' })).toBeInTheDocument()
-    expect(listMembers).toHaveBeenCalledWith({ number: 2, size: 10 })
+    expect(screen.queryByRole('region', { name: 'Members' })).not.toBeInTheDocument()
+    expect(listMembers).not.toHaveBeenCalled()
 
     await user.click(
       within(screen.getByRole('table', { name: 'Latest transactions' })).getAllByRole('button')[0]!,
     )
 
     expect(await screen.findByText('ada@example.com')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Back to members' }))
+
+    await user.click(
+      within(await screen.findByRole('list', { name: 'Totals' })).getByRole('button', {
+        name: 'View members',
+      }),
+    )
+    expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument()
+    expect(listAllMembers).toHaveBeenLastCalledWith(undefined, { partnerId: 'p-1' })
+    expect(within(await sideColumn(container)).getByRole('combobox', { name: 'Partner' })).toHaveValue('p-1')
   })
 
   it('lets an operator manage a partner, always saying which one, with its own data', async () => {

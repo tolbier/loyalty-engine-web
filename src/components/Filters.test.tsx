@@ -15,10 +15,16 @@ const partners: Collection<OperatorPartner> = {
 }
 
 describe('MemberFilters', () => {
-  it('searches by email, and clears the search with an empty one', async () => {
+  it('searches by email, keeping the partner, and clears the search with an empty one', async () => {
     const user = userEvent.setup()
-    const onSearch = vi.fn()
-    renderWithQueries(<MemberFilters email="ada" onSearch={onSearch} />)
+    const onFilter = vi.fn()
+    renderWithQueries(
+      <MemberFilters
+        listAllPartners={() => Promise.resolve(partners)}
+        filter={{ email: 'ada', partnerId: 'p-1' }}
+        onFilter={onFilter}
+      />,
+    )
 
     expect(screen.getByRole('heading', { name: 'Filters' })).toBeInTheDocument()
     const search = screen.getByRole('searchbox', { name: 'Email' })
@@ -26,11 +32,30 @@ describe('MemberFilters', () => {
     await user.clear(search)
     await user.type(search, ' Grace ')
     await user.click(screen.getByRole('button', { name: 'Search' }))
-    expect(onSearch).toHaveBeenLastCalledWith('Grace')
+    expect(onFilter).toHaveBeenLastCalledWith({ email: 'Grace', partnerId: 'p-1' })
 
     await user.clear(search)
     await user.click(screen.getByRole('button', { name: 'Search' }))
-    expect(onSearch).toHaveBeenLastCalledWith('')
+    expect(onFilter).toHaveBeenLastCalledWith({ email: undefined, partnerId: 'p-1' })
+  })
+
+  it('chooses the partner whose members to show, keeping the email, or every partner', async () => {
+    const user = userEvent.setup()
+    const onFilter = vi.fn()
+    renderWithQueries(
+      <MemberFilters
+        listAllPartners={() => Promise.resolve(partners)}
+        filter={{ email: 'ada' }}
+        onFilter={onFilter}
+      />,
+    )
+
+    const select = screen.getByRole('combobox', { name: 'Partner' })
+    expect(select).toHaveValue('')
+    await user.selectOptions(select, await screen.findByRole('option', { name: 'Globex' }))
+    expect(onFilter).toHaveBeenLastCalledWith({ email: 'ada', partnerId: 'p-2' })
+    await user.selectOptions(select, 'Every partner')
+    expect(onFilter).toHaveBeenLastCalledWith({ email: 'ada', partnerId: undefined })
   })
 })
 

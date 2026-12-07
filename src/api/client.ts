@@ -34,6 +34,7 @@ import type {
   CreatedApiKey,
   Health,
   Member,
+  MemberFilter,
   Movement,
   NewEnrolment,
   NewPartner,
@@ -207,10 +208,13 @@ function createApiMethods(
       request(`/api/v1/operator/partners/${encodeURIComponent(id)}`, parseOperatorPartnerDocument),
 
     // With an email, the members whose email contains it, in any case (API D54).
-    listAllMembers: (page?: Page, email?: string): Promise<Collection<OperatorMember>> =>
+    listAllMembers: (
+      page?: Page,
+      { email, partnerId }: MemberFilter = {},
+    ): Promise<Collection<OperatorMember>> =>
       request('/api/v1/operator/members', parseOperatorMemberCollection, {
         page,
-        filter: email ? { email } : undefined,
+        filter: { ...(email && { email }), ...(partnerId && { partner: partnerId }) },
       }),
 
     getAnyMember: (id: string): Promise<OperatorMember> =>
