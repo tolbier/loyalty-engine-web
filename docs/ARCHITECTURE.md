@@ -35,7 +35,7 @@ src/
   sections/       the sections, the roles that open them, their guard, OperatorSection, and PartnerSection
   session/        the session of the API's cookie, its bar, and the sign-in page
   components/     the views and their pure helpers, and the Logo
-  styles/         tokens.css, the design tokens of both palettes, base.css, layout.css, forms.css, and tables.css
+  styles/         tokens.css, the design tokens of both palettes, base.css, layout.css, forms.css, tables.css, and feedback.css
   theme/          the user's theme preference and ThemeSelect
   test/           jest-dom setup, and renderWithQueries for component tests
 ```
@@ -257,6 +257,13 @@ the screen; cells keep to one line, headers sit on the surface color, and
 rows highlight on hover. The `pagination` nav lays out its buttons and page
 text in a row, and each list's empty message, `empty-state`, shows as a
 dashed, centered panel in muted text.
+
+Since step 7.5 `styles/feedback.css` sets the page's messages apart: in
+`main`, an alert is a band with a danger-colored edge and a status message
+one with a success-colored edge, while *Acting for* keeps its own strip.
+`Stats` shows a summary's figures as a list of cards named *Totals*, each a
+label over its value: the members of the partner's overview and the
+partners and members of the platform's summary.
 
 ## Data flow
 
