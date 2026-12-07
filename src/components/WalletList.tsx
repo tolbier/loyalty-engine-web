@@ -5,6 +5,7 @@ import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { formatBalances } from './balances.ts'
 import { describeError } from './describeError.ts'
 import { Pagination } from './Pagination.tsx'
+import { TableScroll } from './TableScroll.tsx'
 
 type Props = {
   memberId: string
@@ -28,23 +29,25 @@ export function WalletList({ memberId, listMemberWallets }: Props) {
 
   return (
     <>
-      <table>
-        <caption>Wallets</caption>
-        <thead>
-          <tr>
-            <th scope="col">Wallet</th>
-            <th scope="col">Balance</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((wallet) => (
-            <tr key={wallet.id}>
-              <td>{wallet.id}</td>
-              <td>{formatBalances(wallet.accounts)}</td>
+      <TableScroll label="Wallets">
+        <table>
+          <caption>Wallets</caption>
+          <thead>
+            <tr>
+              <th scope="col">Wallet</th>
+              <th scope="col">Balance</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {items.map((wallet) => (
+              <tr key={wallet.id}>
+                <td>{wallet.id}</td>
+                <td>{formatBalances(wallet.accounts)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
       <Pagination
         label="Wallets pages"
         pages={pages}

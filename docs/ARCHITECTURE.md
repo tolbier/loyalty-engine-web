@@ -35,7 +35,7 @@ src/
   sections/       the sections, the roles that open them, their guard, OperatorSection, and PartnerSection
   session/        the session of the API's cookie, its bar, and the sign-in page
   components/     the views and their pure helpers, and the Logo
-  styles/         tokens.css, the design tokens of both palettes, base.css, layout.css, and forms.css
+  styles/         tokens.css, the design tokens of both palettes, base.css, layout.css, forms.css, and tables.css
   theme/          the user's theme preference and ThemeSelect
   test/           jest-dom setup, and renderWithQueries for component tests
 ```
@@ -249,6 +249,14 @@ marks the actions that cannot be undone: revoking an API key and reversing
 a transaction. Disabled controls fade and show a `not-allowed` cursor, and
 a pending button keeps its *…ing* label. `tokens.test.ts` also checks the
 fields' border and the text on the danger color.
+
+Since step 7.4 `styles/tables.css` styles the lists. Every table sits in a
+`TableScroll`, a `section` named after it, as *Members table*, that the
+keyboard can focus and that scrolls sideways when the table is wider than
+the screen; cells keep to one line, headers sit on the surface color, and
+rows highlight on hover. The `pagination` nav lays out its buttons and page
+text in a row, and each list's empty message, `empty-state`, shows as a
+dashed, centered panel in muted text.
 
 ## Data flow
 

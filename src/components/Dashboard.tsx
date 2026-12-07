@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { Activity } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { describeError } from './describeError.ts'
+import { TableScroll } from './TableScroll.tsx'
 import { formatDate, formatPoints, KIND_LABELS } from './transactionFormat.ts'
 
 type Props = {
@@ -47,61 +48,65 @@ function ActivitySummary({
         {memberCount} {memberCount === 1 ? 'member' : 'members'}
       </p>
       {programs.length > 0 && (
-        <table aria-label="Points per program">
-          <thead>
-            <tr>
-              <th scope="col">Program</th>
-              <th scope="col">Earned</th>
-              <th scope="col">Redeemed</th>
-              <th scope="col">Outstanding</th>
-            </tr>
-          </thead>
-          <tbody>
-            {programs.map((program) => (
-              <tr key={program.currency}>
-                <td>
-                  {program.name} ({program.currency})
-                </td>
-                <td>{program.earned}</td>
-                <td>{program.redeemed}</td>
-                <td>{program.outstanding}</td>
+        <TableScroll label="Points per program">
+          <table aria-label="Points per program">
+            <thead>
+              <tr>
+                <th scope="col">Program</th>
+                <th scope="col">Earned</th>
+                <th scope="col">Redeemed</th>
+                <th scope="col">Outstanding</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {programs.map((program) => (
+                <tr key={program.currency}>
+                  <td>
+                    {program.name} ({program.currency})
+                  </td>
+                  <td>{program.earned}</td>
+                  <td>{program.redeemed}</td>
+                  <td>{program.outstanding}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
       {latestTransactions.length === 0 ? (
-        <p>No transactions yet.</p>
+        <p className="empty-state">No transactions yet.</p>
       ) : (
-        <table aria-label="Latest transactions">
-          <thead>
-            <tr>
-              <th scope="col">Date</th>
-              <th scope="col">Kind</th>
-              <th scope="col">Points</th>
-              <th scope="col">Member</th>
-            </tr>
-          </thead>
-          <tbody>
-            {latestTransactions.map((transaction) => (
-              <tr key={transaction.id}>
-                <td>{formatDate(transaction.insertedAt)}</td>
-                <td>{KIND_LABELS[transaction.kind]}</td>
-                <td>{formatPoints(transaction.points)}</td>
-                <td>
-                  {transaction.memberId && (
-                    <button
-                      type="button"
-                      onClick={() => transaction.memberId && onSelect(transaction.memberId)}
-                    >
-                      View member
-                    </button>
-                  )}
-                </td>
+        <TableScroll label="Latest transactions">
+          <table aria-label="Latest transactions">
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Kind</th>
+                <th scope="col">Points</th>
+                <th scope="col">Member</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {latestTransactions.map((transaction) => (
+                <tr key={transaction.id}>
+                  <td>{formatDate(transaction.insertedAt)}</td>
+                  <td>{KIND_LABELS[transaction.kind]}</td>
+                  <td>{formatPoints(transaction.points)}</td>
+                  <td>
+                    {transaction.memberId && (
+                      <button
+                        type="button"
+                        onClick={() => transaction.memberId && onSelect(transaction.memberId)}
+                      >
+                        View member
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
       )}
     </>
   )

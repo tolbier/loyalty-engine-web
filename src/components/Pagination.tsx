@@ -13,7 +13,7 @@ export function Pagination({ label, pages, total, noun, onPage }: Props) {
   const current = pages.prev ? pages.prev.number + 1 : 1
 
   return (
-    <nav aria-label={label}>
+    <nav aria-label={label} className="pagination">
       <button type="button" disabled={!pages.prev} onClick={() => pages.prev && onPage(pages.prev)}>
         Previous
       </button>

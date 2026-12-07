@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { Discrepancy, DiscrepancyKind, Reconciliation as Result } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
+import { TableScroll } from './TableScroll.tsx'
 
 type Props = {
   getReconciliation: () => Promise<Result>
@@ -52,32 +53,34 @@ function Discrepancies({ discrepancies }: { discrepancies: Discrepancy[] }) {
       <p role="alert">
         The ledger has {count} {count === 1 ? 'discrepancy' : 'discrepancies'}.
       </p>
-      <table aria-label="Discrepancies">
-        <thead>
-          <tr>
-            <th scope="col">Kind</th>
-            <th scope="col">Subject</th>
-            <th scope="col">Currency</th>
-            <th scope="col">Expected</th>
-            <th scope="col">Actual</th>
-          </tr>
-        </thead>
-        <tbody>
-          {discrepancies.map((discrepancy, index) => (
-            // A discrepancy has no id of its own, and its subject's may be unknown.
-            // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced as a whole
-            <tr key={index}>
-              <td>{kindLabels[discrepancy.kind]}</td>
-              <td>
-                {subjectLabels[discrepancy.subject.type]} {discrepancy.subject.id ?? 'unknown'}
-              </td>
-              <td>{discrepancy.currency ?? '—'}</td>
-              <td>{discrepancy.expected}</td>
-              <td>{discrepancy.actual}</td>
+      <TableScroll label="Discrepancies">
+        <table aria-label="Discrepancies">
+          <thead>
+            <tr>
+              <th scope="col">Kind</th>
+              <th scope="col">Subject</th>
+              <th scope="col">Currency</th>
+              <th scope="col">Expected</th>
+              <th scope="col">Actual</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {discrepancies.map((discrepancy, index) => (
+              // A discrepancy has no id of its own, and its subject's may be unknown.
+              // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced as a whole
+              <tr key={index}>
+                <td>{kindLabels[discrepancy.kind]}</td>
+                <td>
+                  {subjectLabels[discrepancy.subject.type]} {discrepancy.subject.id ?? 'unknown'}
+                </td>
+                <td>{discrepancy.currency ?? '—'}</td>
+                <td>{discrepancy.expected}</td>
+                <td>{discrepancy.actual}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
     </>
   )
 }
