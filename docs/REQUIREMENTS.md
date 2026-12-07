@@ -295,6 +295,10 @@ semantic HTML the views already have.
   column: the operator's search of members by email, and a choice of the
   partner whose audit log to show, or every partner's. Each partner in the
   operator's list of members opens its details.
+- [ ] **7.12** Navigate the pages with first, previous, next, and last
+  buttons, *|<*, *<*, *>*, and *>|*, named for screen readers, and a field
+  with the current page's number to go to any page, in the one `Pagination`
+  that every paginated list shares.
 
 Acceptance: every view has a consistent, responsive layout, every text meets
 WCAG AA contrast, and the app is usable with the keyboard alone and passes
