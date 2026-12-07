@@ -93,7 +93,7 @@ describe('OperatorPartnerList', () => {
       />,
     )
 
-    await user.click((await screen.findAllByRole('button', { name: 'Next' }))[0]!)
+    await user.click((await screen.findAllByRole('button', { name: 'Next page' }))[0]!)
     expect(onPageChange).toHaveBeenCalledWith({ number: 2, size: 20 })
   })
 

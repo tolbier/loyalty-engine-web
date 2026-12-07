@@ -135,7 +135,7 @@ describe('TransactionHistory', () => {
     )
     const { user } = setup({ list })
 
-    await user.click(await screen.findByRole('button', { name: 'Next' }))
+    await user.click(await screen.findByRole('button', { name: 'Next page' }))
 
     expect(await screen.findByRole('button', { name: 'Reverse transaction t-2' })).toBeInTheDocument()
     expect(list).toHaveBeenLastCalledWith('w-1', { number: 2, size: 1 })
