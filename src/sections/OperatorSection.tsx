@@ -13,7 +13,7 @@ import {
 import type { ApiClient } from '../api/client.ts'
 import type { MemberFilter } from '../api/types.ts'
 import { AuditLog } from '../components/AuditLog.tsx'
-import { LatestTransactions, Overview } from '../components/Dashboard.tsx'
+import { Overview } from '../components/Dashboard.tsx'
 import { AuditFilters, MemberFilters } from '../components/Filters.tsx'
 import { OnboardingForm } from '../components/OnboardingForm.tsx'
 import { OperatorMemberDetails } from '../components/OperatorMemberDetails.tsx'
@@ -23,10 +23,11 @@ import { OperatorPartnerList } from '../components/OperatorPartnerList.tsx'
 import { PageLayout } from '../components/PageLayout.tsx'
 import { PlatformSummary } from '../components/PlatformSummary.tsx'
 import { Reconciliation } from '../components/Reconciliation.tsx'
+import { Transactions } from '../components/Transactions.tsx'
 import { queryKeys } from '../queries/keys.ts'
 import { PartnerScope } from '../queries/partnerScope.tsx'
 import { PartnerSection } from './PartnerSection.tsx'
-import { pageFrom } from './pageFrom.ts'
+import { pageFrom, TRANSACTIONS_PAGE, withPage } from './pageFrom.ts'
 
 type Props = {
   api: ApiClient
@@ -124,13 +125,15 @@ function PartnersRoute({ api }: Props) {
 }
 
 /**
- * A partner's details, then its activity as its own overview shows it, read
- * for that partner (API D52, D53), whose members open in this section, all of
- * them filtered by the partner from its *Members* card.
+ * A partner's details, then its figures and its transactions, a page at a
+ * time, read for that partner (API D52, D53), whose members open in this
+ * section, all of them filtered by the partner from its *Members* card.
  */
 function PartnerRoute({ api }: Props) {
   const { partnerId = '' } = useParams()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const transactionsPage = useMemo(() => pageFrom(params, TRANSACTIONS_PAGE), [params])
   const scoped = useMemo(() => api.forPartner(partnerId), [api, partnerId])
   const openMember = (id: string) => navigate(memberPath(id))
 
@@ -153,7 +156,12 @@ function PartnerRoute({ api }: Props) {
             />
           }
         >
-          <LatestTransactions getActivity={scoped.getActivity} onSelect={openMember} />
+          <Transactions
+            listTransactions={scoped.listTransactions}
+            page={transactionsPage}
+            onPageChange={(next) => setParams(withPage(params, next, TRANSACTIONS_PAGE))}
+            onSelect={openMember}
+          />
         </PageLayout>
       </PartnerScope>
     </>

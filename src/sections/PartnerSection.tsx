@@ -3,14 +3,15 @@ import { createContext, useContext, useMemo } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { ApiMethods } from '../api/client.ts'
 import { ApiKeys } from '../components/ApiKeys.tsx'
-import { LatestTransactions, Overview } from '../components/Dashboard.tsx'
+import { Overview } from '../components/Dashboard.tsx'
 import { EnrolmentForm } from '../components/EnrolmentForm.tsx'
 import { MemberDetails } from '../components/MemberDetails.tsx'
 import { MemberList } from '../components/MemberList.tsx'
 import { PageLayout } from '../components/PageLayout.tsx'
 import { PartnerUsers } from '../components/PartnerUsers.tsx'
+import { Transactions } from '../components/Transactions.tsx'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
-import { pageFrom } from './pageFrom.ts'
+import { pageFrom, TRANSACTIONS_PAGE, withPage } from './pageFrom.ts'
 
 type Props = {
   api: ApiMethods
@@ -74,6 +75,7 @@ function MembersRoute({ api }: RouteProps) {
   const memberPath = useMemberPath()
   // The list reloads when its page changes, so keep the object while the URL does.
   const page = useMemo(() => pageFrom(params), [params])
+  const transactionsPage = useMemo(() => pageFrom(params, TRANSACTIONS_PAGE), [params])
 
   return (
     <PageLayout
@@ -88,11 +90,16 @@ function MembersRoute({ api }: RouteProps) {
         </>
       }
     >
-      <LatestTransactions getActivity={api.getActivity} onSelect={(id) => navigate(memberPath(id))} />
+      <Transactions
+        listTransactions={api.listTransactions}
+        page={transactionsPage}
+        onPageChange={(next) => setParams(withPage(params, next, TRANSACTIONS_PAGE))}
+        onSelect={(id) => navigate(memberPath(id))}
+      />
       <MemberList
         listMembers={api.listMembers}
         page={page}
-        onPageChange={({ number, size }) => setParams({ page: String(number), size: String(size) })}
+        onPageChange={(next) => setParams(withPage(params, next))}
         onSelect={(id) => navigate(memberPath(id))}
       />
     </PageLayout>

@@ -706,8 +706,40 @@ describe('API keys', () => {
   })
 })
 
+describe('listTransactions', () => {
+  it("requests a page of the partner's transactions and parses each with its member", async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: [earnResource],
+        included: [earnedAccount, adaWallet],
+        links: {
+          first: '/api/v1/transactions?page[number]=1&page[size]=1',
+          prev: '/api/v1/transactions?page[number]=1&page[size]=1',
+          next: null,
+          last: '/api/v1/transactions?page[number]=2&page[size]=1',
+        },
+        meta: { total: 2 },
+      }),
+    )
+
+    await expect(api.listTransactions({ number: 2, size: 1 })).resolves.toEqual({
+      items: [{ ...earned, memberId: 'm-1' }],
+      total: 2,
+      pages: {
+        first: { number: 1, size: 1 },
+        prev: { number: 1, size: 1 },
+        next: null,
+        last: { number: 2, size: 1 },
+      },
+    })
+    expect(fetch.mock.calls[0]![0]).toBe(
+      'http://api.test/api/v1/transactions?page%5Bnumber%5D=2&page%5Bsize%5D=1',
+    )
+  })
+})
+
 describe('getActivity', () => {
-  it("parses the partner's totals per program and the latest transactions with their member", async () => {
+  it("parses the partner's number of members and totals per program", async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: {
@@ -720,40 +752,15 @@ describe('getActivity', () => {
           relationships: { latestTransactions: { data: [{ type: 'transactions', id: 't-1' }] } },
           links: { self: '/api/v1/activity' },
         },
-        included: [
-          earnResource,
-          earnedAccount,
-          { ...adaWallet, relationships: { ...adaWallet.relationships } },
-        ],
+        included: [earnResource, earnedAccount, adaWallet],
       }),
     )
 
-    const activity = await api.getActivity()
-
+    await expect(api.getActivity()).resolves.toEqual({
+      memberCount: 2,
+      programs: [{ name: 'Demo Points', currency: 'DEMO', earned: 100, redeemed: 30, outstanding: 70 }],
+    })
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/activity')
-    expect(activity.memberCount).toBe(2)
-    expect(activity.programs).toEqual([
-      { name: 'Demo Points', currency: 'DEMO', earned: 100, redeemed: 30, outstanding: 70 },
-    ])
-    expect(
-      activity.latestTransactions.map(({ id, kind, memberId, points }) => ({ id, kind, memberId, points })),
-    ).toEqual([{ id: 't-1', kind: 'earn', memberId: 'm-1', points: [{ amount: 100, currency: 'DEMO' }] }])
-  })
-
-  it('rejects a latest transaction that is not included with a ResponseFormatError', async () => {
-    const { api } = clientReturning(
-      jsonApiResponse(200, {
-        data: {
-          type: 'activities',
-          id: 'p-1',
-          attributes: { memberCount: 0, programs: [] },
-          relationships: { latestTransactions: { data: [{ type: 'transactions', id: 't-9' }] } },
-        },
-        included: [],
-      }),
-    )
-
-    await expect(api.getActivity()).rejects.toBeInstanceOf(ResponseFormatError)
   })
 })
 
