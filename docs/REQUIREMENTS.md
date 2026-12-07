@@ -273,6 +273,14 @@ semantic HTML the views already have.
   the dashboard, and the platform's totals.
 - [x] **7.6** Audit accessibility: automated axe checks in the tests of the
   main views, a skip link, and a keyboard and screen reader review.
+- [ ] **7.7** Give the operator a *Platform* tab, the Operator section's
+  home page: the platform's totals as cards and a table of the programs, each
+  with its partner, which opens the partner's details, and their points
+  earned, redeemed, and outstanding. The *Partners* tab keeps the onboarding
+  form and the list of partners only.
+- [ ] **7.8** Polish the lists: names that open a page show as links rather
+  than bordered buttons, figures align to the right with thousands
+  separators, and a single page shows no *Previous* and *Next* buttons.
 
 Acceptance: every view has a consistent, responsive layout, every text meets
 WCAG AA contrast, and the app is usable with the keyboard alone and passes
