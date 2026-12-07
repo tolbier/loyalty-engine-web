@@ -15,6 +15,7 @@ import type {
   Session,
 } from './api/types.ts'
 import { renderWithQueries } from './test/renderWithQueries.tsx'
+import { statsOf } from './test/stats.ts'
 
 const sessionWith = (roles: string[]): Session => ({
   user: { id: 'u-1', email: 'grace@example.com', roles },
@@ -774,7 +775,10 @@ describe('App', () => {
     renderAt('/operator', fakeApi())
 
     expect(await screen.findByRole('heading', { name: 'Platform' })).toBeInTheDocument()
-    expect(await screen.findByText('1 partner · 0 members')).toBeInTheDocument()
+    expect(statsOf(await screen.findByRole('list', { name: 'Totals' }))).toEqual([
+      ['Partners', '1'],
+      ['Members', '0'],
+    ])
   })
 
   it("shows a partner's activity in its details, whose members open in the Operator section", async () => {

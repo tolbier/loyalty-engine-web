@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { NetworkError } from '../api/errors.ts'
 import type { Activity, ActivityTransaction } from '../api/types.ts'
 import { renderWithQueries } from '../test/renderWithQueries.tsx'
+import { statsOf } from '../test/stats.ts'
 import { Dashboard } from './Dashboard.tsx'
 
 const transaction = (n: number, overrides: Partial<ActivityTransaction> = {}): ActivityTransaction => ({
@@ -43,7 +44,7 @@ describe('Dashboard', () => {
   it('shows the number of members and the points earned, redeemed, and outstanding per program', async () => {
     setup(() => Promise.resolve(activity))
 
-    expect(await screen.findByText('12 members')).toBeInTheDocument()
+    expect(statsOf(await screen.findByRole('list', { name: 'Totals' }))).toEqual([['Members', '12']])
     const programs = screen.getByRole('table', { name: 'Points per program' })
     const rows = within(programs)
       .getAllByRole('row')
@@ -83,7 +84,7 @@ describe('Dashboard', () => {
   it('says when there are no members or transactions yet', async () => {
     setup(() => Promise.resolve({ memberCount: 1, programs: [], latestTransactions: [] }))
 
-    expect(await screen.findByText('1 member')).toBeInTheDocument()
+    expect(statsOf(await screen.findByRole('list', { name: 'Totals' }))).toEqual([['Members', '1']])
     expect(screen.getByText('No transactions yet.')).toBeInTheDocument()
   })
 

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NetworkError } from '../api/errors.ts'
 import type { Collection, OperatorMember, OperatorPartner, PlatformSummary as Summary } from '../api/types.ts'
 import { renderWithQueries } from '../test/renderWithQueries.tsx'
+import { statsOf } from '../test/stats.ts'
 import { OperatorMemberDetails } from './OperatorMemberDetails.tsx'
 import { OperatorMemberList } from './OperatorMemberList.tsx'
 import { OperatorPartnerDetails } from './OperatorPartnerDetails.tsx'
@@ -393,7 +394,10 @@ describe('PlatformSummary', () => {
   it("shows the platform's partners, members, and each program's points with its partner", async () => {
     renderWithQueries(<PlatformSummary getPlatformSummary={() => Promise.resolve(summary)} />)
 
-    expect(await screen.findByText('2 partners · 1 member')).toBeInTheDocument()
+    expect(statsOf(await screen.findByRole('list', { name: 'Totals' }))).toEqual([
+      ['Partners', '2'],
+      ['Members', '1'],
+    ])
     expect(rowsOf(screen.getByRole('table', { name: 'Points per program' }))).toEqual([
       ['Acme', 'Acme Points (ACME)', '100', '30', '70'],
     ])

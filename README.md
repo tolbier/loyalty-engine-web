@@ -130,7 +130,7 @@ src/
   components/     the views: API status, members, details, forms
   queries/        TanStack Query's client, the cache keys, and the intent key
   App.tsx         the layout and the routes of each section
-  styles/         the design tokens of the light and dark palettes, the base styles, the layout, the forms, and the tables
+  styles/         the design tokens of the light and dark palettes, the base styles, the layout, the forms, the tables, and the messages and cards
   theme/          the theme the user chooses: the system's, light, or dark
   sections/       one per role, with its routes, and the roles that open each
   session/        the session of the API's cookie and the sign-in page

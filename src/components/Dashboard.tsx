@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { Activity } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { describeError } from './describeError.ts'
+import { Stats } from './Stats.tsx'
 import { TableScroll } from './TableScroll.tsx'
 import { formatDate, formatPoints, KIND_LABELS } from './transactionFormat.ts'
 
@@ -44,9 +45,7 @@ function ActivitySummary({
 
   return (
     <>
-      <p>
-        {memberCount} {memberCount === 1 ? 'member' : 'members'}
-      </p>
+      <Stats label="Totals" items={[{ label: 'Members', value: memberCount }]} />
       {programs.length > 0 && (
         <TableScroll label="Points per program">
           <table aria-label="Points per program">

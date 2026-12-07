@@ -2,13 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import type { PlatformSummary as Summary } from '../api/types.ts'
 import { queryKeys } from '../queries/keys.ts'
 import { describeError } from './describeError.ts'
+import { Stats } from './Stats.tsx'
 import { TableScroll } from './TableScroll.tsx'
 
 type Props = {
   getPlatformSummary: () => Promise<Summary>
 }
-
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /**
  * The platform's summary for the operator (API D53): the number of partners
@@ -24,10 +23,13 @@ export function PlatformSummary({ getPlatformSummary }: Props) {
       {summary.isError && <p role="alert">Could not load the summary: {describeError(summary.error)}.</p>}
       {summary.isSuccess && (
         <>
-          <p>
-            {count(summary.data.partnerCount, 'partner', 'partners')} ·{' '}
-            {count(summary.data.memberCount, 'member', 'members')}
-          </p>
+          <Stats
+            label="Totals"
+            items={[
+              { label: 'Partners', value: summary.data.partnerCount },
+              { label: 'Members', value: summary.data.memberCount },
+            ]}
+          />
           {summary.data.programs.length === 0 ? (
             <p className="empty-state">No programs yet.</p>
           ) : (
