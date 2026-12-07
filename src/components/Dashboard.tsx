@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import type { Activity } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { describeError } from './describeError.ts'
-import { formatNumber } from './numbers.ts'
 import { Stats } from './Stats.tsx'
 import { TableScroll } from './TableScroll.tsx'
 import { formatDate, formatPoints, KIND_LABELS } from './transactionFormat.ts'
@@ -18,26 +17,21 @@ function useActivity(getActivity: () => Promise<Activity>) {
   return useQuery({ queryKey: keys.members.activity, queryFn: () => getActivity() })
 }
 
-/**
- * The partner's overview and latest transactions together, as a partner's
- * details show them to the operator.
- */
-export function Dashboard({ getActivity, onSelect }: Props) {
-  return (
-    <>
-      <Overview getActivity={getActivity} />
-      <LatestTransactions getActivity={getActivity} onSelect={onSelect} />
-    </>
-  )
+type OverviewProps = Pick<Props, 'getActivity'> & {
+  /** Whether to title the figures *Overview*; a partner's details need no title. */
+  titled?: boolean
 }
 
-/** The partner's figures: the number of members and the net points of each program. */
-export function Overview({ getActivity }: Pick<Props, 'getActivity'>) {
+/**
+ * The partner's figures: the number of members and a card per program with
+ * its points earned, redeemed, and outstanding (D25).
+ */
+export function Overview({ getActivity, titled = true }: OverviewProps) {
   const activity = useActivity(getActivity)
 
   return (
-    <section aria-labelledby="overview-heading">
-      <h2 id="overview-heading">Overview</h2>
+    <section aria-label="Overview">
+      {titled && <h2>Overview</h2>}
       {activity.error ? (
         <p role="alert">Could not load the overview: {describeError(activity.error)}.</p>
       ) : !activity.data ? (
@@ -53,38 +47,22 @@ function ProgramFigures({ activity: { memberCount, programs } }: { activity: Act
   return (
     <>
       <Stats label="Totals" items={[{ label: 'Members', value: memberCount }]} />
-      {programs.length > 0 && (
-        <TableScroll label="Points per program">
-          <table aria-label="Points per program">
-            <thead>
-              <tr>
-                <th scope="col">Program</th>
-                <th scope="col" className="num">
-                  Earned
-                </th>
-                <th scope="col" className="num">
-                  Redeemed
-                </th>
-                <th scope="col" className="num">
-                  Outstanding
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {programs.map((program) => (
-                <tr key={program.currency}>
-                  <td>
-                    {program.name} ({program.currency})
-                  </td>
-                  <td className="num">{formatNumber(program.earned)}</td>
-                  <td className="num">{formatNumber(program.redeemed)}</td>
-                  <td className="num">{formatNumber(program.outstanding)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableScroll>
-      )}
+      {programs.map((program) => {
+        const name = `${program.name} (${program.currency})`
+        return (
+          <div key={program.currency} className="program-card">
+            <h3>{name}</h3>
+            <Stats
+              label={name}
+              items={[
+                { label: 'Earned', value: program.earned },
+                { label: 'Redeemed', value: program.redeemed },
+                { label: 'Outstanding', value: program.outstanding },
+              ]}
+            />
+          </div>
+        )
+      })}
     </>
   )
 }

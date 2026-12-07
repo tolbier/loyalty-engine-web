@@ -666,7 +666,7 @@ describe('App', () => {
     await user.click(await screen.findByRole('button', { name: 'Acme' }))
 
     expect(await screen.findByRole('heading', { name: 'Acme' })).toBeInTheDocument()
-    expect(screen.getByText('1 member')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Manage as Acme' })).toBeInTheDocument()
   })
 
   it('keeps a partner user out of the Operator section', async () => {
@@ -834,7 +834,7 @@ describe('App', () => {
     expect(screen.queryByRole('list', { name: 'Totals' })).not.toBeInTheDocument()
   })
 
-  it("shows a partner's activity in its details, whose members open in the Operator section", async () => {
+  it("lays out a partner's details as its activity and members beside its cards, whose members open in the Operator section", async () => {
     const user = userEvent.setup()
     const acme = { id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }
     const base = fakeApi({
@@ -860,11 +860,22 @@ describe('App', () => {
         },
       ],
     }
-    const forPartner = vi.fn(() => ({ ...base, getActivity: () => Promise.resolve(activity) }))
-    renderAt('/operator/partners/p-1', { ...base, forPartner })
+    const listMembers = vi.fn(() =>
+      Promise.resolve({ ...emptyCollection<Member>(), items: [{ ...ada, id: 'm-1' }], total: 1 }),
+    )
+    const forPartner = vi.fn(() => ({ ...base, getActivity: () => Promise.resolve(activity), listMembers }))
+    const { container } = renderAt('/operator/partners/p-1?page=2&size=10', { ...base, forPartner })
 
-    expect(await screen.findByRole('table', { name: 'Points per program' })).toBeInTheDocument()
+    const side = await sideColumn(container)
+    expect(await within(side).findByRole('list', { name: 'Acme Points (ACME)' })).toBeInTheDocument()
+    expect(within(side).getByRole('list', { name: 'Totals' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Overview' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Points per program' })).not.toBeInTheDocument()
     expect(forPartner).toHaveBeenCalledWith('p-1')
+
+    const body = container.querySelector('.page__body') as HTMLElement
+    expect(await within(body).findByRole('button', { name: 'Ada Lovelace' })).toBeInTheDocument()
+    expect(listMembers).toHaveBeenCalledWith({ number: 2, size: 10 })
 
     await user.click(
       within(screen.getByRole('table', { name: 'Latest transactions' })).getAllByRole('button')[0]!,

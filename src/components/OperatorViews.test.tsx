@@ -128,7 +128,7 @@ describe('OperatorPartnerList when empty', () => {
 })
 
 describe('OperatorPartnerDetails', () => {
-  it("shows a partner's programs and number of members", async () => {
+  it("shows a partner's name and actions, leaving its figures to its cards", async () => {
     renderWithQueries(
       <OperatorPartnerDetails
         partnerId="p-1"
@@ -140,11 +140,9 @@ describe('OperatorPartnerDetails', () => {
     )
 
     expect(await screen.findByRole('heading', { name: 'Acme' })).toBeInTheDocument()
-    expect(screen.getByText('3 members')).toBeInTheDocument()
-    expect(rowsOf(screen.getByRole('table', { name: 'Programs' }))).toEqual([
-      ['Acme Points', 'ACME'],
-      ['Acme Miles', 'MILES'],
-    ])
+    expect(screen.getByRole('button', { name: 'Manage as Acme' })).toBeInTheDocument()
+    expect(screen.queryByText('3 members')).not.toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
   it('says when the partner does not exist', async () => {

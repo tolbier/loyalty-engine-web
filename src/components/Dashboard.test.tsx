@@ -5,7 +5,7 @@ import { NetworkError } from '../api/errors.ts'
 import type { Activity, ActivityTransaction } from '../api/types.ts'
 import { renderWithQueries } from '../test/renderWithQueries.tsx'
 import { statsOf } from '../test/stats.ts'
-import { Dashboard } from './Dashboard.tsx'
+import { LatestTransactions, Overview } from './Dashboard.tsx'
 
 const transaction = (n: number, overrides: Partial<ActivityTransaction> = {}): ActivityTransaction => ({
   id: `t-${n}`,
@@ -36,28 +36,32 @@ const activity: Activity = {
 function setup(getActivity: () => Promise<Activity>) {
   const user = userEvent.setup()
   const onSelect = vi.fn()
-  renderWithQueries(<Dashboard getActivity={getActivity} onSelect={onSelect} />)
+  renderWithQueries(
+    <>
+      <Overview getActivity={getActivity} />
+      <LatestTransactions getActivity={getActivity} onSelect={onSelect} />
+    </>,
+  )
   return { user, onSelect }
 }
 
-describe('Dashboard', () => {
-  it('shows the number of members and the points earned, redeemed, and outstanding per program', async () => {
+describe('Overview and LatestTransactions', () => {
+  it('shows the number of members, and a card per program with its points earned, redeemed, and outstanding', async () => {
     setup(() => Promise.resolve(activity))
 
     expect(statsOf(await screen.findByRole('list', { name: 'Totals' }))).toEqual([['Members', '12']])
-    const programs = screen.getByRole('table', { name: 'Points per program' })
-    const rows = within(programs)
-      .getAllByRole('row')
-      .slice(1)
-      .map((row) =>
-        within(row)
-          .getAllByRole('cell')
-          .map((cell) => cell.textContent),
-      )
-    expect(rows).toEqual([
-      ['Acme Points (ACME)', '500', '120', '380'],
-      ['Acme Miles (MILES)', '0', '0', '0'],
+    expect(statsOf(screen.getByRole('list', { name: 'Acme Points (ACME)' }))).toEqual([
+      ['Earned', '500'],
+      ['Redeemed', '120'],
+      ['Outstanding', '380'],
     ])
+    expect(statsOf(screen.getByRole('list', { name: 'Acme Miles (MILES)' }))).toEqual([
+      ['Earned', '0'],
+      ['Redeemed', '0'],
+      ['Outstanding', '0'],
+    ])
+    expect(screen.getByRole('heading', { name: 'Acme Points (ACME)' })).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Points per program' })).not.toBeInTheDocument()
   })
 
   it('lists the latest transactions, newest first, with the points each moved', async () => {
