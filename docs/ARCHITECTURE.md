@@ -68,7 +68,8 @@ and operators, who land on the Operator section first (D20, D22).
 | Path | Shows |
 | --- | --- |
 | `/` | Redirects to the user's first section, to `/sign-in` without a session, or says no section is open |
-| `/operator` | The platform's summary, the onboarding form, and every partner, a page at a time, with its programs and members |
+| `/operator` | The home page, *Platform*: the platform's totals and every program's points, each opening its partner |
+| `/operator/partners?page&size` | The onboarding form and every partner, a page at a time, with its programs and members |
 | `/operator/partners/:id` | A partner's programs and number of members, *Manage as*, and its activity |
 | `/operator/partners/:id/manage/*` | The Partner section for that partner, under the notice *Acting for* |
 | `/operator/members` | Every member, with their partners and balances in every program, searchable by email with `?email=` |
@@ -85,12 +86,14 @@ and operators, who land on the Operator section first (D20, D22).
 
 ```mermaid
 flowchart TD
-  Root["/"] -->|operator| Operator["/operator?page&size"]
+  Root["/"] -->|operator| Operator["/operator"]
   Root -->|partner user| Partner["/partner?page&size"]
-  Operator -->|select a partner| OperatorPartner["/operator/partners/:id"]
+  Operator -->|select a program's partner| OperatorPartner["/operator/partners/:id"]
+  Operator -->|Partners| Partners["/operator/partners?page&size"]
+  Partners -->|select a partner| OperatorPartner
   OperatorPartner -->|Manage as| Manage["/operator/partners/:id/manage"]
-  Manage -->|Change partner| Operator
-  Operator -->|onboard a partner| OperatorPartner
+  Manage -->|Change partner| Partners
+  Partners -->|onboard a partner| OperatorPartner
   Operator -->|Members| OperatorMembers["/operator/members"]
   OperatorMembers -->|select a member| OperatorMember["/operator/members/:id"]
   OperatorMember -->|select an enrolment's partner| OperatorPartner
@@ -498,6 +501,12 @@ details show its activity with the Partner section's `Dashboard`, read with
 managing that partner; a latest transaction opens its member in the Operator
 section. `OperatorViews.test.tsx` covers the summary, and `App.test.tsx` the
 two pages.
+
+Since step 7.7 the summary has its own *Platform* tab, the Operator section's
+home page at `/operator`: the totals as cards, then *Programs*, whose rows
+each open their partner's details. The *Partners* tab, at
+`/operator/partners`, keeps the onboarding form and the list of partners,
+which *Change partner* and a partner's *Back to partners* lead to.
 
 Since step 6.6 the operator's members have a search by email above the list
 (API step 7.19, API D54). The text lives in the URL as `?email=`, with the

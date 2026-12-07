@@ -273,7 +273,7 @@ semantic HTML the views already have.
   the dashboard, and the platform's totals.
 - [x] **7.6** Audit accessibility: automated axe checks in the tests of the
   main views, a skip link, and a keyboard and screen reader review.
-- [ ] **7.7** Give the operator a *Platform* tab, the Operator section's
+- [x] **7.7** Give the operator a *Platform* tab, the Operator section's
   home page: the platform's totals as cards and a table of the programs, each
   with its partner, which opens the partner's details, and their points
   earned, redeemed, and outstanding. The *Partners* tab keeps the onboarding

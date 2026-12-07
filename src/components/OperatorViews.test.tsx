@@ -391,25 +391,37 @@ describe('PlatformSummary', () => {
     ],
   }
 
-  it("shows the platform's partners, members, and each program's points with its partner", async () => {
-    renderWithQueries(<PlatformSummary getPlatformSummary={() => Promise.resolve(summary)} />)
+  it("shows the platform's partners, members, and each program's points with its partner, which opens", async () => {
+    const user = userEvent.setup()
+    const onPartner = vi.fn()
+    renderWithQueries(
+      <PlatformSummary getPlatformSummary={() => Promise.resolve(summary)} onPartner={onPartner} />,
+    )
 
     expect(statsOf(await screen.findByRole('list', { name: 'Totals' }))).toEqual([
       ['Partners', '2'],
       ['Members', '1'],
     ])
-    expect(rowsOf(screen.getByRole('table', { name: 'Points per program' }))).toEqual([
-      ['Acme', 'Acme Points (ACME)', '100', '30', '70'],
-    ])
+    const programs = screen.getByRole('table', { name: 'Programs' })
+    expect(rowsOf(programs)).toEqual([['Acme', 'Acme Points (ACME)', '100', '30', '70']])
+    expect(screen.queryByRole('heading', { name: 'Platform' })).not.toBeInTheDocument()
+
+    await user.click(within(programs).getByRole('button', { name: 'Acme' }))
+    expect(onPartner).toHaveBeenCalledWith('p-1')
   })
 
   it('says when the platform has no programs, and when the summary fails', async () => {
     renderWithQueries(
-      <PlatformSummary getPlatformSummary={() => Promise.resolve({ ...summary, programs: [] })} />,
+      <PlatformSummary
+        getPlatformSummary={() => Promise.resolve({ ...summary, programs: [] })}
+        onPartner={vi.fn()}
+      />,
     )
     expect(await screen.findByText('No programs yet.')).toBeInTheDocument()
 
-    renderWithQueries(<PlatformSummary getPlatformSummary={() => Promise.reject(new NetworkError())} />)
+    renderWithQueries(
+      <PlatformSummary getPlatformSummary={() => Promise.reject(new NetworkError())} onPartner={vi.fn()} />,
+    )
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the summary')
   })
 })

@@ -7,18 +7,19 @@ import { TableScroll } from './TableScroll.tsx'
 
 type Props = {
   getPlatformSummary: () => Promise<Summary>
+  onPartner: (partnerId: string) => void
 }
 
 /**
  * The platform's summary for the operator (API D53): the number of partners
- * and members, and the net points of every program, with its partner.
+ * and members, and the net points of every program, with its partner, which
+ * opens the partner's details: the Operator section's home page (D25).
  */
-export function PlatformSummary({ getPlatformSummary }: Props) {
+export function PlatformSummary({ getPlatformSummary, onPartner }: Props) {
   const summary = useQuery({ queryKey: queryKeys.operator.summary, queryFn: () => getPlatformSummary() })
 
   return (
-    <section aria-labelledby="platform-heading">
-      <h2 id="platform-heading">Platform</h2>
+    <section aria-label="Platform">
       {summary.isPending && <p>Loading summary…</p>}
       {summary.isError && <p role="alert">Could not load the summary: {describeError(summary.error)}.</p>}
       {summary.isSuccess && (
@@ -30,11 +31,12 @@ export function PlatformSummary({ getPlatformSummary }: Props) {
               { label: 'Members', value: summary.data.memberCount },
             ]}
           />
+          <h2>Programs</h2>
           {summary.data.programs.length === 0 ? (
             <p className="empty-state">No programs yet.</p>
           ) : (
-            <TableScroll label="Points per program">
-              <table aria-label="Points per program">
+            <TableScroll label="Programs">
+              <table aria-label="Programs">
                 <thead>
                   <tr>
                     <th scope="col">Partner</th>
@@ -47,7 +49,11 @@ export function PlatformSummary({ getPlatformSummary }: Props) {
                 <tbody>
                   {summary.data.programs.map((program) => (
                     <tr key={`${program.partnerId}-${program.currency}`}>
-                      <td>{program.partnerName}</td>
+                      <td>
+                        <button type="button" onClick={() => onPartner(program.partnerId)}>
+                          {program.partnerName}
+                        </button>
+                      </td>
                       <td>
                         {program.name} ({program.currency})
                       </td>
