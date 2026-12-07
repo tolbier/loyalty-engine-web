@@ -271,7 +271,7 @@ semantic HTML the views already have.
   stay readable on small screens.
 - [x] **7.5** Style alerts, status messages, and the cards of the overview,
   the dashboard, and the platform's totals.
-- [ ] **7.6** Audit accessibility: automated axe checks in the tests of the
+- [x] **7.6** Audit accessibility: automated axe checks in the tests of the
   main views, a skip link, and a keyboard and screen reader review.
 
 Acceptance: every view has a consistent, responsive layout, every text meets

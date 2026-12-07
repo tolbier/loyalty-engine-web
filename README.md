@@ -118,7 +118,8 @@ VS Code recommends the Biome extension (`.vscode/extensions.json`), which
 shows its diagnostics while you type. To format and organize imports on save,
 set `biomejs.biome` as the default formatter in your own settings.
 
-The tests use a fake API client, so they need neither the API nor the
+The tests check the main views with axe for accessibility, and use a fake
+API client, so they need neither the API nor the
 configuration.
 
 ## Structure

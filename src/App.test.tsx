@@ -14,6 +14,7 @@ import type {
   Page,
   Session,
 } from './api/types.ts'
+import { axeViolations } from './test/axe.ts'
 import { renderWithQueries } from './test/renderWithQueries.tsx'
 import { statsOf } from './test/stats.ts'
 
@@ -865,5 +866,35 @@ describe('App', () => {
     )
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
+  it('lets keyboard users skip to the page, past the header', async () => {
+    const user = userEvent.setup()
+    renderAt('/', fakeApi())
+
+    await user.tab()
+    const skip = screen.getByRole('link', { name: 'Skip to content' })
+    expect(skip).toHaveFocus()
+    expect(skip).toHaveAttribute('href', '#content')
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'content')
+  })
+
+  const views: [path: string, heading: string, api: () => ApiClient][] = [
+    ['/operator', 'Partners', () => fakeApi()],
+    ['/operator/members', 'Members', () => fakeApi()],
+    ['/operator/audit', 'Audit log', () => fakeApi()],
+    ['/operator/reconciliation', 'Reconciliation', () => fakeApi()],
+    ['/partner', 'Overview', () => partnerApi({ listMembers: () => Promise.resolve(emptyCollection()) })],
+    ['/partner/api-keys', 'API keys', () => partnerApi({ listApiKeys: () => Promise.resolve([]) })],
+    ['/partner/users', 'Users', () => partnerApi({ listPartnerUsers: () => Promise.resolve([]) })],
+    ['/sign-in', 'Sign in', () => fakeApi({ getCurrentUser: signedOut })],
+  ]
+
+  it.each(views)('passes the automated accessibility checks at %s', async (path, heading, api) => {
+    const { container } = renderAt(path, api())
+
+    await screen.findByRole('heading', { name: heading })
+    await waitFor(() => expect(screen.queryByText(/Loading|Checking/)).not.toBeInTheDocument())
+    expect(await axeViolations(container)).toEqual([])
   })
 })

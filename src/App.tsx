@@ -27,6 +27,9 @@ type Props = {
 export function App({ api }: Props) {
   return (
     <div className="app">
+      <a className="skip-link" href="#content">
+        Skip to content
+      </a>
       <header className="app-header">
         <div className="app-header__inner">
           <h1 className="app-brand">
@@ -42,7 +45,7 @@ export function App({ api }: Props) {
           </div>
         </div>
       </header>
-      <main className="app-main">
+      <main id="content" className="app-main" tabIndex={-1}>
         <Routes>
           <Route index element={<Home api={api} />} />
           <Route

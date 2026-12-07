@@ -647,3 +647,24 @@ contrast keeps it from regressing as colors change.
 - The dark palette's tokens appear twice in `tokens.css`, for the system's
   preference and for the user's choice; the test checks they match.
 - The later steps of section 7 style the components on these tokens only.
+
+## D26. Check accessibility with axe in the component tests
+
+**Context.** The app aims to be usable with the keyboard alone and with a
+screen reader, and section 7 changed the markup of many views.
+
+**Decision.** The tests run `axe-core` directly, a development dependency,
+on the main views of each section and on the sign-in page, and expect no
+violation. Its contrast rule stays off in jsdom, which computes no styles;
+`tokens.test.ts` checks the contrast. A *Skip to content* link leads past
+the header.
+
+**Reason.** axe catches missing names, roles, and landmarks on every change,
+in the suite that already runs in CI, with no browser; a wrapper library
+would add a dependency for one small helper.
+
+**Consequences.**
+
+- A new main view adds its path to the axe checks in `App.test.tsx`.
+- axe does not replace a review with the keyboard and a screen reader, which
+  stays manual.
