@@ -14,6 +14,7 @@ import type {
   OperatorMember,
   OperatorPartner,
   Page,
+  PartnerTransaction,
   PartnerUser,
   PlatformSummary,
   Program,
@@ -455,39 +456,33 @@ function membersByAccount(included: Included): Map<string, string> {
 }
 
 export function parseActivityDocument(body: unknown): Activity {
-  const document = object(body, 'document')
-  const data = resource(document.data, 'activities')
+  const data = resource(object(body, 'document').data, 'activities')
   const attributes = object(data.attributes, 'activity attributes')
-  const relationships = object(data.relationships, 'activity relationships')
-  const included = includedResources(document)
-  const accounts = includedAccounts(included)
-  const members = membersByAccount(included)
-  const transactions = new Map(
-    included
-      .filter((entry) => entry.type === 'transactions')
-      .map((entry) => [string(entry.id, 'transaction id'), entry] as const),
-  )
-  const latestIds = array(
-    object(relationships.latestTransactions, 'activity latestTransactions').data,
-    'activity latestTransactions data',
-  ).map((ref) => string(object(ref, 'transaction reference').id, 'transaction reference id'))
 
   return {
     memberCount: integer(attributes.memberCount, 'activity memberCount'),
     programs: array(attributes.programs, 'activity programs').map(parseProgramActivity),
-    latestTransactions: latestIds.map((id) => {
-      const value = transactions.get(id)
-      if (!value) throw new FormatProblem(`transaction ${id} is not included`)
-      const transaction = parseTransaction(value, accounts)
-      const accountIds = array(
-        object(object(value.relationships, 'transaction relationships').accounts, 'transaction accounts')
-          .data,
-        'transaction accounts data',
-      ).map((ref) => string(object(ref, 'account reference').id, 'account reference id'))
-      const memberId = accountIds.map((accountId) => members.get(accountId)).find((m) => m !== undefined)
-      return { ...transaction, memberId: memberId ?? null }
-    }),
   }
+}
+
+/** The partner's transactions, each with the member of the accounts it touched (API step 7.26). */
+export function parsePartnerTransactionCollection(body: unknown): Collection<PartnerTransaction> {
+  const document = object(body, 'document')
+  const included = includedResources(document)
+  const accounts = includedAccounts(included)
+  const members = membersByAccount(included)
+
+  return parseCollection(document, (value) => {
+    const accountIds = array(
+      object(
+        object(object(value, 'transaction').relationships, 'transaction relationships').accounts,
+        'transaction accounts',
+      ).data,
+      'transaction accounts data',
+    ).map((ref) => string(object(ref, 'account reference').id, 'account reference id'))
+    const memberId = accountIds.map((accountId) => members.get(accountId)).find((m) => m !== undefined)
+    return { ...parseTransaction(value, accounts), memberId: memberId ?? null }
+  })
 }
 
 /** A partner with its programs, from the `programs` resources the document includes. */

@@ -309,7 +309,7 @@ semantic HTML the views already have.
   filter beside *Email* kept in the URL, and replace the members of a
   partner's details with a *View members* button on its *Members* card that
   opens them filtered by the partner (API step 7.25).
-- [ ] **7.15** Replace *Latest transactions* with *Transactions*, every
+- [x] **7.15** Replace *Latest transactions* with *Transactions*, every
   transaction of the partner, newest first, a page at a time with the page in
   the URL, each opening its member, in a partner's details for the operator
   and in the Partner section's *Overview* (API step 7.26).

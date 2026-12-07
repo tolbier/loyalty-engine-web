@@ -12,6 +12,7 @@ import type {
   OperatorMember,
   OperatorPartner,
   Page,
+  PartnerTransaction,
   Session,
 } from './api/types.ts'
 import { axeViolations } from './test/axe.ts'
@@ -38,7 +39,8 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     onboardPartner: unused,
     listAllMembers: () => Promise.resolve(emptyCollection()),
     getAnyMember: unused,
-    getActivity: () => Promise.resolve({ memberCount: 0, programs: [], latestTransactions: [] }),
+    getActivity: () => Promise.resolve({ memberCount: 0, programs: [] }),
+    listTransactions: () => Promise.resolve(emptyCollection()),
     getPlatformSummary: () => Promise.resolve({ partnerCount: 1, memberCount: 0, programs: [] }),
     getReconciliation: () => Promise.resolve({ reconciled: true, discrepancies: [] }),
     listAuditEntries: () => Promise.resolve(emptyCollection()),
@@ -862,7 +864,7 @@ describe('App', () => {
     expect(screen.queryByRole('list', { name: 'Totals' })).not.toBeInTheDocument()
   })
 
-  it("lays out a partner's details as its activity beside its cards, opening its members, filtered by it, from its Members card", async () => {
+  it("lays out a partner's details as its transactions, a page at a time, beside its cards, opening its members, filtered by it, from its Members card", async () => {
     const user = userEvent.setup()
     const acme = { id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }
     const listAllMembers = vi.fn(() => Promise.resolve(emptyCollection<OperatorMember>()))
@@ -875,7 +877,11 @@ describe('App', () => {
     const activity = {
       memberCount: 1,
       programs: [{ name: 'Acme Points', currency: 'ACME', earned: 30, redeemed: 0, outstanding: 30 }],
-      latestTransactions: [
+    }
+    const transactions = {
+      total: 1,
+      pages: noPages,
+      items: [
         {
           id: 't-1',
           kind: 'earn' as const,
@@ -891,8 +897,17 @@ describe('App', () => {
       ],
     }
     const listMembers = vi.fn(() => Promise.resolve(emptyCollection<Member>()))
-    const forPartner = vi.fn(() => ({ ...base, getActivity: () => Promise.resolve(activity), listMembers }))
-    const { container } = renderAt('/operator/partners/p-1', { ...base, forPartner })
+    const listTransactions = vi.fn(() => Promise.resolve(transactions))
+    const forPartner = vi.fn(() => ({
+      ...base,
+      getActivity: () => Promise.resolve(activity),
+      listMembers,
+      listTransactions,
+    }))
+    const { container } = renderAt('/operator/partners/p-1?transactions-page=2&transactions-size=10', {
+      ...base,
+      forPartner,
+    })
 
     const side = await sideColumn(container)
     expect(await within(side).findByRole('list', { name: 'Acme Points (ACME)' })).toBeInTheDocument()
@@ -903,9 +918,11 @@ describe('App', () => {
 
     expect(screen.queryByRole('region', { name: 'Members' })).not.toBeInTheDocument()
     expect(listMembers).not.toHaveBeenCalled()
+    expect(screen.queryByRole('heading', { name: 'Latest transactions' })).not.toBeInTheDocument()
 
+    expect(listTransactions).toHaveBeenCalledWith({ number: 2, size: 10 })
     await user.click(
-      within(screen.getByRole('table', { name: 'Latest transactions' })).getAllByRole('button')[0]!,
+      within(await screen.findByRole('table', { name: 'Transactions' })).getAllByRole('button')[0]!,
     )
 
     expect(await screen.findByText('ada@example.com')).toBeInTheDocument()
@@ -999,19 +1016,24 @@ describe('App', () => {
     expect(await axeViolations(container)).toEqual([])
   })
 
-  it("lays out the partner's members with the list in the body and the overview and enrolment beside it", async () => {
+  it("lays out the partner's transactions and members, each with its own page, in the body and the overview and enrolment beside them", async () => {
+    const listMembers = vi.fn(() => Promise.resolve(emptyCollection<Member>()))
+    const listTransactions = vi.fn(() => Promise.resolve(emptyCollection<PartnerTransaction>()))
     const { container } = renderAt(
-      '/partner',
-      partnerApi({ listMembers: () => Promise.resolve(emptyCollection()) }),
+      '/partner?page=3&size=5&transactions-page=2&transactions-size=10',
+      partnerApi({ listMembers, listTransactions }),
     )
 
     await screen.findByText('No members yet.')
+    expect(await screen.findByText('No transactions yet.')).toBeInTheDocument()
+    expect(listMembers).toHaveBeenCalledWith({ number: 3, size: 5 })
+    expect(listTransactions).toHaveBeenCalledWith({ number: 2, size: 10 })
     const side = container.querySelector('.page__side') as HTMLElement
     const body = container.querySelector('.page__body') as HTMLElement
     expect(within(side).getByLabelText('Customer reference')).toBeInTheDocument()
     expect(within(side).getByRole('heading', { name: 'Overview' })).toBeInTheDocument()
     expect(within(body).getByRole('heading', { name: 'Members' })).toBeInTheDocument()
-    expect(within(body).getByRole('heading', { name: 'Latest transactions' })).toBeInTheDocument()
+    expect(within(body).getByRole('heading', { name: 'Transactions' })).toBeInTheDocument()
   })
 
   it("lays out the operator's partners with the list in the body and the onboarding beside it", async () => {

@@ -16,6 +16,7 @@ import {
   parseOperatorMemberDocument,
   parseOperatorPartnerCollection,
   parseOperatorPartnerDocument,
+  parsePartnerTransactionCollection,
   parsePartnerUserDocument,
   parsePartnerUserList,
   parsePlatformSummaryDocument,
@@ -41,6 +42,7 @@ import type {
   OperatorMember,
   OperatorPartner,
   Page,
+  PartnerTransaction,
   PartnerUser,
   PlatformSummary,
   Program,
@@ -236,6 +238,10 @@ function createApiMethods(
       request('/api/v1/operator/reconciliation', parseReconciliationDocument),
 
     getActivity: (): Promise<Activity> => request('/api/v1/activity', parseActivityDocument),
+
+    // Every transaction of the partner, newest first (API step 7.26).
+    listTransactions: (page?: Page): Promise<Collection<PartnerTransaction>> =>
+      request('/api/v1/transactions', parsePartnerTransactionCollection, { page }),
 
     listPrograms: (): Promise<Collection<Program>> =>
       request('/api/v1/programs', parseProgramCollection, { page: { number: 1, size: 100 } }),

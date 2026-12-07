@@ -50,6 +50,9 @@ export function partnerKeys(scope: string) {
       activity: [...members, 'activity'] as const,
       wallets: (id: string, page: Page | undefined) =>
         [...members, 'one', id, 'wallets', page ?? null] as const,
+      // Every transaction of the partner, under `members` so a movement refreshes it.
+      partnerTransactions: (page: Page | undefined) =>
+        [...members, 'partnerTransactions', page ?? null] as const,
       // Under `members`, so a movement that refreshes the balances refreshes the history too.
       transactions: (walletId: string, page: Page | undefined) =>
         [...members, 'wallet', walletId, 'transactions', page ?? null] as const,

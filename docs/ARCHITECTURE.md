@@ -70,7 +70,7 @@ and operators, who land on the Operator section first (D20, D22).
 | `/` | Redirects to the user's first section, to `/sign-in` without a session, or says no section is open |
 | `/operator` | The home page, *Platform*: the platform's totals and every program's points, each opening its partner |
 | `/operator/partners?page&size` | The onboarding form and every partner, a page at a time, with its programs and members |
-| `/operator/partners/:id?page&size` | A partner's name, *Manage as*, and *Audit log*; its latest transactions and members, a page at a time; and its cards |
+| `/operator/partners/:id?transactions-page&transactions-size` | A partner's name, *Manage as*, and *Audit log*; its transactions, a page at a time; and its cards |
 | `/operator/partners/:id/manage/*` | The Partner section for that partner, under the notice *Acting for* |
 | `/operator/members` | Every member, with their partners and balances in every program, filtered by email with `?email=` and by partner with `?partner=` |
 | `/operator/members/:id` | A member's enrolments, each opening its partner, and balances |
@@ -78,6 +78,7 @@ and operators, who land on the Operator section first (D20, D22).
 | `/operator/reconciliation` | The ledger's reconciliation: whether it is consistent, or every discrepancy |
 | `/partner` | The overview, the member form, and the first page of members |
 | `/partner?page=2&size=10` | That page of members |
+| `/partner?transactions-page=2&transactions-size=10` | That page of the partner's transactions, apart from the members' page |
 | `/partner/members/:id` | A member's details, wallets, and balances |
 | `/partner/users` | The partner's users, and a form that invites a colleague |
 | `/sign-in` | The form that requests a sign-in link |
@@ -136,7 +137,7 @@ access on its endpoints, which until then still answer without a session.
 | `MemberFilters`, `AuditFilters` | The *Filters* widgets: the members' email and partner, and the audit log's partner | `listAllPartners` |
 | `OperatorMemberDetails` | A member's balances and enrolments, each opening its partner, or not found | `getAnyMember` |
 | `Overview` | The number of members, and a card per program with its points earned, redeemed, and outstanding | `getActivity` |
-| `LatestTransactions` | The latest transactions, each opening its member | `getActivity` |
+| `Transactions` | Every transaction of the partner, newest first, a page at a time, each opening its member | `listTransactions` |
 | `PageLayout` | A page's body and its side column of widgets | — |
 | `EnrolmentForm` | *Enrol a customer*: customer reference, name, and email (API D46), with errors on their fields | `enrolMember` |
 | `MemberList` | A page of members with their points, and navigation | `listMembers` |
@@ -187,11 +188,16 @@ a partner user and to an operator managing a partner.
 
 Since step 5.7 the overview reads the partner's activity summary, `GET
 /api/v1/activity` (API steps 7.11 and 7.16, API D50), in one request: the
-number of members, the net points of each program, and the 10 latest
-transactions, newest first. The client finds each transaction's member
-through the included account and its wallet, and the overview opens it. Its
-key is `['members', 'activity']`, so an enrolment or a movement, which
-invalidate `['members']`, refreshes it.
+number of members and the net points of each program. Its key is
+`['members', 'activity']`, so an enrolment or a movement, which invalidate
+`['members']`, refreshes it.
+
+Since step 7.15 *Transactions* replaces the overview's latest transactions:
+`listTransactions(page)` reads every transaction of the partner, newest
+first, from `GET /api/v1/transactions` (API step 7.26). The client finds each
+transaction's member through the included account and its wallet, as
+`PartnerTransaction`'s `memberId`, and the list opens it. The activity's own
+latest transactions are no longer read.
 
 ## Visual design
 
@@ -300,16 +306,16 @@ the cards, and the short tables:
 | --- | --- | --- |
 | *Platform* | *Programs* | The totals |
 | *Partners* | The partners | *Onboard a partner* |
-| The partner's *Members* | *Latest transactions*, the members | *Overview*, *Enrol a customer* |
+| The partner's *Members* | *Transactions*, the members | *Overview*, *Enrol a customer* |
 | A member | The transactions | The wallets, the points form |
 | The operator's *Members* | The members | *Filters*: the search by email |
 | *Audit log* | The entries | *Filters*: the partner |
 | *API keys* | The keys | The new key's form |
 | *Users* | The users | The invitation |
-| A partner, for the operator | *Latest transactions*, the members | The *Members* card, a card per program |
+| A partner, for the operator | *Transactions* | The *Members* card, a card per program |
 
-`Dashboard` splits into `Overview`, the figures, and `LatestTransactions`,
-which share the activity's query.
+`Dashboard` holds `Overview`, the figures, and `Transactions` lists the
+partner's transactions beside them.
 Forms in the column put their labels above full-width fields, and a single
 page of members shows its page text once, above the list.
 
@@ -358,6 +364,13 @@ members: its *Members* card, through `Overview`'s `onViewMembers` and a
 `/operator/members?partner=<id>`. The Partner section's own *Overview* has no
 such button.
 
+Since step 7.15 a partner's details and the Partner section's *Overview* show
+*Transactions*, a page at a time with `Pagination`, instead of the latest
+ten. Its page lives in the URL as `?transactions-page=&transactions-size=`,
+read by `pageFrom(params, prefix)`, so on the Partner section's *Overview* it
+stays apart from the members' `?page=&size=`; `withPage` changes one list's
+page and keeps every other parameter.
+
 ## Data flow
 
 TanStack Query holds the data of the API (D15). A view asks for its data with
@@ -376,6 +389,7 @@ already has the key, and refetches when the key is invalidated.
 | `['operator', 'auditEntries', partnerId, page]` | A page of the audit log, of every partner or of one | `listAuditEntries` |
 | `['operator', 'reconciliation']` | The ledger's reconciliation, which *Run again* refetches | `getReconciliation` |
 | `['partner', scope, 'members', 'activity']` | The partner's activity summary | `getActivity` |
+| `['partner', scope, 'members', 'partnerTransactions', page]` | A page of the partner's transactions, which an enrolment or a movement refreshes | `listTransactions` |
 | `['partner', scope, 'members', 'one', id, 'wallets', page]` | A page of a member's wallets | `listMemberWallets` |
 | `['partner', scope, 'users']` | The partner's users | `listPartnerUsers` |
 | `['partner', scope, 'apiKeys']` | The partner's API keys, without secrets | `listApiKeys` |

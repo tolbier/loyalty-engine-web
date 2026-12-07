@@ -146,14 +146,13 @@ export type ProgramActivity = {
   outstanding: number
 }
 
-/** A latest transaction of the partner, with the member it moved points for. */
-export type ActivityTransaction = Transaction & { memberId: string | null }
+/** A transaction of the partner, with the member it moved points for. */
+export type PartnerTransaction = Transaction & { memberId: string | null }
 
 /** The partner's activity summary of GET /api/v1/activity. */
 export type Activity = {
   memberCount: number
   programs: ProgramActivity[]
-  latestTransactions: ActivityTransaction[]
 }
 
 /** A program's net points on the platform, with the partner that owns it (API D53). */
