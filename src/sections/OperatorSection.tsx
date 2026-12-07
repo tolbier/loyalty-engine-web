@@ -29,7 +29,8 @@ type Props = {
   api: ApiClient
 }
 
-const partnersPath = '/operator'
+const platformPath = '/operator'
+const partnersPath = '/operator/partners'
 const membersPath = '/operator/members'
 const reconciliationPath = '/operator/reconciliation'
 const auditPath = '/operator/audit'
@@ -38,10 +39,11 @@ const managePath = (id: string) => `${partnerPath(id)}/manage`
 const memberPath = (id: string) => `${membersPath}/${encodeURIComponent(id)}`
 
 /**
- * The operator's section (API D49): every partner, with its programs and
- * number of members, and every member, with every enrolment and their
- * balances in every program, each with its details. An operator onboards a
- * partner below the platform's summary and lands on its details, which show
+ * The operator's section (API D49): the platform's summary, its home page,
+ * every partner, with its programs and number of members, and every member,
+ * with every enrolment and their balances in every program, each with its
+ * details. An operator onboards a partner above the partners and lands on
+ * its details, which show
  * its activity (API D51, D53), and
  * manages any partner in the Partner section, under that partner's path, with
  * a notice of whom they act for (API D52). The reconciliation checks the
@@ -52,14 +54,15 @@ export function OperatorSection({ api }: Props) {
   return (
     <>
       <nav aria-label="Operator" className="tabs tabs--page">
-        <NavLink to={partnersPath} end>
-          Partners
+        <NavLink to={platformPath} end>
+          Platform
         </NavLink>{' '}
-        <NavLink to={membersPath}>Members</NavLink> <NavLink to={reconciliationPath}>Reconciliation</NavLink>{' '}
-        <NavLink to={auditPath}>Audit log</NavLink>
+        <NavLink to={partnersPath}>Partners</NavLink> <NavLink to={membersPath}>Members</NavLink>{' '}
+        <NavLink to={reconciliationPath}>Reconciliation</NavLink> <NavLink to={auditPath}>Audit log</NavLink>
       </nav>
       <Routes>
-        <Route index element={<PartnersRoute api={api} />} />
+        <Route index element={<PlatformRoute api={api} />} />
+        <Route path="partners" element={<PartnersRoute api={api} />} />
         <Route path="partners/:partnerId" element={<PartnerRoute api={api} />} />
         <Route path="partners/:partnerId/manage/*" element={<ManageRoute api={api} />} />
         <Route path="members" element={<MembersRoute api={api} />} />
@@ -78,6 +81,16 @@ function useBack(fallback: string) {
   return () => (location.key === 'default' ? navigate(fallback) : navigate(-1))
 }
 
+function PlatformRoute({ api }: Props) {
+  const navigate = useNavigate()
+  return (
+    <PlatformSummary
+      getPlatformSummary={api.getPlatformSummary}
+      onPartner={(id) => navigate(partnerPath(id))}
+    />
+  )
+}
+
 function PartnersRoute({ api }: Props) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -86,7 +99,6 @@ function PartnersRoute({ api }: Props) {
 
   return (
     <>
-      <PlatformSummary getPlatformSummary={api.getPlatformSummary} />
       <OnboardingForm
         onboardPartner={api.onboardPartner}
         onCreated={(partner) => {

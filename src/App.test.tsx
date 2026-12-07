@@ -101,7 +101,7 @@ describe('App', () => {
     expect(await within(header).findByText(/Signed in as/)).toBeInTheDocument()
 
     const main = screen.getByRole('main')
-    expect(await within(main).findByRole('heading', { name: 'Partners' })).toBeInTheDocument()
+    expect(await within(main).findByRole('heading', { name: 'Programs' })).toBeInTheDocument()
     expect(within(main).queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
   })
 
@@ -614,7 +614,7 @@ describe('App', () => {
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual(['Operator'])
-    expect(await screen.findByRole('heading', { name: 'Partners' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Programs' })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: 'Operator' })).toHaveAttribute('aria-current', 'page')
   })
 
@@ -757,7 +757,7 @@ describe('App', () => {
     const user = userEvent.setup()
     const globex = { id: 'p-2', name: 'Globex', memberCount: 0, programs: [] }
     renderAt(
-      '/operator',
+      '/operator/partners',
       fakeApi({
         onboardPartner: () => Promise.resolve(globex),
         getAnyPartner: () => Promise.resolve(globex),
@@ -772,14 +772,44 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Globex' })).toBeInTheDocument()
   })
 
-  it("shows the platform's summary above the partners", async () => {
-    renderAt('/operator', fakeApi())
+  it('opens the Operator section on the platform, whose programs open their partner, apart from the partners', async () => {
+    const user = userEvent.setup()
+    const acme = { id: 'p-1', name: 'Acme', memberCount: 0, programs: [] }
+    const program = {
+      partnerId: 'p-1',
+      partnerName: 'Acme',
+      name: 'Acme Points',
+      currency: 'ACME',
+      earned: 0,
+      redeemed: 0,
+      outstanding: 0,
+    }
+    renderAt(
+      '/operator',
+      fakeApi({
+        getPlatformSummary: () => Promise.resolve({ partnerCount: 1, memberCount: 0, programs: [program] }),
+        getAnyPartner: () => Promise.resolve(acme),
+      }),
+    )
 
-    expect(await screen.findByRole('heading', { name: 'Platform' })).toBeInTheDocument()
+    const nav = await screen.findByRole('navigation', { name: 'Operator' })
+    expect(within(nav).getByRole('link', { name: 'Platform' })).toHaveAttribute('aria-current', 'page')
     expect(statsOf(await screen.findByRole('list', { name: 'Totals' }))).toEqual([
       ['Partners', '1'],
       ['Members', '0'],
     ])
+    expect(screen.queryByRole('heading', { name: 'Partners' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Partner name')).not.toBeInTheDocument()
+
+    await user.click(
+      within(await screen.findByRole('table', { name: 'Programs' })).getByRole('button', { name: 'Acme' }),
+    )
+    expect(await screen.findByRole('heading', { name: 'Acme' })).toBeInTheDocument()
+
+    await user.click(within(nav).getByRole('link', { name: 'Partners' }))
+    expect(await screen.findByRole('heading', { name: 'Partners' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Partner name')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Totals' })).not.toBeInTheDocument()
   })
 
   it("shows a partner's activity in its details, whose members open in the Operator section", async () => {
@@ -856,7 +886,7 @@ describe('App', () => {
 
   it('sends an operator whose session expires in the Operator section to the sign-in page', async () => {
     renderAt(
-      '/operator',
+      '/operator/partners',
       fakeApi({
         listAllPartners: () =>
           Promise.reject(
@@ -880,7 +910,8 @@ describe('App', () => {
   })
 
   const views: [path: string, heading: string, api: () => ApiClient][] = [
-    ['/operator', 'Partners', () => fakeApi()],
+    ['/operator', 'Programs', () => fakeApi()],
+    ['/operator/partners', 'Partners', () => fakeApi()],
     ['/operator/members', 'Members', () => fakeApi()],
     ['/operator/audit', 'Audit log', () => fakeApi()],
     ['/operator/reconciliation', 'Reconciliation', () => fakeApi()],
