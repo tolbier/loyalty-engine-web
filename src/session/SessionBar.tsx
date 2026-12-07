@@ -23,7 +23,7 @@ export function SessionBar({ api }: Props) {
 
   const { user, csrfToken } = session.data
   return (
-    <p>
+    <p className="session-bar">
       <span>Signed in as {user.email}</span>{' '}
       <button type="button" onClick={() => signOut.mutate(csrfToken)} disabled={signOut.isPending}>
         Sign out

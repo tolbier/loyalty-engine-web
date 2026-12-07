@@ -16,7 +16,9 @@ type Props = {
 }
 
 /**
- * The app's layout and its sections, one per role, with the session of the
+ * The app's layout, a header with the logo, the sections, the API's status,
+ * the theme, and the session over the page in `main` (D25), and its sections,
+ * one per role, with the session of the
  * API's cookie and the sign-in page of its magic links. Each section opens
  * only to the roles that `sections/access.ts` allows, and a visitor without a
  * session goes to the sign-in page. The Operator and Partner sections exist;
@@ -24,36 +26,46 @@ type Props = {
  */
 export function App({ api }: Props) {
   return (
-    <main>
-      <h1>
-        <Logo />
-      </h1>
-      <ApiStatus getHealth={api.getHealth} />
-      <SessionBar api={api} />
-      <ThemeSelect />
-      <SectionNav api={api} />
-      <Routes>
-        <Route index element={<Home api={api} />} />
-        <Route
-          path="operator/*"
-          element={
-            <SectionGuard api={api} section={operatorSection}>
-              <OperatorSection api={api} />
-            </SectionGuard>
-          }
-        />
-        <Route
-          path="partner/*"
-          element={
-            <SectionGuard api={api} section={partnerSection}>
-              <OwnPartnerSection api={api} />
-            </SectionGuard>
-          }
-        />
-        <Route path="sign-in" element={<SignInPage api={api} />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </main>
+    <div className="app">
+      <header className="app-header">
+        <div className="app-header__inner">
+          <h1 className="app-brand">
+            <Link to="/" aria-label="Loyalty Engine">
+              <Logo />
+            </Link>
+          </h1>
+          <SectionNav api={api} />
+          <div className="app-header__tools">
+            <ApiStatus getHealth={api.getHealth} />
+            <ThemeSelect />
+            <SessionBar api={api} />
+          </div>
+        </div>
+      </header>
+      <main className="app-main">
+        <Routes>
+          <Route index element={<Home api={api} />} />
+          <Route
+            path="operator/*"
+            element={
+              <SectionGuard api={api} section={operatorSection}>
+                <OperatorSection api={api} />
+              </SectionGuard>
+            }
+          />
+          <Route
+            path="partner/*"
+            element={
+              <SectionGuard api={api} section={partnerSection}>
+                <OwnPartnerSection api={api} />
+              </SectionGuard>
+            }
+          />
+          <Route path="sign-in" element={<SignInPage api={api} />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+    </div>
   )
 }
 
@@ -64,7 +76,7 @@ function SectionNav({ api }: Props) {
   if (allowed.length === 0) return null
 
   return (
-    <nav aria-label="Sections">
+    <nav aria-label="Sections" className="tabs">
       {allowed.map((section) => (
         <NavLink key={section.path} to={section.path}>
           {section.label}
