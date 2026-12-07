@@ -87,13 +87,7 @@ function NotFound() {
   )
 }
 
-/**
- * The Partner section for the signed-in user's own partner: a partner user
- * also manages its API keys; an operator works for the demo partner here, and
- * for any partner from the Operator section (API D52).
- */
+/** The Partner section for the signed-in partner user's own partner. */
 function OwnPartnerSection({ api }: { api: ApiClient }) {
-  const session = useSession(api)
-  const partnerUser = session.data?.user.roles.includes('partner_user') ?? false
-  return <PartnerSection api={api} managesPartner={partnerUser} />
+  return <PartnerSection api={api} />
 }

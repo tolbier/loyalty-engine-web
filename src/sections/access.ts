@@ -13,13 +13,14 @@ export const operatorSection: Section = {
 }
 
 /**
- * The partner staff's section. Operators open it too, acting for the demo
- * partner until they can choose one (API D48, D20).
+ * The partner staff's section, for their own partner. Operators manage a
+ * partner they choose from the Operator section instead, since the API needs
+ * them to name it (API D60).
  */
 export const partnerSection: Section = {
   path: '/partner',
   label: 'Partner',
-  roles: ['partner_user', 'operator'],
+  roles: ['partner_user'],
 }
 
 /** Every section, in the navigation's order. */

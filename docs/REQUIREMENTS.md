@@ -236,7 +236,7 @@ Starts after the API's operator views (API step 7.10).
 - [x] **6.7** Run the ledger reconciliation and show its discrepancies in the
   Operator section (API step 7.20).
 - [x] **6.8** Show the audit log in the Operator section (API step 7.21).
-- [ ] **6.9** Stop offering operators the Partner section at `/partner`, which
+- [x] **6.9** Stop offering operators the Partner section at `/partner`, which
   acts for the demo partner: they manage partners only from the Operator
   section (D23, API step 7.22).
 - [x] **6.10** Show each audit entry's details in the audit log: the member,
