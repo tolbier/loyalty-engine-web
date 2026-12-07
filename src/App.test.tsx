@@ -88,12 +88,19 @@ function renderAt(path: string, api: ApiClient) {
 }
 
 describe('App', () => {
-  it('renders the application title', () => {
+  it('lays out a header with the logo, the sections, the theme, and the session, and the page in main', async () => {
     renderAt('/', fakeApi())
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Loyalty Engine' })).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Loyalty Engine' })).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Theme' })).toBeInTheDocument()
+    const header = screen.getByRole('banner')
+    const title = within(header).getByRole('heading', { level: 1, name: 'Loyalty Engine' })
+    expect(within(title).getByRole('link', { name: 'Loyalty Engine' })).toHaveAttribute('href', '/')
+    expect(within(header).getByRole('combobox', { name: 'Theme' })).toBeInTheDocument()
+    expect(await within(header).findByRole('navigation', { name: 'Sections' })).toBeInTheDocument()
+    expect(await within(header).findByText(/Signed in as/)).toBeInTheDocument()
+
+    const main = screen.getByRole('main')
+    expect(await within(main).findByRole('heading', { name: 'Partners' })).toBeInTheDocument()
+    expect(within(main).queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
   })
 
   it('shows the members', async () => {

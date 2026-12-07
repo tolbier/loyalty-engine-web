@@ -19,7 +19,7 @@ export function ThemeSelect() {
   }
 
   return (
-    <p>
+    <p className="theme-select">
       <label htmlFor={id}>Theme</label>{' '}
       <select id={id} value={preference} onChange={(e) => choose(e.target.value as ThemePreference)}>
         {THEME_PREFERENCES.map((value) => (

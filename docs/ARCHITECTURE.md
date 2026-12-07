@@ -35,7 +35,7 @@ src/
   sections/       the sections, the roles that open them, their guard, OperatorSection, and PartnerSection
   session/        the session of the API's cookie, its bar, and the sign-in page
   components/     the views and their pure helpers, and the Logo
-  styles/         tokens.css, the design tokens of both palettes, and base.css
+  styles/         tokens.css, the design tokens of both palettes, base.css, and layout.css
   theme/          the user's theme preference and ThemeSelect
   test/           jest-dom setup, and renderWithQueries for component tests
 ```
@@ -219,6 +219,25 @@ the README. `tokens.test.ts` reads
 `tokens.css` and checks that every text color meets WCAG AA, 4.5:1, on the
 backgrounds it sits on, and the focus ring 3:1, in both palettes, and that the
 system's dark palette matches the forced one.
+
+Since step 7.2 `App` lays out the shell that `styles/layout.css` styles: a
+`header`, the page's banner, over the page in `main`, both centered within
+`72rem`. The header holds the logo as the `h1`, a link home; the *Sections*
+navigation; and, at its end, the API's status, the *Theme* select, and the
+session. The sections' navigation and each section's pages, *Operator* and
+*Partner*, share the `tabs` style, which marks the current page from the
+`aria-current="page"` that `NavLink` sets, and *Acting for* stands out as a
+bordered strip. Below `40rem` the header stacks its parts.
+
+```mermaid
+flowchart TD
+  Shell[".app"] --> Header["header: banner"]
+  Shell --> Main["main: the section's routes"]
+  Header --> Brand["h1: Logo, a link home"]
+  Header --> Nav["nav Sections: tabs"]
+  Header --> Tools["API status, Theme, session"]
+  Main --> PageNav["nav Operator or Partner: tabs"]
+```
 
 ## Data flow
 

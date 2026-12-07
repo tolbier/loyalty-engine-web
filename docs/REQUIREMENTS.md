@@ -263,7 +263,7 @@ semantic HTML the views already have.
 - [x] **7.1** Add the design tokens and base styles: typography, a color
   palette whose text meets WCAG AA contrast, spacing, radii, a visible focus
   style, and `prefers-reduced-motion`.
-- [ ] **7.2** Lay out the app shell: a header with the brand and the session,
+- [x] **7.2** Lay out the app shell: a header with the brand and the session,
   the sections' and pages' navigation, and a centered, responsive content area.
 - [ ] **7.3** Style forms and buttons: fields, labels, field errors, primary,
   secondary, and destructive buttons, and their loading and disabled states.

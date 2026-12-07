@@ -31,7 +31,7 @@ const BasePath = createContext('/partner')
 export function PartnerSection({ api, basePath = '/partner' }: Props) {
   return (
     <BasePath.Provider value={basePath}>
-      <nav aria-label="Partner">
+      <nav aria-label="Partner" className="tabs tabs--page">
         <NavLink to={basePath} end>
           Members
         </NavLink>{' '}

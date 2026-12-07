@@ -51,7 +51,7 @@ const memberPath = (id: string) => `${membersPath}/${encodeURIComponent(id)}`
 export function OperatorSection({ api }: Props) {
   return (
     <>
-      <nav aria-label="Operator">
+      <nav aria-label="Operator" className="tabs tabs--page">
         <NavLink to={partnersPath} end>
           Partners
         </NavLink>{' '}
@@ -142,7 +142,7 @@ function ManageRoute({ api }: Props) {
 
   return (
     <PartnerScope partnerId={partnerId}>
-      <p role="status">
+      <p role="status" className="acting-for">
         Acting for {partner.data?.name ?? 'a partner'} <Link to={partnersPath}>Change partner</Link>
       </p>
       <PartnerSection api={scoped} basePath={managePath(partnerId)} />
