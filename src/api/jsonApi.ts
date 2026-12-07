@@ -3,6 +3,7 @@ import type {
   Account,
   Activity,
   ApiKey,
+  AuditEntry,
   Collection,
   CreatedApiKey,
   Enrolment,
@@ -20,7 +21,7 @@ import type {
   Transaction,
   Wallet,
 } from './types.ts'
-import { DISCREPANCY_KINDS } from './types.ts'
+import { AUDIT_ACTIONS, AUDIT_ACTOR_TYPES, AUDIT_SUBJECT_TYPES, DISCREPANCY_KINDS } from './types.ts'
 
 /**
  * Parsers from JSON:API documents to the client's types. Each throws a
@@ -344,6 +345,37 @@ export function parseReconciliationDocument(body: unknown): Reconciliation {
       }
     }),
   }
+}
+
+function parseAuditEntry(value: unknown): AuditEntry {
+  const data = resource(value, 'auditEntries')
+  const attributes = object(data.attributes, 'audit entry attributes')
+  const actor = object(attributes.actor, 'audit entry actor')
+  const subject = object(attributes.subject, 'audit entry subject')
+  const partner = attributes.partner === null ? null : object(attributes.partner, 'audit entry partner')
+  return {
+    id: string(data.id, 'audit entry id'),
+    action: oneOf(AUDIT_ACTIONS, attributes.action, 'audit entry action'),
+    occurredAt: string(attributes.occurredAt, 'audit entry occurredAt'),
+    actor: {
+      type: oneOf(AUDIT_ACTOR_TYPES, actor.type, 'audit entry actor type'),
+      id: string(actor.id, 'audit entry actor id'),
+      label: string(actor.label, 'audit entry actor label'),
+    },
+    partner: partner && {
+      id: string(partner.id, 'audit entry partner id'),
+      name: nullableString(partner.name, 'audit entry partner name'),
+    },
+    subject: {
+      type: oneOf(AUDIT_SUBJECT_TYPES, subject.type, 'audit entry subject type'),
+      id: string(subject.id, 'audit entry subject id'),
+    },
+  }
+}
+
+/** A page of the audit log for the operator (API D57). */
+export function parseAuditEntryCollection(body: unknown): Collection<AuditEntry> {
+  return parseCollection(object(body, 'document'), parseAuditEntry)
 }
 
 /** The member of each included account, through its included wallet (API D50). */

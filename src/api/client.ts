@@ -5,6 +5,7 @@ import {
   parseActivityDocument,
   parseApiKeyDocument,
   parseApiKeyList,
+  parseAuditEntryCollection,
   parseCreatedApiKeyDocument,
   parseErrorDocument,
   parseHealthDocument,
@@ -26,6 +27,7 @@ import {
 import type {
   Activity,
   ApiKey,
+  AuditEntry,
   Collection,
   CreatedApiKey,
   Health,
@@ -214,6 +216,13 @@ function createApiMethods(
     // The platform's partners, members, and points per program (API D53).
     getPlatformSummary: (): Promise<PlatformSummary> =>
       request('/api/v1/operator/summary', parsePlatformSummaryDocument),
+
+    // With a partner id, only that partner's entries (API D57).
+    listAuditEntries: (page?: Page, partnerId?: string): Promise<Collection<AuditEntry>> =>
+      request('/api/v1/operator/audit-entries', parseAuditEntryCollection, {
+        page,
+        filter: partnerId ? { partner: partnerId } : undefined,
+      }),
 
     // Checks every transaction and balance against the entries (API D55).
     getReconciliation: (): Promise<Reconciliation> =>

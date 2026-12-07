@@ -11,6 +11,7 @@ import {
   useSearchParams,
 } from 'react-router'
 import type { ApiClient } from '../api/client.ts'
+import { AuditLog } from '../components/AuditLog.tsx'
 import { Dashboard } from '../components/Dashboard.tsx'
 import { OnboardingForm } from '../components/OnboardingForm.tsx'
 import { OperatorMemberDetails } from '../components/OperatorMemberDetails.tsx'
@@ -31,6 +32,7 @@ type Props = {
 const partnersPath = '/operator'
 const membersPath = '/operator/members'
 const reconciliationPath = '/operator/reconciliation'
+const auditPath = '/operator/audit'
 const partnerPath = (id: string) => `/operator/partners/${encodeURIComponent(id)}`
 const managePath = (id: string) => `${partnerPath(id)}/manage`
 const memberPath = (id: string) => `${membersPath}/${encodeURIComponent(id)}`
@@ -43,7 +45,8 @@ const memberPath = (id: string) => `${membersPath}/${encodeURIComponent(id)}`
  * its activity (API D51, D53), and
  * manages any partner in the Partner section, under that partner's path, with
  * a notice of whom they act for (API D52). The reconciliation checks the
- * ledger's consistency (API D55).
+ * ledger's consistency (API D55), and the audit log says who did what, for
+ * which partner, and when (API D57).
  */
 export function OperatorSection({ api }: Props) {
   return (
@@ -52,7 +55,8 @@ export function OperatorSection({ api }: Props) {
         <NavLink to={partnersPath} end>
           Partners
         </NavLink>{' '}
-        <NavLink to={membersPath}>Members</NavLink> <NavLink to={reconciliationPath}>Reconciliation</NavLink>
+        <NavLink to={membersPath}>Members</NavLink> <NavLink to={reconciliationPath}>Reconciliation</NavLink>{' '}
+        <NavLink to={auditPath}>Audit log</NavLink>
       </nav>
       <Routes>
         <Route index element={<PartnersRoute api={api} />} />
@@ -60,6 +64,7 @@ export function OperatorSection({ api }: Props) {
         <Route path="partners/:partnerId/manage/*" element={<ManageRoute api={api} />} />
         <Route path="members" element={<MembersRoute api={api} />} />
         <Route path="members/:memberId" element={<MemberRoute api={api} />} />
+        <Route path="audit" element={<AuditRoute api={api} />} />
         <Route path="reconciliation" element={<Reconciliation getReconciliation={api.getReconciliation} />} />
       </Routes>
     </>
@@ -114,6 +119,7 @@ function PartnerRoute({ api }: Props) {
         getAnyPartner={api.getAnyPartner}
         onBack={useBack(partnersPath)}
         onManage={(id) => navigate(managePath(id))}
+        onAuditLog={(id) => navigate(`${auditPath}?partner=${encodeURIComponent(id)}`)}
       />
       <PartnerScope partnerId={partnerId}>
         <Dashboard getActivity={scoped.getActivity} onSelect={(id) => navigate(memberPath(id))} />
@@ -173,6 +179,28 @@ function MemberRoute({ api }: Props) {
       getAnyMember={api.getAnyMember}
       onPartner={(id) => navigate(partnerPath(id))}
       onBack={useBack(membersPath)}
+    />
+  )
+}
+
+/** The audit log, whose partner filter and page live in the URL. */
+function AuditRoute({ api }: Props) {
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const page = useMemo(() => pageFrom(params), [params])
+  const partnerId = params.get('partner') || undefined
+  const withPartner = (rest: Record<string, string>) => (partnerId ? { partner: partnerId, ...rest } : rest)
+
+  return (
+    <AuditLog
+      listAuditEntries={api.listAuditEntries}
+      page={page}
+      partnerId={partnerId}
+      onPageChange={({ number, size }) =>
+        setParams(withPartner({ page: String(number), size: String(size) }))
+      }
+      onPartner={(id) => navigate(partnerPath(id))}
+      onShowAll={() => setParams({})}
     />
   )
 }

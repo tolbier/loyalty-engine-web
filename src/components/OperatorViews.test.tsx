@@ -133,6 +133,7 @@ describe('OperatorPartnerDetails', () => {
         getAnyPartner={() => Promise.resolve(acme)}
         onBack={vi.fn()}
         onManage={vi.fn()}
+        onAuditLog={vi.fn()}
       />,
     )
 
@@ -153,6 +154,7 @@ describe('OperatorPartnerDetails', () => {
         }
         onBack={vi.fn()}
         onManage={vi.fn()}
+        onAuditLog={vi.fn()}
       />,
     )
 
@@ -161,6 +163,23 @@ describe('OperatorPartnerDetails', () => {
 })
 
 describe('OperatorPartnerDetails, managing', () => {
+  it("opens the partner's audit log", async () => {
+    const user = userEvent.setup()
+    const onAuditLog = vi.fn()
+    renderWithQueries(
+      <OperatorPartnerDetails
+        partnerId="p-1"
+        getAnyPartner={() => Promise.resolve(acme)}
+        onBack={vi.fn()}
+        onManage={vi.fn()}
+        onAuditLog={onAuditLog}
+      />,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Audit log' }))
+    expect(onAuditLog).toHaveBeenCalledWith('p-1')
+  })
+
   it('lets the operator manage the partner', async () => {
     const user = userEvent.setup()
     const onManage = vi.fn()
@@ -170,6 +189,7 @@ describe('OperatorPartnerDetails, managing', () => {
         getAnyPartner={() => Promise.resolve(acme)}
         onBack={vi.fn()}
         onManage={onManage}
+        onAuditLog={vi.fn()}
       />,
     )
 

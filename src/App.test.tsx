@@ -5,7 +5,15 @@ import { describe, expect, it, vi } from 'vitest'
 import { App } from './App.tsx'
 import type { ApiClient } from './api/client.ts'
 import { ApiError } from './api/errors.ts'
-import type { Collection, Member, OperatorMember, OperatorPartner, Page, Session } from './api/types.ts'
+import type {
+  AuditEntry,
+  Collection,
+  Member,
+  OperatorMember,
+  OperatorPartner,
+  Page,
+  Session,
+} from './api/types.ts'
 import { renderWithQueries } from './test/renderWithQueries.tsx'
 
 const sessionWith = (roles: string[]): Session => ({
@@ -31,6 +39,7 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     getActivity: () => Promise.resolve({ memberCount: 0, programs: [], latestTransactions: [] }),
     getPlatformSummary: () => Promise.resolve({ partnerCount: 1, memberCount: 0, programs: [] }),
     getReconciliation: () => Promise.resolve({ reconciled: true, discrepancies: [] }),
+    listAuditEntries: () => Promise.resolve(emptyCollection()),
     getMember: unused,
     listMemberWallets: unused,
     enrolMember: unused,
@@ -662,6 +671,33 @@ describe('App', () => {
 
     expect(await screen.findByText('No member’s email contains “grace”.')).toBeInTheDocument()
     expect(listAllMembers).toHaveBeenLastCalledWith(undefined, 'grace')
+  })
+
+  it("opens the audit log from the Operator section's navigation, with its page in the URL", async () => {
+    const user = userEvent.setup()
+    const listAuditEntries = vi.fn(() => Promise.resolve(emptyCollection<AuditEntry>()))
+    renderAt('/operator', fakeApi({ listAuditEntries }))
+
+    const nav = await screen.findByRole('navigation', { name: 'Operator' })
+    await user.click(within(nav).getByRole('link', { name: 'Audit log' }))
+
+    expect(await screen.findByText('No actions yet.')).toBeInTheDocument()
+    expect(listAuditEntries).toHaveBeenCalledWith(undefined, undefined)
+  })
+
+  it("opens a partner's audit log from its details, and every partner's again", async () => {
+    const user = userEvent.setup()
+    const listAuditEntries = vi.fn(() => Promise.resolve(emptyCollection<AuditEntry>()))
+    const getAnyPartner = () => Promise.resolve({ id: 'p-1', name: 'Acme', memberCount: 0, programs: [] })
+    renderAt('/operator/partners/p-1', fakeApi({ listAuditEntries, getAnyPartner }))
+
+    await user.click(await screen.findByRole('button', { name: 'Audit log' }))
+    expect(await screen.findByText('Showing the actions for one partner.')).toBeInTheDocument()
+    expect(listAuditEntries).toHaveBeenCalledWith(undefined, 'p-1')
+
+    await user.click(screen.getByRole('button', { name: 'Show all' }))
+    expect(screen.queryByText('Showing the actions for one partner.')).not.toBeInTheDocument()
+    expect(listAuditEntries).toHaveBeenLastCalledWith(undefined, undefined)
   })
 
   it('goes back to the partners from a partner opened by its URL', async () => {
