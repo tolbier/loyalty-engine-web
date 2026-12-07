@@ -67,9 +67,10 @@ Contract details that affect the frontend:
 
 Section 1 is the minimal application: it shows what the API exposes today and
 creates members. Section 2 deploys it to production. Section 3 hardens the
-foundation. Sections 4 to 9 follow the API roadmap and are refined before they
-start. The GitHub Project's backlog orders the tickets of this repository and
-of the API together.
+foundation. Sections 4 to 6 and 8 to 10 follow the API roadmap, section 7
+gives the app its visual design, and all are refined before they start. The
+GitHub Project's backlog orders the tickets of this repository and of the API
+together.
 
 ### 1. Minimal application (MVP)
 
@@ -252,39 +253,64 @@ Acceptance: an operator sees every partner and member, onboards partners, acts
 for any partner with every action recorded, and checks the platform's totals,
 reconciliation, and audit log, and no other role reaches the section.
 
-### 7. Wallet section
+### 7. Visual design
+
+Starts once the Operator section is complete. Gives the app a layout and a
+visual language that are usable and accessible, with its own CSS built on
+custom properties, without a component library, and without changing the
+semantic HTML the views already have.
+
+- [ ] **7.1** Add the design tokens and base styles: typography, a color
+  palette whose text meets WCAG AA contrast, spacing, radii, a visible focus
+  style, and `prefers-reduced-motion`.
+- [ ] **7.2** Lay out the app shell: a header with the brand and the session,
+  the sections' and pages' navigation, and a centered, responsive content area.
+- [ ] **7.3** Style forms and buttons: fields, labels, field errors, primary,
+  secondary, and destructive buttons, and their loading and disabled states.
+- [ ] **7.4** Style tables, pagination, and empty states, with tables that
+  stay readable on small screens.
+- [ ] **7.5** Style alerts, status messages, and the cards of the overview,
+  the dashboard, and the platform's totals.
+- [ ] **7.6** Audit accessibility: automated axe checks in the tests of the
+  main views, a skip link, and a keyboard and screen reader review.
+
+Acceptance: every view has a consistent, responsive layout, every text meets
+WCAG AA contrast, and the app is usable with the keyboard alone and passes
+the automated accessibility checks.
+
+### 8. Wallet section
 
 Starts after the API serves members (API section 8).
 
-- [ ] **7.1** Add the Wallet section: the member's balances in every program
+- [ ] **8.1** Add the Wallet section: the member's balances in every program
   and their history.
-- [ ] **7.2** Test the wallet views and that a member sees only their own data.
+- [ ] **8.2** Test the wallet views and that a member sees only their own data.
 
 Acceptance: a signed-in member sees their balances and history in every
 program.
 
-### 8. Real-time updates
+### 9. Real-time updates
 
 Starts after API roadmap section 12 defines topics and payloads.
 
-- [ ] **8.1** Add a Phoenix Channels client and decide where the socket lives
+- [ ] **9.1** Add a Phoenix Channels client and decide where the socket lives
   in the component tree.
-- [ ] **8.2** Subscribe to the relevant wallet or member topic and update the
+- [ ] **9.2** Subscribe to the relevant wallet or member topic and update the
   view when a confirmed transaction event arrives.
-- [ ] **8.3** Handle disconnect and reconnect, refetching to recover missed
+- [ ] **9.3** Handle disconnect and reconnect, refetching to recover missed
   events.
-- [ ] **8.4** Test subscription, event handling, and reconnection.
+- [ ] **9.4** Test subscription, event handling, and reconnection.
 
 Acceptance: a movement made in one browser appears in another without a
 refresh.
 
-### 9. Portfolio milestone
+### 10. Portfolio milestone
 
-- [ ] **9.1** Make the demo public: with the API (its section 13), apply rate
+- [ ] **10.1** Make the demo public: with the API (its section 13), apply rate
   limiting and the reset or isolation of the demo data; show a notice that the
   data is public and fictitious; then remove Cloudflare Access, which sign-in
   replaces.
-- [ ] **9.2** Publish the architecture documentation and a demo walkthrough.
+- [ ] **10.2** Publish the architecture documentation and a demo walkthrough.
 
 Acceptance: visitors of the public demo cannot alter each other's data, and
 the project is documented for readers of the portfolio.
