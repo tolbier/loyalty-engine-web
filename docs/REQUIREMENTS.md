@@ -305,6 +305,10 @@ semantic HTML the views already have.
   details, and a side column of a *Members* card and a card per program with
   its points earned, redeemed, and outstanding, which replace the programs'
   two tables; the Partner section's overview shows the same cards.
+- [ ] **7.14** Filter the operator's members by partner, with a *Partner*
+  filter beside *Email* kept in the URL, and replace the members of a
+  partner's details with a *View members* button on its *Members* card that
+  opens them filtered by the partner (API step 7.25).
 
 Acceptance: every view has a consistent, responsive layout, every text meets
 WCAG AA contrast, and the app is usable with the keyboard alone and passes
