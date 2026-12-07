@@ -14,6 +14,7 @@ import type {
   OperatorMember,
   OperatorPartner,
   Page,
+  PartnerUser,
   PlatformSummary,
   Program,
   ProgramActivity,
@@ -176,6 +177,26 @@ function parseApiKeyResource(value: unknown): { key: ApiKey; attributes: Json } 
 }
 
 /** The partner's API keys, a document without pages. */
+function parsePartnerUser(value: unknown): PartnerUser {
+  const data = resource(value, 'users')
+  const attributes = object(data.attributes, 'user attributes')
+  return {
+    id: string(data.id, 'user id'),
+    email: string(attributes.email, 'user email'),
+    roles: array(attributes.roles, 'user roles').map((role) => string(role, 'user role')),
+  }
+}
+
+/** The users of a partner (API D59). */
+export function parsePartnerUserList(body: unknown): PartnerUser[] {
+  return array(object(body, 'document').data, 'data').map(parsePartnerUser)
+}
+
+/** A colleague invited to the partner (API D59). */
+export function parsePartnerUserDocument(body: unknown): PartnerUser {
+  return parsePartnerUser(object(body, 'document').data)
+}
+
 export function parseApiKeyList(body: unknown): ApiKey[] {
   const data = array(object(body, 'document').data, 'data')
   return data.map((value) => parseApiKeyResource(value).key)

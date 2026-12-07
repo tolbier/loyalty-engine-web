@@ -38,6 +38,8 @@ export function partnerKeys(scope: string) {
     all: ['partner', scope] as const,
     // The partner's API keys.
     apiKeys: ['partner', scope, 'apiKeys'] as const,
+    // The partner's users, whom an invitation adds to.
+    users: ['partner', scope, 'users'] as const,
     // The partner's programs, which a movement does not change.
     programs: ['partner', scope, 'programs'] as const,
     members: {

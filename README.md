@@ -77,11 +77,12 @@ which details, and the
 Partner section to partner users and operators. The Partner section shows only
 the user's partner: its members, the customers it enrols, and its programs, in
 which points move. A partner user also manages the partner's API keys, which
-its systems send to the API, at *Partner › API keys*. An operator works for any
-partner with *Manage as* in its details, under a notice of whom they act for,
-and for the demo partner at *Partner*. To work as a partner user, create a
-partner and a user of it from the Operator section, or with `mix
-loyalty_engine.create_partner Acme --currency ACME --user
+its systems send to the API, at *Partner › API keys*, and lists the partner's
+users and invites a colleague by email at *Partner › Users*. An operator
+works for any partner with *Manage as* in its details, under a notice of whom
+they act for, and for the demo partner at *Partner*. To work as a partner
+user, create a partner and a user of it from the Operator section, or with
+`mix loyalty_engine.create_partner Acme --currency ACME --user
 you+acme@example.com`.
 
 ## Deployment

@@ -1156,3 +1156,32 @@ describe('listAuditEntries', () => {
     })
   })
 })
+
+describe("the partner's users", () => {
+  const lin = { type: 'users', id: 'u-2', attributes: { email: 'lin@acme.com', roles: ['partner_user'] } }
+
+  it("lists the partner's users", async () => {
+    const { api, fetch } = clientReturning(jsonApiResponse(200, { data: [lin] }))
+
+    await expect(api.listPartnerUsers()).resolves.toEqual([
+      { id: 'u-2', email: 'lin@acme.com', roles: ['partner_user'] },
+    ])
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/users')
+  })
+
+  it('invites a colleague by email', async () => {
+    const { api, fetch } = clientReturning(jsonApiResponse(201, { data: lin }))
+
+    await expect(api.inviteUser('lin@acme.com')).resolves.toEqual({
+      id: 'u-2',
+      email: 'lin@acme.com',
+      roles: ['partner_user'],
+    })
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/users')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(init?.body as string)).toEqual({
+      data: { type: 'users', attributes: { email: 'lin@acme.com' } },
+    })
+  })
+})

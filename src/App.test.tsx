@@ -60,6 +60,8 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     listApiKeys: unused,
     createApiKey: unused,
     revokeApiKey: unused,
+    listPartnerUsers: unused,
+    inviteUser: unused,
     ...overrides,
   }
   return client
@@ -493,6 +495,25 @@ describe('App', () => {
     expect(await screen.findByText('No API keys yet.')).toBeInTheDocument()
   })
 
+  it("offers a partner user the partner's users", async () => {
+    const user = userEvent.setup()
+    renderAt(
+      '/partner',
+      fakeApi({
+        getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])),
+        listMembers: () => Promise.resolve(emptyCollection()),
+        listPartnerUsers: () =>
+          Promise.resolve([{ id: 'u-1', email: 'ada@acme.com', roles: ['partner_user'] }]),
+      }),
+    )
+
+    const pages = await screen.findByRole('navigation', { name: 'Partner' })
+    await user.click(within(pages).getByRole('link', { name: 'Users' }))
+
+    expect(await screen.findByRole('heading', { name: 'Users' })).toBeInTheDocument()
+    expect(await screen.findByText('ada@acme.com')).toBeInTheDocument()
+  })
+
   it('does not offer API keys to an operator, who has no partner', async () => {
     renderAt('/partner', fakeApi({ listMembers: () => Promise.resolve(emptyCollection()) }))
 
@@ -800,6 +821,7 @@ describe('App', () => {
     expect(await screen.findByText('Acting for Acme')).toBeInTheDocument()
     expect(within(await membersList()).getByText('Ada Lovelace')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'API keys' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument()
     expect(forPartner).toHaveBeenCalledWith('p-1')
 
     await user.click(screen.getByRole('link', { name: 'Change partner' }))

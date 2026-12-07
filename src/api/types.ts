@@ -262,6 +262,13 @@ export type Reversal = {
 }
 
 /** The signed-in person, with the roles that decide the sections they see. */
+/** A user of a partner, as the partner's users list them (API D59). */
+export type PartnerUser = {
+  id: string
+  email: string
+  roles: string[]
+}
+
 export type CurrentUser = {
   id: string
   email: string

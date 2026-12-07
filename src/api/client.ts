@@ -16,6 +16,8 @@ import {
   parseOperatorMemberDocument,
   parseOperatorPartnerCollection,
   parseOperatorPartnerDocument,
+  parsePartnerUserDocument,
+  parsePartnerUserList,
   parsePlatformSummaryDocument,
   parseProgramCollection,
   parseReconciliationDocument,
@@ -38,6 +40,7 @@ import type {
   OperatorMember,
   OperatorPartner,
   Page,
+  PartnerUser,
   PlatformSummary,
   Program,
   Reconciliation,
@@ -251,6 +254,15 @@ function createApiMethods(
 
     revokeApiKey: (id: string): Promise<ApiKey> =>
       request(`/api/v1/api-keys/${encodeURIComponent(id)}`, parseApiKeyDocument, { method: 'DELETE' }),
+
+    // The partner's users, whom its users list and invite (API D59).
+    listPartnerUsers: (): Promise<PartnerUser[]> => request('/api/v1/users', parsePartnerUserList),
+
+    inviteUser: (email: string): Promise<PartnerUser> =>
+      request('/api/v1/users', parsePartnerUserDocument, {
+        method: 'POST',
+        body: { data: { type: 'users', attributes: { email } } },
+      }),
 
     // Sign-in with magic links (API D42): the session lives in the API's cookie.
     requestSignInLink: (email: string): Promise<void> =>
