@@ -4,6 +4,7 @@ import { ApiError } from '../api/errors.ts'
 import type { PartnerUser } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { describeError } from './describeError.ts'
+import { PageLayout } from './PageLayout.tsx'
 import { TableScroll } from './TableScroll.tsx'
 
 type Props = {
@@ -34,8 +35,7 @@ export function PartnerUsers({ listPartnerUsers, inviteUser }: Props) {
       {users.isPending && <p>Loading users…</p>}
       {users.isError && <p role="alert">Could not load the users: {describeError(users.error)}.</p>}
       {users.isSuccess && (
-        <>
-          <Invitation inviteUser={inviteUser} onInvited={refresh} />
+        <PageLayout side={<Invitation inviteUser={inviteUser} onInvited={refresh} />}>
           <TableScroll label="Users">
             <table aria-label="Users">
               <thead>
@@ -52,7 +52,7 @@ export function PartnerUsers({ listPartnerUsers, inviteUser }: Props) {
               </tbody>
             </table>
           </TableScroll>
-        </>
+        </PageLayout>
       )}
     </section>
   )

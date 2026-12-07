@@ -4,6 +4,7 @@ import { ApiError } from '../api/errors.ts'
 import type { ApiKey, CreatedApiKey } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { describeError } from './describeError.ts'
+import { PageLayout } from './PageLayout.tsx'
 import { TableScroll } from './TableScroll.tsx'
 
 type Props = {
@@ -50,10 +51,9 @@ export function ApiKeys({ listApiKeys, createApiKey, revokeApiKey }: Props) {
       {apiKeys.isPending && <p>Loading API keys…</p>}
       {apiKeys.isError && <p role="alert">{loadError(apiKeys.error)}</p>}
       {apiKeys.isSuccess && (
-        <>
-          <NewApiKey createApiKey={createApiKey} onCreated={refresh} />
+        <PageLayout side={<NewApiKey createApiKey={createApiKey} onCreated={refresh} />}>
           <ApiKeyTable apiKeys={apiKeys.data} revokeApiKey={revokeApiKey} onRevoked={refresh} />
-        </>
+        </PageLayout>
       )}
     </section>
   )

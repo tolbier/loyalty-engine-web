@@ -134,7 +134,10 @@ access on its endpoints, which until then still answer without a session.
 | `OperatorPartnerDetails` | A partner's programs and number of members, or not found | `getAnyPartner` |
 | `OperatorMemberList` | Every member with their partners and balances in every program, a page at a time | `listAllMembers` |
 | `OperatorMemberDetails` | A member's balances and enrolments, each opening its partner, or not found | `getAnyMember` |
-| `Dashboard` | The number of members, the points earned, redeemed, and outstanding per program, and the latest transactions, each opening its member | `getActivity` |
+| `Overview` | The number of members and the points earned, redeemed, and outstanding per program | `getActivity` |
+| `LatestTransactions` | The latest transactions, each opening its member | `getActivity` |
+| `Dashboard` | `Overview` and `LatestTransactions` together, in a partner's details | `getActivity` |
+| `PageLayout` | A page's body and its side column of widgets | — |
 | `EnrolmentForm` | *Enrol a customer*: customer reference, name, and email (API D46), with errors on their fields | `enrolMember` |
 | `MemberList` | A page of members with their points, and navigation | `listMembers` |
 | `Pagination` | Previous and next, from the collection's links | None |
@@ -287,6 +290,25 @@ and a red cross when it is not, so its shape tells the state apart without
 color. The indicator is an image named with the full message, such as the
 reason the API is unavailable, which a tooltip of its own shows at once on
 hover.
+
+Since step 7.10 `PageLayout` lays out the pages with widgets as a body and
+a side column, which stacks below the body under `56rem` and is absent from
+pages without widgets. The body holds the lists and the column the forms,
+the cards, and the short tables:
+
+| Page | Body | Side column |
+| --- | --- | --- |
+| *Platform* | *Programs* | The totals |
+| *Partners* | The partners | *Onboard a partner* |
+| The partner's *Members* | *Latest transactions*, the members | *Overview*, *Enrol a customer* |
+| A member | The transactions | The wallets, the points form |
+| *API keys* | The keys | The new key's form |
+| *Users* | The users | The invitation |
+
+`Dashboard` splits into `Overview`, the figures, and `LatestTransactions`,
+which share the activity's query; a partner's details show both together.
+Forms in the column put their labels above full-width fields, and a single
+page of members shows its page text once, above the list.
 
 ## Data flow
 

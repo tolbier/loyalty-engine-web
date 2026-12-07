@@ -3,10 +3,11 @@ import { createContext, useContext, useMemo } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { ApiMethods } from '../api/client.ts'
 import { ApiKeys } from '../components/ApiKeys.tsx'
-import { Dashboard } from '../components/Dashboard.tsx'
+import { LatestTransactions, Overview } from '../components/Dashboard.tsx'
 import { EnrolmentForm } from '../components/EnrolmentForm.tsx'
 import { MemberDetails } from '../components/MemberDetails.tsx'
 import { MemberList } from '../components/MemberList.tsx'
+import { PageLayout } from '../components/PageLayout.tsx'
 import { PartnerUsers } from '../components/PartnerUsers.tsx'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { pageFrom } from './pageFrom.ts'
@@ -75,20 +76,26 @@ function MembersRoute({ api }: RouteProps) {
   const page = useMemo(() => pageFrom(params), [params])
 
   return (
-    <>
-      <Dashboard getActivity={api.getActivity} onSelect={(id) => navigate(memberPath(id))} />
-      <EnrolmentForm
-        enrolMember={api.enrolMember}
-        onCreated={() => queryClient.invalidateQueries({ queryKey: keys.members.all })}
-        onView={(id) => navigate(memberPath(id))}
-      />
+    <PageLayout
+      side={
+        <>
+          <Overview getActivity={api.getActivity} />
+          <EnrolmentForm
+            enrolMember={api.enrolMember}
+            onCreated={() => queryClient.invalidateQueries({ queryKey: keys.members.all })}
+            onView={(id) => navigate(memberPath(id))}
+          />
+        </>
+      }
+    >
+      <LatestTransactions getActivity={api.getActivity} onSelect={(id) => navigate(memberPath(id))} />
       <MemberList
         listMembers={api.listMembers}
         page={page}
         onPageChange={({ number, size }) => setParams({ page: String(number), size: String(size) })}
         onSelect={(id) => navigate(memberPath(id))}
       />
-    </>
+    </PageLayout>
   )
 }
 

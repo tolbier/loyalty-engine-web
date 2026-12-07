@@ -12,14 +12,28 @@ type Props = {
   onSelect: (memberId: string) => void
 }
 
+/** The partner's activity, from the API's activity summary (its D50), shared by its views. */
+function useActivity(getActivity: () => Promise<Activity>) {
+  const keys = usePartnerKeys()
+  return useQuery({ queryKey: keys.members.activity, queryFn: () => getActivity() })
+}
+
 /**
- * The partner's overview, from the API's activity summary (its D50): the
- * number of members, the net points of each program, and the latest
- * transactions, each leading to its member.
+ * The partner's overview and latest transactions together, as a partner's
+ * details show them to the operator.
  */
 export function Dashboard({ getActivity, onSelect }: Props) {
-  const keys = usePartnerKeys()
-  const activity = useQuery({ queryKey: keys.members.activity, queryFn: () => getActivity() })
+  return (
+    <>
+      <Overview getActivity={getActivity} />
+      <LatestTransactions getActivity={getActivity} onSelect={onSelect} />
+    </>
+  )
+}
+
+/** The partner's figures: the number of members and the net points of each program. */
+export function Overview({ getActivity }: Pick<Props, 'getActivity'>) {
+  const activity = useActivity(getActivity)
 
   return (
     <section aria-labelledby="overview-heading">
@@ -29,21 +43,13 @@ export function Dashboard({ getActivity, onSelect }: Props) {
       ) : !activity.data ? (
         <p>Loading overview…</p>
       ) : (
-        <ActivitySummary activity={activity.data} onSelect={onSelect} />
+        <ProgramFigures activity={activity.data} />
       )}
     </section>
   )
 }
 
-function ActivitySummary({
-  activity,
-  onSelect,
-}: {
-  activity: Activity
-  onSelect: (memberId: string) => void
-}) {
-  const { memberCount, programs, latestTransactions } = activity
-
+function ProgramFigures({ activity: { memberCount, programs } }: { activity: Activity }) {
   return (
     <>
       <Stats label="Totals" items={[{ label: 'Members', value: memberCount }]} />
@@ -79,6 +85,22 @@ function ActivitySummary({
           </table>
         </TableScroll>
       )}
+    </>
+  )
+}
+
+/**
+ * The partner's latest transactions, each leading to its member; the overview
+ * reports a failure to load them.
+ */
+export function LatestTransactions({ getActivity, onSelect }: Props) {
+  const activity = useActivity(getActivity)
+  if (!activity.data) return null
+  const { latestTransactions } = activity.data
+
+  return (
+    <section aria-labelledby="latest-transactions-heading">
+      <h2 id="latest-transactions-heading">Latest transactions</h2>
       {latestTransactions.length === 0 ? (
         <p className="empty-state">No transactions yet.</p>
       ) : (
@@ -117,6 +139,6 @@ function ActivitySummary({
           </table>
         </TableScroll>
       )}
-    </>
+    </section>
   )
 }

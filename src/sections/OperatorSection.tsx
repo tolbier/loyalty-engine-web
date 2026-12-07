@@ -18,6 +18,7 @@ import { OperatorMemberDetails } from '../components/OperatorMemberDetails.tsx'
 import { OperatorMemberList } from '../components/OperatorMemberList.tsx'
 import { OperatorPartnerDetails } from '../components/OperatorPartnerDetails.tsx'
 import { OperatorPartnerList } from '../components/OperatorPartnerList.tsx'
+import { PageLayout } from '../components/PageLayout.tsx'
 import { PlatformSummary } from '../components/PlatformSummary.tsx'
 import { Reconciliation } from '../components/Reconciliation.tsx'
 import { queryKeys } from '../queries/keys.ts'
@@ -98,21 +99,24 @@ function PartnersRoute({ api }: Props) {
   const queryClient = useQueryClient()
 
   return (
-    <>
-      <OnboardingForm
-        onboardPartner={api.onboardPartner}
-        onCreated={(partner) => {
-          void queryClient.invalidateQueries({ queryKey: queryKeys.operator.allPartners })
-          navigate(partnerPath(partner.id))
-        }}
-      />
+    <PageLayout
+      side={
+        <OnboardingForm
+          onboardPartner={api.onboardPartner}
+          onCreated={(partner) => {
+            void queryClient.invalidateQueries({ queryKey: queryKeys.operator.allPartners })
+            navigate(partnerPath(partner.id))
+          }}
+        />
+      }
+    >
       <OperatorPartnerList
         listAllPartners={api.listAllPartners}
         page={page}
         onPageChange={({ number, size }) => setParams({ page: String(number), size: String(size) })}
         onSelect={(id) => navigate(partnerPath(id))}
       />
-    </>
+    </PageLayout>
   )
 }
 
