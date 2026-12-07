@@ -321,6 +321,19 @@ soon as it changes; a partner chosen from its details but past that page
 stays chosen as *The chosen partner*. Both filters stay in the URL. Each
 partner in the operator's list of members opens its details.
 
+Since step 7.12 `Pagination`, which every paginated list shares, moves to the
+first, previous, next, and last pages with *|<*, *<*, *>*, and *>|* buttons,
+named *First page*, *Previous page*, *Next page*, and *Last page* for screen
+readers and as tooltips, and disabled where they do not apply. The current
+page's number sits in a *Page* field. Its arrows, and the arrow keys, go to the
+page they step to at once: typing gives the change an input type and stepping
+none, so a number being typed, such as the 1 of 12, asks for nothing. A number
+typed goes on Enter, on leaving the field, or with the *Go* button, enabled only
+for another page from 1 to the last; the page is asked for once, at the size of
+the pages, and any other number restores the current one. The row reads *Page
+[n] of N* and *Go*, between the buttons, and ends with the count, such as *102
+members*. A single page still shows its text only.
+
 ## Data flow
 
 TanStack Query holds the data of the API (D15). A view asks for its data with

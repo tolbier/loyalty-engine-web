@@ -198,14 +198,16 @@ describe('App', () => {
       }),
     )
 
-    await user.click((await screen.findAllByRole('button', { name: 'Next' }))[0]!)
+    await user.click((await screen.findAllByRole('button', { name: 'Next page' }))[0]!)
     await user.click(await within(await membersList()).findByRole('button', { name: 'Alan Turing' }))
     await user.click(await screen.findByRole('button', { name: 'Back to members' }))
 
     expect(
       await within(await membersList()).findByRole('button', { name: 'Alan Turing' }),
     ).toBeInTheDocument()
-    expect(screen.getAllByText('Page 2 of 2 · 2 members')).toHaveLength(2)
+    expect(screen.getAllByText('of 2')).toHaveLength(2)
+    expect(screen.getAllByText('2 members')).toHaveLength(2)
+    expect(screen.getAllByRole('spinbutton', { name: 'Page' })[0]).toHaveValue(2)
   })
 
   it('reloads the members after a customer is enrolled', async () => {

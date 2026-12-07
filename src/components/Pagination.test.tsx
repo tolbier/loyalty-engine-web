@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Page } from '../api/types.ts'
@@ -26,24 +26,110 @@ function renderPagination({
 }
 
 describe('Pagination', () => {
-  it('shows a middle page with both buttons enabled', () => {
-    renderPagination({ prev: page(1), next: page(3), last: page(3), total: 5 })
+  const middle = { prev: page(1), next: page(3), last: page(3), total: 5 }
 
-    expect(screen.getByRole('navigation', { name: 'Members pages' })).toHaveTextContent(
-      'Page 2 of 3 · 5 members',
-    )
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled()
+  it('shows a middle page with every button enabled, and its number in a field', () => {
+    renderPagination(middle)
+
+    const nav = screen.getByRole('navigation', { name: 'Members pages' })
+    expect(nav).toHaveClass('pagination')
+    expect(screen.getByRole('spinbutton', { name: 'Page' })).toHaveValue(2)
+    // The page reads whole, Page 2 of 3, before Go; the count closes the row, after the buttons.
+    expect(nav).toHaveTextContent(/^\|<<Page\s*of 3\s*Go>>\|\s*5 members$/)
+    for (const name of ['First page', 'Previous page', 'Next page', 'Last page']) {
+      const button = screen.getByRole('button', { name })
+      expect(button).toBeEnabled()
+      expect(button).toHaveAttribute('title', name)
+    }
+    expect(screen.getByRole('button', { name: 'First page' })).toHaveTextContent('|<')
+    expect(screen.getByRole('button', { name: 'Last page' })).toHaveTextContent('>|')
   })
 
-  it('asks for the previous and next pages from the links', async () => {
+  it('asks for the first, previous, next, and last pages from the links', async () => {
     const user = userEvent.setup()
-    const { onPage } = renderPagination({ prev: page(1), next: page(3), last: page(3), total: 5 })
+    const { onPage } = renderPagination(middle)
 
-    await user.click(screen.getByRole('button', { name: 'Previous' }))
-    await user.click(screen.getByRole('button', { name: 'Next' }))
+    for (const name of ['First page', 'Previous page', 'Next page', 'Last page']) {
+      await user.click(screen.getByRole('button', { name }))
+    }
 
-    expect(onPage.mock.calls).toEqual([[page(1)], [page(3)]])
+    expect(onPage.mock.calls).toEqual([[page(1)], [page(1)], [page(3)], [page(3)]])
+  })
+
+  it('disables the first and previous buttons on the first page, and the next and last on the last', () => {
+    renderPagination({ next: page(2), last: page(2), total: 3 })
+    expect(screen.getByRole('button', { name: 'First page' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeEnabled()
+    cleanup()
+
+    renderPagination({ prev: page(1), last: page(2), total: 3 })
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Last page' })).toBeDisabled()
+  })
+
+  it('goes to the page typed, on Enter or on leaving the field, at the size of the pages', async () => {
+    const user = userEvent.setup()
+    const { onPage } = renderPagination({ next: page(2), last: page(6), total: 12 })
+    const field = screen.getByRole('spinbutton', { name: 'Page' })
+
+    await user.clear(field)
+    await user.type(field, '5{Enter}')
+    expect(onPage).toHaveBeenLastCalledWith(page(5))
+
+    await user.clear(field)
+    await user.type(field, '4')
+    await user.tab()
+    expect(onPage).toHaveBeenLastCalledWith(page(4))
+  })
+
+  it('goes to each page its arrows step to, without Enter, but not to a number being typed', async () => {
+    const user = userEvent.setup()
+    const { onPage } = renderPagination({ next: page(2), last: page(6), total: 12 })
+    const field = screen.getByRole('spinbutton', { name: 'Page' })
+
+    // The arrows change the value with no input type, unlike typing.
+    fireEvent.change(field, { target: { value: '2' } })
+    expect(onPage).toHaveBeenLastCalledWith(page(2))
+
+    await user.clear(field)
+    await user.type(field, '3')
+    expect(onPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('goes to the page typed with the Go button, enabled only for another valid page', async () => {
+    const user = userEvent.setup()
+    const { onPage } = renderPagination({ next: page(2), last: page(6), total: 12 })
+    const field = screen.getByRole('spinbutton', { name: 'Page' })
+    const go = screen.getByRole('button', { name: 'Go to the page' })
+    expect(go).toBeDisabled()
+
+    await user.clear(field)
+    await user.type(field, '9')
+    expect(go).toBeDisabled()
+
+    await user.clear(field)
+    await user.type(field, '5')
+    await user.click(go)
+    expect(onPage).toHaveBeenLastCalledWith(page(5))
+    expect(onPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('restores the current page for a number out of range, or for the current one, without asking', async () => {
+    const user = userEvent.setup()
+    const { onPage } = renderPagination({ next: page(2), last: page(6), total: 12 })
+    const field = screen.getByRole('spinbutton', { name: 'Page' })
+
+    await user.clear(field)
+    await user.type(field, '9{Enter}')
+    expect(field).toHaveValue(1)
+    await user.clear(field)
+    await user.tab()
+    expect(field).toHaveValue(1)
+    await user.clear(field)
+    await user.type(field, '1{Enter}')
+
+    expect(onPage).not.toHaveBeenCalled()
   })
 
   it('uses the singular for one entry', () => {
@@ -58,16 +144,11 @@ describe('Pagination', () => {
     expect(screen.queryByText(/Page/)).not.toBeInTheDocument()
   })
 
-  it('lays out its buttons and page text as pagination', () => {
-    renderPagination({})
-
-    expect(screen.getByRole('navigation')).toHaveClass('pagination')
-  })
-
   it('shows no buttons on a single page, only its text', () => {
     renderPagination()
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
     expect(screen.getByText('Page 1 of 1 · 1 member')).toBeInTheDocument()
   })
 })

@@ -77,9 +77,11 @@ describe('WalletList', () => {
     )
     renderWithQueries(<WalletList memberId="ada" listMemberWallets={listMemberWallets} />)
 
-    expect(await screen.findByText('Page 1 of 2 · 3 wallets')).toBeInTheDocument()
+    expect(await screen.findByText('of 2')).toBeInTheDocument()
+    expect(screen.getByText('3 wallets')).toBeInTheDocument()
+    expect(screen.getByRole('spinbutton', { name: 'Page' })).toHaveValue(1)
 
-    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await user.click(screen.getByRole('button', { name: 'Next page' }))
 
     expect(await screen.findByText('w-3')).toBeInTheDocument()
     expect(listMemberWallets).toHaveBeenLastCalledWith('ada', { number: 2, size: 2 })

@@ -108,7 +108,11 @@ describe('MemberList', () => {
       />,
     )
 
-    expect(await screen.findAllByText('Page 1 of 3 · 5 members')).toHaveLength(2)
+    expect(await screen.findAllByText('of 3')).toHaveLength(2)
+    expect(screen.getAllByText('5 members')).toHaveLength(2)
+    expect(
+      screen.getAllByRole('spinbutton', { name: 'Page' }).map((field) => (field as HTMLInputElement).value),
+    ).toEqual(['1', '1'])
   })
 
   it('moves to the next and previous pages from the API links', async () => {
@@ -123,15 +127,15 @@ describe('MemberList', () => {
     renderWithQueries(<PagedMemberList onSelect={() => {}} listMembers={listMembers} />)
 
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
-    expect(topNav().getByRole('button', { name: 'Previous' })).toBeDisabled()
+    expect(topNav().getByRole('button', { name: 'Previous page' })).toBeDisabled()
 
-    await user.click(topNav().getByRole('button', { name: 'Next' }))
+    await user.click(topNav().getByRole('button', { name: 'Next page' }))
 
     expect(await screen.findByText('Alan Turing')).toBeInTheDocument()
     expect(listMembers).toHaveBeenLastCalledWith({ number: 2, size: 2 })
-    expect(topNav().getByRole('button', { name: 'Next' })).toBeDisabled()
+    expect(topNav().getByRole('button', { name: 'Next page' })).toBeDisabled()
 
-    await user.click(topNav().getByRole('button', { name: 'Previous' }))
+    await user.click(topNav().getByRole('button', { name: 'Previous page' }))
 
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
     expect(listMembers).toHaveBeenLastCalledWith({ number: 1, size: 2 })
@@ -187,7 +191,7 @@ describe('MemberList pages beyond the expected', () => {
     await screen.findByText('Ada Lovelace')
 
     const bottom = within(screen.getByRole('navigation', { name: 'Members pages, bottom' }))
-    await user.click(bottom.getByRole('button', { name: 'Next' }))
+    await user.click(bottom.getByRole('button', { name: 'Next page' }))
 
     expect(await screen.findByText('Alan Turing')).toBeInTheDocument()
   })
