@@ -1,6 +1,6 @@
 /**
  * The operator's documents: the platform's summary, the reconciliation, the
- * audit log, and every partner and member.
+ * audit log, every partner and member, and the operators.
  */
 
 import type {
@@ -8,6 +8,7 @@ import type {
   AuditEntry,
   Collection,
   Enrolment,
+  Operator,
   OperatorMember,
   OperatorPartner,
   PlatformSummary,
@@ -15,7 +16,13 @@ import type {
   Reconciliation,
   Wallet,
 } from '../types.ts'
-import { AUDIT_ACTIONS, AUDIT_ACTOR_TYPES, AUDIT_SUBJECT_TYPES, DISCREPANCY_KINDS } from '../types.ts'
+import {
+  AUDIT_ACTIONS,
+  AUDIT_ACTOR_TYPES,
+  AUDIT_SUBJECT_TYPES,
+  DISCREPANCY_KINDS,
+  OPERATOR_STATUSES,
+} from '../types.ts'
 import { includedWallets, parseProgram, parseProgramActivity } from './ledger.ts'
 import {
   array,
@@ -31,6 +38,28 @@ import {
   resource,
   string,
 } from './shared.ts'
+
+function parseOperator(value: unknown): Operator {
+  const data = resource(value, 'users')
+  const attributes = object(data.attributes, 'operator attributes')
+  return {
+    id: string(data.id, 'operator id'),
+    email: string(attributes.email, 'operator email'),
+    status: oneOf(OPERATOR_STATUSES, attributes.status, 'operator status'),
+    lastSignedInAt: nullableString(attributes.lastSignedInAt, 'operator lastSignedInAt'),
+    insertedAt: string(attributes.insertedAt, 'operator insertedAt'),
+  }
+}
+
+/** The operators, oldest first (API D64). */
+export function parseOperatorList(body: unknown): Operator[] {
+  return array(object(body, 'document').data, 'data').map(parseOperator)
+}
+
+/** An invited operator (API D64). */
+export function parseOperatorDocument(body: unknown): Operator {
+  return parseOperator(object(body, 'document').data)
+}
 
 /** The platform's summary for the operator (API D53). */
 export function parsePlatformSummaryDocument(body: unknown): PlatformSummary {

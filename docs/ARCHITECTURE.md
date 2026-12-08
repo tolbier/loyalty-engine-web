@@ -78,6 +78,8 @@ and operators, who land on the Operator section first (D20, D22).
 | `/operator/members/:id` | A member's enrolments, each opening its partner, and balances |
 | `/operator/audit?partner=…&page&size` | The audit log, newest first, of every partner or of one; each entry's partner opens its details |
 | `/operator/reconciliation` | The ledger's reconciliation: whether it is consistent, or every discrepancy |
+| `/operator/operators` | The operators, with their status, last sign-in, and revocation; *Invite operator* |
+| `/operator/operators/new` | The invitation of an operator by email |
 | `/partner` | The overview, the member form, and the first page of members |
 | `/partner?page=2&size=10` | That page of members |
 | `/partner?transactions-page=2&transactions-size=10` | That page of the partner's transactions, apart from the members' page |
@@ -153,6 +155,8 @@ access on its endpoints, which until then still answer without a session.
 | `TransactionHistory` | A page of a wallet's transactions, and the reversal form | `listWalletTransactions`, `reverseTransaction` |
 | `PartnerUsers` | The partner's users, oldest first, by email; a form that invites a colleague by email, says they will get an email to sign in, and reloads the list; a taken or invalid email shown on its field | `listPartnerUsers`, `inviteUser` |
 | `ApiKeys` | The partner's API keys with their prefix, last use, and status; a link to create one; revocation after a confirmation; revoked keys hidden until *Show revoked*, then marked and deleted for good after a confirmation | `listApiKeys`, `revokeApiKey`, `archiveApiKey` |
+| `Operators` | The operators, oldest first, with their status, last sign-in, and when added; *Invite operator*; revocation after a confirmation, except of the signed-in operator, marked *You* | `listOperators`, `revokeOperator` |
+| `NewOperator` | The invitation of an operator by email on its own page, with errors on the field | `inviteOperator` |
 | `ApiKeysHelp` | How to call the partner's API with any key: its curl examples | — |
 | `NewApiKey` | The creation of a key on its own page, then its secret, shown once, with curl examples of the partner's API, until it is stored | `createApiKey` |
 | `Webhooks` | The partner's webhook endpoint, the demo receiver by default, and what that receiver took; the secret shown once on rotation; the events, newest first, a page at a time, each with its attempts, and a failed one with its redelivery | `getWebhookEndpoint`, `putWebhookEndpoint`, `rotateWebhookSecret`, `listWebhookEvents`, `getWebhookEvent`, `redeliverWebhookEvent`, `listDemoDeliveries` |
@@ -462,6 +466,7 @@ already has the key, and refetches when the key is invalidated.
 | `['operator', 'partners', page]`, `['operator', 'partner', id]` | The operator's pages and details of partners; an onboarding invalidates every page under `['operator', 'partners']` | `listAllPartners`, `getAnyPartner` |
 | `['operator', 'members', email, page]`, `['operator', 'member', id]` | The operator's pages and details of members | `listAllMembers`, `getAnyMember` |
 | `['operator', 'auditEntries', partnerId, page]` | A page of the audit log, of every partner or of one | `listAuditEntries` |
+| `['operator', 'operators']` | The operators, which an invitation or a revocation refreshes | `listOperators` |
 | `['operator', 'reconciliation']` | The ledger's reconciliation, which *Run again* refetches | `getReconciliation` |
 | `['partner', scope, 'members', 'activity']` | The partner's activity summary | `getActivity` |
 | `['partner', scope, 'members', 'partnerTransactions', page]` | A page of the partner's transactions, which an enrolment or a movement refreshes | `listTransactions` |
@@ -726,6 +731,21 @@ actor, or subject type it does not know with a `ResponseFormatError`.
 `AuditLog.test.tsx` covers the component, `client.test.ts` the document,
 `OperatorViews.test.tsx` the partner's button, and `App.test.tsx` the
 navigation and the URL.
+
+Since step 8.18 the Operator section's navigation opens *Operators* at
+`/operator/operators`, from `GET /api/v1/operator/operators` (API step 8.20,
+API D64). `Operators` lists each operator's email, status, *Invited* until
+they first sign in and then *Active*, last sign-in, *Never* before the first,
+and when they were added. Any other operator has *Revoke*, which asks to
+confirm in the row; the signed-in operator, from the session, is marked
+*You* instead, and the API's `409` `operator_self_revocation` reads *you
+cannot revoke yourself*. *Invite operator* opens `operators/new`, where
+`NewOperator` sends the email, shows the API's `422` beside the field, says
+the operator will get an email, and refreshes the list. The audit log labels
+`operator_invited` and `operator_revoked` as *Invited an operator* and
+*Revoked an operator*, with the operator's email as their details.
+`Operators.test.tsx` covers both components, `client.test.ts` the documents,
+and `App.test.tsx` the navigation and the session's operator.
 
 Since step 6.10 each entry also shows its *Details* (API step 7.23, API
 D58): a movement's signed amount, currency, and program, its member, and the

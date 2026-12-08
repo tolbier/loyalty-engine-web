@@ -13,7 +13,7 @@ type Props = {
 }
 
 /** An email error of a 422 on /data/attributes/email, or null when it is another failure. */
-function emailErrorFrom(error: unknown): string | null {
+export function emailErrorFrom(error: unknown): string | null {
   if (!(error instanceof ApiError) || error.status !== 422) return null
   const onEmail = error.errors.find((e) => e.pointer === '/data/attributes/email')
   return onEmail ? (onEmail.detail ?? onEmail.title) : null

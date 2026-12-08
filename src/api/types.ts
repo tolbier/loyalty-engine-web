@@ -178,6 +178,8 @@ export const AUDIT_ACTIONS = [
   'api_key_created',
   'api_key_revoked',
   'api_key_archived',
+  'operator_invited',
+  'operator_revoked',
   'personal_token_created',
   'personal_token_revoked',
   'user_invited',
@@ -232,7 +234,7 @@ export type AuditDetails = {
   customerReference?: string
   /** An API key's or a personal token's name. */
   name?: string
-  /** An invited colleague's email (API D59). */
+  /** An invited colleague's or operator's email (API D59, D64). */
   email?: string
   /** An onboarded partner's name, with its program and currency. */
   partner?: string
@@ -283,6 +285,17 @@ export type PartnerUser = {
   id: string
   email: string
   roles: string[]
+}
+
+export const OPERATOR_STATUSES = ['invited', 'active'] as const
+
+/** An operator, invited until they first sign in, then active (API D64). */
+export type Operator = {
+  id: string
+  email: string
+  status: (typeof OPERATOR_STATUSES)[number]
+  lastSignedInAt: string | null
+  insertedAt: string
 }
 
 export type CurrentUser = {
