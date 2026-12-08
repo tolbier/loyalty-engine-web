@@ -49,6 +49,20 @@ function setup({
 const keysTable = () => screen.findByRole('table', { name: 'API keys' })
 
 describe('ApiKeys', () => {
+  it("links to the partner API's reference and its OpenAPI document, in a new tab", async () => {
+    setup()
+    await keysTable()
+
+    const reference = screen.getByRole('link', { name: 'API reference' })
+    expect(reference).toHaveAttribute('href', 'http://api.test/api/docs')
+    expect(reference).toHaveAttribute('target', '_blank')
+    expect(reference).toHaveAttribute('rel', 'noreferrer')
+    expect(screen.getByRole('link', { name: 'OpenAPI document' })).toHaveAttribute(
+      'href',
+      'http://api.test/api/openapi',
+    )
+  })
+
   it('opens the help on calling the API, with no key needed', async () => {
     const { user } = setup()
     await keysTable()

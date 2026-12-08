@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../api/errors.ts'
 import type { ApiKey } from '../api/types.ts'
+import { apiBaseUrl } from '../config.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { describeError } from './describeError.ts'
 import { TableScroll } from './TableScroll.tsx'
@@ -26,8 +27,9 @@ function loadError(error: unknown): string {
  * The partner's API keys, for its systems (API D47): the list, without
  * secrets, with the revocation of a key after a confirmation, the deletion
  * for good of the revoked keys the user marks, after another, and links to
- * create one on its own page, `NewApiKey`, and to `ApiKeysHelp`, how to call
- * the API with any key.
+ * create one on its own page, `NewApiKey`, to `ApiKeysHelp`, how to call
+ * the API with any key, and to the partner API's reference and OpenAPI
+ * document, which the API serves.
  */
 export function ApiKeys({ listApiKeys, revokeApiKey, archiveApiKey }: Props) {
   const queryClient = useQueryClient()
@@ -40,7 +42,14 @@ export function ApiKeys({ listApiKeys, revokeApiKey, archiveApiKey }: Props) {
       <h2 id="api-keys-heading">API keys</h2>
       <p>Your systems send a key in Authorization: Bearer to act for your partner.</p>
       <p>
-        <Link to="new">Create key</Link> · <Link to="help">How to call the API</Link>
+        <Link to="new">Create key</Link> · <Link to="help">How to call the API</Link> ·{' '}
+        <a href={`${apiBaseUrl}/api/docs`} target="_blank" rel="noreferrer">
+          API reference
+        </a>{' '}
+        ·{' '}
+        <a href={`${apiBaseUrl}/api/openapi`} target="_blank" rel="noreferrer">
+          OpenAPI document
+        </a>
       </p>
       {apiKeys.isPending && <p>Loading API keys…</p>}
       {apiKeys.isError && <p role="alert">{loadError(apiKeys.error)}</p>}
