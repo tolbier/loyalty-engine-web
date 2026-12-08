@@ -67,7 +67,7 @@ Contract details that affect the frontend:
 
 Section 1 is the minimal application: it shows what the API exposes today and
 creates members. Section 2 deploys it to production. Section 3 hardens the
-foundation. Sections 4 to 6 and 8 to 10 follow the API roadmap, section 7
+foundation. Sections 4 to 6 and 8 to 11 follow the API roadmap, section 7
 gives the app its visual design, and all are refined before they start. The
 GitHub Project's backlog orders the tickets of this repository and of the API
 together.
@@ -324,39 +324,53 @@ Acceptance: every view has a consistent, responsive layout, every text meets
 WCAG AA contrast, and the app is usable with the keyboard alone and passes
 the automated accessibility checks.
 
-### 8. Wallet section
+### 8. Webhooks in the Partner section
+
+Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
+
+- [ ] **8.1** Add *Webhooks* to the Partner section, and to a partner's
+  details for the operator: set the endpoint's URL and rotate its secret,
+  shown once; list the events, newest first a page at a time, with their
+  status and attempts; and redeliver a failed event.
+- [ ] **8.2** Test the webhook views: the secret shown once, the attempts of
+  an event, and the redelivery of a failed one.
+
+Acceptance: a partner user sets its endpoint, sees why a delivery failed, and
+redelivers it.
+
+### 9. Wallet section
 
 Starts after the API serves members (API section 9).
 
-- [ ] **8.1** Add the Wallet section: the member's balances in every program
+- [ ] **9.1** Add the Wallet section: the member's balances in every program
   and their history.
-- [ ] **8.2** Test the wallet views and that a member sees only their own data.
+- [ ] **9.2** Test the wallet views and that a member sees only their own data.
 
 Acceptance: a signed-in member sees their balances and history in every
 program.
 
-### 9. Real-time updates
+### 10. Real-time updates
 
 Starts after API roadmap section 12 defines topics and payloads.
 
-- [ ] **9.1** Add a Phoenix Channels client and decide where the socket lives
+- [ ] **10.1** Add a Phoenix Channels client and decide where the socket lives
   in the component tree.
-- [ ] **9.2** Subscribe to the relevant wallet or member topic and update the
+- [ ] **10.2** Subscribe to the relevant wallet or member topic and update the
   view when a confirmed transaction event arrives.
-- [ ] **9.3** Handle disconnect and reconnect, refetching to recover missed
+- [ ] **10.3** Handle disconnect and reconnect, refetching to recover missed
   events.
-- [ ] **9.4** Test subscription, event handling, and reconnection.
+- [ ] **10.4** Test subscription, event handling, and reconnection.
 
 Acceptance: a movement made in one browser appears in another without a
 refresh.
 
-### 10. Portfolio milestone
+### 11. Portfolio milestone
 
-- [ ] **10.1** Make the demo public: with the API (its section 13), apply rate
+- [ ] **11.1** Make the demo public: with the API (its section 13), apply rate
   limiting and the reset or isolation of the demo data; show a notice that the
   data is public and fictitious; then remove Cloudflare Access, which sign-in
   replaces.
-- [ ] **10.2** Publish the architecture documentation and a demo walkthrough.
+- [ ] **11.2** Publish the architecture documentation and a demo walkthrough.
 
 Acceptance: visitors of the public demo cannot alter each other's data, and
 the project is documented for readers of the portfolio.
