@@ -82,22 +82,22 @@ const GROUPS: { title: string; examples: Example[] }[] = [
 ]
 
 /**
- * curl examples of every task of the partner's API with a key just created:
- * the key and the API's URL exported once, and each task's command over
- * them, with the ids it needs as shell variables to fill in, by group, only
- * the first open, so the page stays short.
+ * curl examples of every task of the partner's API: the key, a key just
+ * created or one to fill in, and the API's URL exported once, and each task's
+ * command over them, with the ids it needs as shell variables to fill in, by
+ * group, only the first open, so the page stays short.
  */
-export function ApiKeyExamples({ secret }: { secret: string }) {
+export function ApiKeyExamples({ secret }: { secret?: string }) {
   const id = useId()
   return (
     <section aria-labelledby={id} className="api-key-examples">
-      <h3 id={id}>Try the new key</h3>
+      <h3 id={id}>{secret ? 'Try the new key' : 'Call the API'}</h3>
       <p>
-        Export the key and the API's URL, then run any task, setting the ids and the currency it names, such
-        as <code>WALLET_ID</code> or <code>CURRENCY</code>, first.
+        Export {secret ? 'the key' : 'one of your keys'} and the API's URL, then run any task, setting the ids
+        and the currency it names, such as <code>WALLET_ID</code> or <code>CURRENCY</code>, first.
       </p>
       <pre>
-        <code>{`export LOYALTY_API_KEY=${secret}\nexport LOYALTY_API=${apiBaseUrl}`}</code>
+        <code>{`export LOYALTY_API_KEY=${secret ?? 'your-api-key'}\nexport LOYALTY_API=${apiBaseUrl}`}</code>
       </pre>
       {GROUPS.map((group, index) => (
         <details key={group.title} open={index === 0}>
