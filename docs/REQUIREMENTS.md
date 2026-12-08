@@ -335,9 +335,22 @@ Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
   time, with their status and attempts; and redeliver a failed event.
 - [x] **8.2** Test the webhook views: the secret shown once, the attempts of
   an event, and the redelivery of a failed one.
+- [ ] **8.3** Show a one-time secret, a new API key's or a rotated webhook
+  secret, from one shared component, and keep it out of the query and
+  mutation caches; share the views' time format.
+- [ ] **8.4** Reset the managed partner's views when an operator changes
+  partner, keying its section by the partner, so no form or secret of one
+  partner shows or is saved for another.
+- [ ] **8.5** Keep a valid session when a sign-in link is invalid or
+  expired, and when a `/me` sent before signing in answers after it.
+- [ ] **8.6** Split the JSON:API parsers by capability, ledger, identity,
+  operator, and webhooks, over one module of shared helpers.
+- [ ] **8.7** Read the demo receiver's deliveries from the API's new
+  authenticated route (API step 8.8).
 
 Acceptance: a partner user sets its endpoint, sees why a delivery failed, and
-redelivers it.
+redelivers it; no secret outlives its view, and no partner's data shows for
+another.
 
 ### 9. Wallet section
 
