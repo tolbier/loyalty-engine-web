@@ -152,6 +152,19 @@ describe('App', () => {
     expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
   })
 
+  it("links every page's header to the project's GitHub repository, before the API status, in a new tab", async () => {
+    renderAt('/', fakeApi())
+
+    const header = screen.getByRole('banner')
+    const repo = within(header).getByRole('link', { name: 'Repo GitHub' })
+    expect(repo).toHaveAttribute('href', 'https://github.com/tolbier/loyalty-engine-api')
+    expect(repo).toHaveAttribute('target', '_blank')
+    expect(repo).toHaveAttribute('rel', 'noreferrer')
+    expect(repo.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    const status = await within(header).findByRole('img', { name: 'API available' })
+    expect(repo.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('shows the API status', async () => {
     renderAt('/', fakeApi())
 

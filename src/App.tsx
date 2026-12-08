@@ -2,6 +2,7 @@ import { Link, Navigate, NavLink, Route, Routes } from 'react-router'
 import type { ApiClient } from './api/client.ts'
 import { ApiStatus } from './components/ApiStatus.tsx'
 import { Logo } from './components/Logo.tsx'
+import { RepoLink } from './components/RepoLink.tsx'
 import { operatorSection, partnerSection, sectionsFor } from './sections/access.ts'
 import { OperatorSection } from './sections/OperatorSection.tsx'
 import { PartnerSection } from './sections/PartnerSection.tsx'
@@ -16,7 +17,8 @@ type Props = {
 }
 
 /**
- * The app's layout, a header with the logo, the sections, the API's status,
+ * The app's layout, a header with the logo, the sections, a link to the
+ * project's repository, the API's status,
  * the theme, and the session over the page in `main` (D25), and its sections,
  * one per role, with the session of the
  * API's cookie and the sign-in page of its magic links. Each section opens
@@ -39,6 +41,7 @@ export function App({ api }: Props) {
           </h1>
           <SectionNav api={api} />
           <div className="app-header__tools">
+            <RepoLink />
             <ApiStatus getHealth={api.getHealth} />
             <ThemeSelect />
             <SessionBar api={api} />

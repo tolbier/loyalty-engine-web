@@ -67,6 +67,14 @@
   margin: 0;
 }
 
+/* The project's repository: GitHub's mark, small, beside its name. */
+.repo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: inherit;
+}
+
 .app-main {
   flex: 1;
   padding-top: var(--space-6);
