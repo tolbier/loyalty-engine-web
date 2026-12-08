@@ -180,6 +180,9 @@ export const AUDIT_ACTIONS = [
   'personal_token_created',
   'personal_token_revoked',
   'user_invited',
+  'webhook_endpoint_set',
+  'webhook_secret_rotated',
+  'webhook_event_redelivered',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -193,6 +196,8 @@ export const AUDIT_SUBJECT_TYPES = [
   'apiKeys',
   'personalTokens',
   'users',
+  'webhookEndpoints',
+  'webhookEvents',
 ] as const
 
 /**
@@ -230,6 +235,11 @@ export type AuditDetails = {
   email?: string
   /** An onboarded partner's name, with its program and currency. */
   partner?: string
+  /** A webhook endpoint's URL, and whether it was left enabled (API D62). */
+  url?: string
+  enabled?: boolean
+  /** A redelivered webhook event's id. */
+  eventId?: string
 }
 
 /** The kinds of discrepancy the reconciliation finds (API D55). */

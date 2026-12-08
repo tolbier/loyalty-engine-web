@@ -708,6 +708,13 @@ API D59): the action *Invited a user*, its subject *User* with the invited
 user's id, and their email as its details, without a link, since an invited
 user is not a member.
 
+Since step 8.8 the log also shows the webhooks' actions (API step 8.3, API
+D62), which it failed to load before: *Set the webhook endpoint*, with the
+endpoint's URL and *disabled* when it was left off, and *Rotated the webhook
+secret*, with the URL, both on a *Webhook endpoint*; and *Redelivered a
+webhook event*, on a *Webhook event*, with the event's id. Each change is its
+own entry, since the API records it each time.
+
 Since step 8.2 the webhook views are covered over fake API functions.
 `Webhooks.test.tsx` covers the demo receiver as the default endpoint and what
 it took; an own URL, required before sending, which rotates the secret and
