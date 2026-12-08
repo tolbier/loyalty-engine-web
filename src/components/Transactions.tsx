@@ -72,7 +72,9 @@ function TransactionsPage({
               <th scope="col" className="num">
                 Points
               </th>
-              <th scope="col">Member</th>
+              <th scope="colgroup" colSpan={2}>
+                Member
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -83,19 +85,17 @@ function TransactionsPage({
                 <td className="num">{formatPoints(points)}</td>
                 <td>
                   {member && (
-                    <>
-                      <button
-                        type="button"
-                        className="link-button"
-                        aria-label={`View member ${member.customerReference}`}
-                        onClick={() => onSelect(member.id)}
-                      >
-                        {member.customerReference}
-                      </button>{' '}
-                      <span className="muted">{member.name}</span>
-                    </>
+                    <button
+                      type="button"
+                      className="link-button"
+                      aria-label={`View member ${member.customerReference}`}
+                      onClick={() => onSelect(member.id)}
+                    >
+                      {member.customerReference}
+                    </button>
                   )}
                 </td>
+                <td className="muted">{member?.name}</td>
               </tr>
             ))}
           </tbody>

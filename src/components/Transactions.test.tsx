@@ -62,14 +62,16 @@ describe('Transactions', () => {
     expect(screen.getAllByText('3 transactions')[0]).toBeInTheDocument()
   })
 
-  it("names each transaction's member by their customer reference and name, and opens them", async () => {
+  it("names each transaction's member by their customer reference and name, in two columns under Member, and opens them", async () => {
     const { user, onSelect, onPageChange } = setup(() => Promise.resolve(twoPages))
 
     const table = await screen.findByRole('table', { name: 'Transactions' })
+    expect(within(table).getByRole('columnheader', { name: 'Member' })).toHaveAttribute('colspan', '2')
     const first = within(table).getAllByRole('row')[1]!
-    const member = within(first).getByRole('button', { name: 'View member C-2' })
+    const [, , , reference, name] = within(first).getAllByRole('cell')
+    const member = within(reference!).getByRole('button', { name: 'View member C-2' })
     expect(member).toHaveTextContent('C-2')
-    expect(within(first).getByText('Member 2')).toBeInTheDocument()
+    expect(name).toHaveTextContent('Member 2')
     expect(within(table).queryByRole('button', { name: 'View member' })).not.toBeInTheDocument()
 
     await user.click(member)

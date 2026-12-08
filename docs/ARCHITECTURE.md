@@ -207,6 +207,10 @@ link to the member, named *View member* and the reference for screen readers,
 and the name sits beside it in muted text, instead of a *View member* link on
 every row.
 
+Since step 7.17 the reference and the name sit in two cells, under one
+*Member* header that spans both, so the names line up in their own column.
+A transaction without a member leaves both cells empty.
+
 ## Visual design
 
 Since step 7.1 the app has its own CSS on custom properties, without a

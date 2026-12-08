@@ -316,6 +316,9 @@ semantic HTML the views already have.
 - [x] **7.16** Name each transaction's member in *Transactions* by their
   customer reference, a link to the member, with their name beside it,
   instead of *View member* (API step 7.27).
+- [x] **7.17** Show each transaction's member in *Transactions* as two
+  columns under one *Member* header: the customer reference, a link to the
+  member, and their name.
 
 Acceptance: every view has a consistent, responsive layout, every text meets
 WCAG AA contrast, and the app is usable with the keyboard alone and passes
