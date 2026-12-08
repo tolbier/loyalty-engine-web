@@ -1196,3 +1196,129 @@ describe("the partner's users", () => {
     })
   })
 })
+
+const endpointResource = {
+  type: 'webhookEndpoints',
+  id: 'p-1',
+  attributes: {
+    url: 'https://shop.example/hooks',
+    enabled: true,
+    demoReceiver: false,
+    insertedAt: '2026-12-08T10:00:00Z',
+    updatedAt: '2026-12-08T10:00:00Z',
+  },
+}
+
+const eventResource = {
+  type: 'webhookEvents',
+  id: 'evt_1',
+  attributes: {
+    eventType: 'transaction.earned',
+    status: 'failed',
+    transactionId: 't-1',
+    insertedAt: '2026-12-08T10:00:00Z',
+    updatedAt: '2026-12-08T11:00:00Z',
+  },
+}
+
+describe('webhooks', () => {
+  it("reads the partner's endpoint, without a secret", async () => {
+    const { api, fetch } = clientReturning(jsonApiResponse(200, { data: endpointResource }))
+
+    const endpoint = await api.getWebhookEndpoint()
+
+    expect(fetch.mock.calls[0]?.[0]).toBe('http://api.test/api/v1/webhook-endpoint')
+    expect(endpoint).toEqual({ ...endpointResource.attributes, id: 'p-1', secret: null })
+  })
+
+  it('sets the endpoint with a PUT of its attributes', async () => {
+    const { api, fetch } = clientReturning(jsonApiResponse(200, { data: endpointResource }))
+
+    await api.putWebhookEndpoint({ url: 'https://shop.example/hooks', demoReceiver: false })
+
+    const init = fetch.mock.calls[0]?.[1]
+    expect(init?.method).toBe('PUT')
+    expect(JSON.parse(String(init?.body))).toEqual({
+      data: {
+        type: 'webhookEndpoints',
+        attributes: { url: 'https://shop.example/hooks', demoReceiver: false },
+      },
+    })
+  })
+
+  it('rotates the secret and returns the new one, shown once', async () => {
+    const withSecret = {
+      ...endpointResource,
+      attributes: { ...endpointResource.attributes, secret: 'whsec_new' },
+    }
+    const { api, fetch } = clientReturning(jsonApiResponse(200, { data: withSecret }))
+
+    const endpoint = await api.rotateWebhookSecret()
+
+    expect(fetch.mock.calls[0]?.[0]).toBe('http://api.test/api/v1/webhook-endpoint/secret-rotation')
+    expect(fetch.mock.calls[0]?.[1]?.method).toBe('POST')
+    expect(endpoint.secret).toBe('whsec_new')
+  })
+
+  it('lists the events a page at a time', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: [eventResource],
+        links: {
+          first: '/api/v1/webhook-events?page[number]=1&page[size]=20',
+          prev: null,
+          next: null,
+          last: null,
+        },
+        meta: { total: 1 },
+      }),
+    )
+
+    const events = await api.listWebhookEvents({ number: 1, size: 20 })
+
+    expect(fetch.mock.calls[0]?.[0]).toBe(
+      'http://api.test/api/v1/webhook-events?page%5Bnumber%5D=1&page%5Bsize%5D=20',
+    )
+    expect(events.items).toEqual([{ ...eventResource.attributes, id: 'evt_1' }])
+  })
+
+  it('shows an event with its payload and attempts, and redelivers it', async () => {
+    const attempt = {
+      number: 1,
+      url: 'https://shop.example/hooks',
+      statusCode: 503,
+      error: null,
+      durationMs: 42,
+      attemptedAt: '2026-12-08T10:00:05Z',
+    }
+    const detailed = {
+      ...eventResource,
+      attributes: { ...eventResource.attributes, payload: { id: 'evt_1' }, attempts: [attempt] },
+    }
+    const { api, fetch } = clientReturning(jsonApiResponse(200, { data: detailed }))
+
+    const event = await api.getWebhookEvent('evt_1')
+    expect(event.attempts).toEqual([attempt])
+    expect(event.payload).toEqual({ id: 'evt_1' })
+
+    fetch.mockResolvedValueOnce(jsonApiResponse(202, { data: eventResource }))
+    await api.redeliverWebhookEvent('evt_1')
+    expect(fetch.mock.calls[1]?.[0]).toBe('http://api.test/api/v1/webhook-events/evt_1/redelivery')
+    expect(fetch.mock.calls[1]?.[1]?.method).toBe('POST')
+  })
+
+  it('lists what the demo receiver received for the partner', async () => {
+    const delivery = {
+      webhookId: 'evt_1',
+      eventType: 'transaction.earned',
+      verified: true,
+      answeredWith: 204,
+      receivedAt: '2026-12-08T10:00:05Z',
+      payload: { id: 'evt_1' },
+    }
+    const { api, fetch } = clientReturning(jsonApiResponse(200, { data: [delivery] }))
+
+    expect(await api.listDemoDeliveries('p-1')).toEqual([delivery])
+    expect(fetch.mock.calls[0]?.[0]).toBe('http://api.test/api/demo/webhook-receiver/p-1')
+  })
+})
