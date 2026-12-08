@@ -632,9 +632,13 @@ survives a reload, a link, and going back. The section there uses
 and shares the session's CSRF token, inside a `PartnerScope` for its cache
 keys, and manages the partner's API keys too. A notice, *Acting for* and the
 partner's name, stays above every page of the section, with *Change partner*
-back to the partners list. At `/partner` an operator still acts for the demo
-partner. `App.test.tsx` covers managing two partners in turn, each with its
-own data, and the client's tests the header.
+back to the partners list. Since step 8.4 the section is keyed by the
+partner, so going straight to another one, through the history or a link,
+starts its views afresh, without the previous partner's form values or
+shown secret. At `/partner` an operator still acts for the demo partner.
+`App.test.tsx` covers managing two partners in turn, each with its own data,
+and going back to a partner without keeping another's unsaved values, and
+the client's tests the header.
 
 Since step 6.5 the partners page opens with `PlatformSummary`, from `GET
 /api/v1/operator/summary` (API step 7.18, API D53): the number of partners
