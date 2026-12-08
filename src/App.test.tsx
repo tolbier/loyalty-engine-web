@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useNavigate } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { App } from './App.tsx'
 import type { ApiClient } from './api/client.ts'
@@ -103,6 +103,19 @@ function renderAt(path: string, api: ApiClient) {
     <MemoryRouter initialEntries={[path]}>
       <App api={api} />
     </MemoryRouter>,
+  )
+}
+
+/**
+ * Stands for the browser's history, which changes the managed partner of the
+ * URL without leaving the managed partner's route.
+ */
+function GoToManaged({ id, name }: { id: string; name: string }) {
+  const navigate = useNavigate()
+  return (
+    <button type="button" onClick={() => navigate(`/operator/partners/${id}/manage/webhooks`)}>
+      Go to {name}
+    </button>
   )
 }
 
@@ -1021,6 +1034,57 @@ describe('App', () => {
     expect(await screen.findByLabelText('Endpoint URL')).toBeInTheDocument()
     expect(screen.queryByText('whsec_acme')).not.toBeInTheDocument()
     expect(rotateWebhookSecret).toHaveBeenCalledOnce()
+  })
+
+  it("resets the managed partner's views when the operator goes straight to another partner", async () => {
+    const user = userEvent.setup()
+    const partners = { 'p-1': 'Acme', 'p-2': 'Globex' } as Record<string, string>
+    const base = fakeApi({
+      getAnyPartner: (id) => Promise.resolve({ id, name: partners[id] ?? id, memberCount: 0, programs: [] }),
+    })
+    const endpointOf = (id: string) => ({
+      id,
+      url: `https://${id}.example/hooks`,
+      enabled: true,
+      demoReceiver: false,
+      insertedAt: '2026-12-08T10:00:00Z',
+      updatedAt: '2026-12-08T10:00:00Z',
+      secret: null,
+    })
+    const forPartner = vi.fn(
+      (id: string): ApiClient => ({
+        ...base,
+        getWebhookEndpoint: () => Promise.resolve(endpointOf(id)),
+        listWebhookEvents: () => Promise.resolve(emptyCollection()),
+      }),
+    )
+    renderWithQueries(
+      <MemoryRouter initialEntries={['/operator/partners/p-2/manage/webhooks']}>
+        <GoToManaged id="p-1" name="Acme" />
+        <GoToManaged id="p-2" name="Globex" />
+        <App api={{ ...base, forPartner }} />
+      </MemoryRouter>,
+    )
+
+    // Globex's endpoint is cached, so coming back to it shows it at once.
+    expect(await screen.findByLabelText('Endpoint URL')).toHaveValue('https://p-2.example/hooks')
+    await user.click(screen.getByRole('button', { name: 'Go to Acme' }))
+    expect(await screen.findByText('Acting for Acme')).toBeInTheDocument()
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('Endpoint URL')).toHaveValue('https://p-1.example/hooks'),
+    )
+    const acmeUrl = screen.getByLabelText('Endpoint URL')
+    await user.clear(acmeUrl)
+    await user.type(acmeUrl, 'https://unsaved.example/acme')
+
+    await user.click(screen.getByRole('button', { name: 'Go to Globex' }))
+
+    expect(await screen.findByText('Acting for Globex')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByLabelText('Endpoint URL')).toHaveValue('https://p-2.example/hooks'),
+    )
+    expect(screen.queryByDisplayValue('https://unsaved.example/acme')).not.toBeInTheDocument()
   })
 
   it('sends an operator whose session expires in the Operator section to the sign-in page', async () => {

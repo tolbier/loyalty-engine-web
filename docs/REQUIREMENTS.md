@@ -338,7 +338,7 @@ Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
 - [x] **8.3** Show a one-time secret, a new API key's or a rotated webhook
   secret, from one shared component, and keep it out of the query and
   mutation caches; share the views' time format.
-- [ ] **8.4** Reset the managed partner's views when an operator changes
+- [x] **8.4** Reset the managed partner's views when an operator changes
   partner, keying its section by the partner, so no form or secret of one
   partner shows or is saved for another.
 - [ ] **8.5** Keep a valid session when a sign-in link is invalid or

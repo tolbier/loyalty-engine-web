@@ -171,6 +171,7 @@ function PartnerRoute({ api }: Props) {
 /**
  * The Partner section for the partner of the URL, with a client and a cache
  * of its own (API D52), under a notice that says whom the operator acts for.
+ * Each partner gets a fresh section, with none of another partner's state.
  */
 function ManageRoute({ api }: Props) {
   const { partnerId = '' } = useParams()
@@ -185,7 +186,9 @@ function ManageRoute({ api }: Props) {
       <p role="status" className="acting-for">
         Acting for {partner.data?.name ?? 'a partner'} <Link to={partnersPath}>Change partner</Link>
       </p>
-      <PartnerSection api={scoped} basePath={managePath(partnerId)} />
+      {/* Keyed by the partner, so going to another one starts its views afresh
+          instead of keeping the previous partner's forms and secrets. */}
+      <PartnerSection key={partnerId} api={scoped} basePath={managePath(partnerId)} />
     </PartnerScope>
   )
 }
