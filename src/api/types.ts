@@ -333,8 +333,12 @@ export type WebhookAttempt = {
 /** An event shown alone, with the payload every attempt sends and its attempts. */
 export type DetailedWebhookEvent = WebhookEvent & { payload: unknown; attempts: WebhookAttempt[] }
 
-/** A delivery the demo receiver took for the partner (API step 8.5). */
+/**
+ * A delivery the demo receiver took for the partner (API step 8.5); its id is the receiver's, since
+ * an event arrives once per attempt.
+ */
 export type DemoDelivery = {
+  id: string
   webhookId: string | null
   eventType: string | null
   verified: boolean

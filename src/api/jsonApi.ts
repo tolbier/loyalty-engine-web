@@ -716,8 +716,10 @@ export function parseDetailedWebhookEventDocument(body: unknown): DetailedWebhoo
 }
 
 function parseDemoDelivery(value: unknown): DemoDelivery {
-  const delivery = object(value, 'demo delivery')
+  const data = resource(value, 'demoDeliveries')
+  const delivery = object(data.attributes, 'demo delivery attributes')
   return {
+    id: string(data.id, 'demo delivery id'),
     webhookId: nullableString(delivery.webhookId, 'demo delivery webhookId'),
     eventType: nullableString(delivery.eventType, 'demo delivery eventType'),
     verified: boolean(delivery.verified, 'demo delivery verified'),
@@ -727,7 +729,7 @@ function parseDemoDelivery(value: unknown): DemoDelivery {
   }
 }
 
-/** What the demo receiver took for a partner, newest first; a plain JSON list, not JSON:API. */
+/** What the demo receiver took for a partner, newest first, as `demoDeliveries` resources. */
 export function parseDemoDeliveryList(body: unknown): DemoDelivery[] {
   return array(object(body, 'document').data, 'data').map(parseDemoDelivery)
 }

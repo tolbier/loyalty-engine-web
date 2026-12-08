@@ -75,6 +75,7 @@ const page = (items: WebhookEvent[]): Collection<WebhookEvent> => ({
 })
 
 const receipt: DemoDelivery = {
+  id: 'd-1',
   webhookId: 'evt_2',
   eventType: 'transaction.redeemed',
   verified: true,
