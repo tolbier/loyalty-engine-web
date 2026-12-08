@@ -44,6 +44,9 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     getPlatformSummary: () => Promise.resolve({ partnerCount: 1, memberCount: 0, programs: [] }),
     getReconciliation: () => Promise.resolve({ reconciled: true, discrepancies: [] }),
     listAuditEntries: () => Promise.resolve(emptyCollection()),
+    listOperators: () => Promise.resolve([]),
+    inviteOperator: unused,
+    revokeOperator: unused,
     getMember: unused,
     listMemberWallets: unused,
     enrolMember: unused,
@@ -673,6 +676,32 @@ describe('App', () => {
 
     const report = await screen.findByRole('region', { name: 'Reconciliation' })
     expect(await within(report).findByRole('status')).toHaveTextContent('The ledger is consistent')
+  })
+
+  it("opens the operators from the Operator section's navigation, marking the signed-in one", async () => {
+    const user = userEvent.setup()
+    const { user: me } = sessionWith(['operator'])
+    const operator = (id: string, email: string) => ({
+      id,
+      email,
+      status: 'active' as const,
+      lastSignedInAt: null,
+      insertedAt: '2026-12-01T09:00:00Z',
+    })
+    renderAt(
+      '/operator',
+      fakeApi({
+        listOperators: () =>
+          Promise.resolve([operator(me.id, me.email), operator('op-2', 'kim@example.com')]),
+      }),
+    )
+
+    const nav = await screen.findByRole('navigation', { name: 'Operator' })
+    await user.click(within(nav).getByRole('link', { name: 'Operators' }))
+
+    const table = await screen.findByRole('table', { name: 'Operators' })
+    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('You')
+    expect(within(table).getByRole('button', { name: 'Revoke kim@example.com' })).toBeInTheDocument()
   })
 
   it("opens a member from the operator's members, and their partner from it", async () => {

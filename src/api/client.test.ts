@@ -1250,6 +1250,62 @@ describe("the partner's users", () => {
   })
 })
 
+describe('operators', () => {
+  const grace = {
+    type: 'users',
+    id: 'op-2',
+    attributes: {
+      email: 'grace@example.com',
+      status: 'invited',
+      lastSignedInAt: null,
+      insertedAt: '2026-12-07T09:00:00Z',
+    },
+  }
+  const parsed = {
+    id: 'op-2',
+    email: 'grace@example.com',
+    status: 'invited',
+    lastSignedInAt: null,
+    insertedAt: '2026-12-07T09:00:00Z',
+  }
+
+  it('lists the operators with their status', async () => {
+    const { api, fetch } = clientReturning(jsonApiResponse(200, { data: [grace] }))
+
+    await expect(api.listOperators()).resolves.toEqual([parsed])
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/operator/operators')
+  })
+
+  it('rejects an operator of an unknown status', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(200, { data: [{ ...grace, attributes: { ...grace.attributes, status: 'gone' } }] }),
+    )
+
+    await expect(api.listOperators()).rejects.toThrow('operator status')
+  })
+
+  it('invites an operator by email', async () => {
+    const { api, fetch } = clientReturning(jsonApiResponse(201, { data: grace }))
+
+    await expect(api.inviteOperator('grace@example.com')).resolves.toEqual(parsed)
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/operator/operators')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(init?.body as string)).toEqual({
+      data: { type: 'users', attributes: { email: 'grace@example.com' } },
+    })
+  })
+
+  it('revokes an operator and reads nothing back', async () => {
+    const { api, fetch } = clientReturning(new Response(null, { status: 204 }))
+
+    await expect(api.revokeOperator('op-2')).resolves.toBeUndefined()
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/operator/operators/op-2')
+    expect(init?.method).toBe('DELETE')
+  })
+})
+
 const endpointResource = {
   type: 'webhookEndpoints',
   id: 'p-1',

@@ -15,17 +15,20 @@ import type { MemberFilter } from '../api/types.ts'
 import { AuditLog } from '../components/AuditLog.tsx'
 import { Overview } from '../components/Dashboard.tsx'
 import { AuditFilters, MemberFilters } from '../components/Filters.tsx'
+import { NewOperator } from '../components/NewOperator.tsx'
 import { OnboardingForm } from '../components/OnboardingForm.tsx'
 import { OperatorMemberDetails } from '../components/OperatorMemberDetails.tsx'
 import { OperatorMemberList } from '../components/OperatorMemberList.tsx'
 import { OperatorPartnerDetails } from '../components/OperatorPartnerDetails.tsx'
 import { OperatorPartnerList } from '../components/OperatorPartnerList.tsx'
+import { Operators } from '../components/Operators.tsx'
 import { PageLayout } from '../components/PageLayout.tsx'
 import { PlatformSummary } from '../components/PlatformSummary.tsx'
 import { Reconciliation } from '../components/Reconciliation.tsx'
 import { Transactions } from '../components/Transactions.tsx'
 import { queryKeys } from '../queries/keys.ts'
 import { PartnerScope } from '../queries/partnerScope.tsx'
+import { useSession } from '../session/useSession.ts'
 import { PartnerSection } from './PartnerSection.tsx'
 import { pageFrom, TRANSACTIONS_PAGE, withPage } from './pageFrom.ts'
 
@@ -38,6 +41,7 @@ const partnersPath = '/operator/partners'
 const membersPath = '/operator/members'
 const reconciliationPath = '/operator/reconciliation'
 const auditPath = '/operator/audit'
+const operatorsPath = '/operator/operators'
 const partnerPath = (id: string) => `/operator/partners/${encodeURIComponent(id)}`
 const managePath = (id: string) => `${partnerPath(id)}/manage`
 const memberPath = (id: string) => `${membersPath}/${encodeURIComponent(id)}`
@@ -52,8 +56,9 @@ const membersOfPartnerPath = (id: string) => `${membersPath}?partner=${encodeURI
  * its activity (API D51, D53), and
  * manages any partner in the Partner section, under that partner's path, with
  * a notice of whom they act for (API D52). The reconciliation checks the
- * ledger's consistency (API D55), and the audit log says who did what, for
- * which partner, and when (API D57).
+ * ledger's consistency (API D55), the audit log says who did what, for
+ * which partner, and when (API D57), and an operator invites and revokes the
+ * other operators (API D64).
  */
 export function OperatorSection({ api }: Props) {
   return (
@@ -63,7 +68,8 @@ export function OperatorSection({ api }: Props) {
           Platform
         </NavLink>{' '}
         <NavLink to={partnersPath}>Partners</NavLink> <NavLink to={membersPath}>Members</NavLink>{' '}
-        <NavLink to={reconciliationPath}>Reconciliation</NavLink> <NavLink to={auditPath}>Audit log</NavLink>
+        <NavLink to={reconciliationPath}>Reconciliation</NavLink> <NavLink to={auditPath}>Audit log</NavLink>{' '}
+        <NavLink to={operatorsPath}>Operators</NavLink>
       </nav>
       <Routes>
         <Route index element={<PlatformRoute api={api} />} />
@@ -73,9 +79,23 @@ export function OperatorSection({ api }: Props) {
         <Route path="members" element={<MembersRoute api={api} />} />
         <Route path="members/:memberId" element={<MemberRoute api={api} />} />
         <Route path="audit" element={<AuditRoute api={api} />} />
+        <Route path="operators" element={<OperatorsRoute api={api} />} />
+        <Route path="operators/new" element={<NewOperator inviteOperator={api.inviteOperator} />} />
         <Route path="reconciliation" element={<Reconciliation getReconciliation={api.getReconciliation} />} />
       </Routes>
     </>
+  )
+}
+
+/** The operators, where the signed-in one is marked and cannot revoke themselves. */
+function OperatorsRoute({ api }: Props) {
+  const session = useSession(api)
+  return (
+    <Operators
+      listOperators={api.listOperators}
+      revokeOperator={api.revokeOperator}
+      currentUserId={session.data?.user.id}
+    />
   )
 }
 

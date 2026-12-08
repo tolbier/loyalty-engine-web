@@ -164,6 +164,14 @@ describe('AuditLog', () => {
                 ...at('e-9', 'api_key_archived', { name: 'Till' }),
                 subject: { type: 'apiKeys', id: 'k-2' },
               },
+              {
+                ...at('e-10', 'operator_invited', { email: 'grace@example.com' }),
+                subject: { type: 'users', id: 'x-1' },
+              },
+              {
+                ...at('e-11', 'operator_revoked', { email: 'grace@example.com' }),
+                subject: { type: 'users', id: 'x-2' },
+              },
             ]),
           )
         }
@@ -181,6 +189,8 @@ describe('AuditLog', () => {
       'https://acme.test/hooks',
       'event evt_1',
       'Till',
+      'grace@example.com',
+      'grace@example.com',
     ])
     expect(rowsOf(table)[4]!.slice(3, 5)).toEqual(['Invited a user', 'User u-2'])
     const [subject, details] = Array.from(table.querySelectorAll('tbody tr:first-child td')).slice(4)
@@ -195,6 +205,8 @@ describe('AuditLog', () => {
       ['Rotated the webhook secret', 'Webhook endpoint we-2'],
       ['Redelivered a webhook event', 'Webhook event wv-1'],
       ['Deleted an API key', 'API key k-2'],
+      ['Invited an operator', 'User x-1'],
+      ['Revoked an operator', 'User x-2'],
     ])
 
     await user.click(screen.getByRole('button', { name: 'bob@example.com' }))

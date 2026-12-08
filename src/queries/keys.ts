@@ -19,6 +19,8 @@ export const queryKeys = {
     members: (page: Page | undefined, { email, partnerId }: MemberFilter = {}) =>
       ['operator', 'members', email ?? null, partnerId ?? null, page ?? null] as const,
     member: (id: string) => ['operator', 'member', id] as const,
+    // The operators, which an invitation or a revocation changes.
+    operators: ['operator', 'operators'] as const,
     // The audit log, a page at a time, of every partner or of one.
     auditEntries: (page: Page | undefined, partnerId?: string) =>
       ['operator', 'auditEntries', partnerId ?? null, page ?? null] as const,

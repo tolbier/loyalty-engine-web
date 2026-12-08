@@ -20,6 +20,8 @@ import {
 } from './parsers/ledger.ts'
 import {
   parseAuditEntryCollection,
+  parseOperatorDocument,
+  parseOperatorList,
   parseOperatorMemberCollection,
   parseOperatorMemberDocument,
   parseOperatorPartnerCollection,
@@ -49,6 +51,7 @@ import type {
   Movement,
   NewEnrolment,
   NewPartner,
+  Operator,
   OperatorMember,
   OperatorPartner,
   Page,
@@ -245,6 +248,18 @@ function createApiMethods(
         page,
         filter: partnerId ? { partner: partnerId } : undefined,
       }),
+
+    // The operators, whom any operator invites and revokes, never themselves (API D64).
+    listOperators: (): Promise<Operator[]> => request('/api/v1/operator/operators', parseOperatorList),
+
+    inviteOperator: (email: string): Promise<Operator> =>
+      request('/api/v1/operator/operators', parseOperatorDocument, {
+        method: 'POST',
+        body: { data: { type: 'users', attributes: { email } } },
+      }),
+
+    revokeOperator: (id: string): Promise<void> =>
+      request(`/api/v1/operator/operators/${encodeURIComponent(id)}`, parseNothing, { method: 'DELETE' }),
 
     // Checks every transaction and balance against the entries (API D55).
     getReconciliation: (): Promise<Reconciliation> =>
