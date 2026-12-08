@@ -4,8 +4,10 @@ import { ApiError } from '../api/errors.ts'
 import type { ApiKey, CreatedApiKey } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { describeError } from './describeError.ts'
+import { OneTimeSecret } from './OneTimeSecret.tsx'
 import { PageLayout } from './PageLayout.tsx'
 import { TableScroll } from './TableScroll.tsx'
+import { formatTime } from './time.ts'
 
 type Props = {
   listApiKeys: () => Promise<ApiKey[]>
@@ -15,8 +17,6 @@ type Props = {
 
 // Mirrors the API's rule for a quicker answer; the API still decides.
 const MAX_NAME_LENGTH = 100
-
-const formatTime = (iso: string) => new Date(iso).toLocaleString()
 
 /** Why the keys could not be loaded, saying so plainly for a user of no partner. */
 function loadError(error: unknown): string {
@@ -68,10 +68,16 @@ function NewApiKey({ createApiKey, onCreated }: NewApiKeyProps) {
   const [formError, setFormError] = useState<string | null>(null)
   const [shown, setShown] = useState<CreatedApiKey | null>(null)
   const creation = useMutation({
-    mutationFn: (name: string) => createApiKey(name),
-    onSuccess: (created) => {
-      setName('')
+    // The secret goes to this component's state only: the mutation keeps the
+    // key without it, so no cache holds it.
+    mutationFn: async (name: string): Promise<ApiKey> => {
+      const created = await createApiKey(name)
       setShown(created)
+      const { key: _secret, ...apiKey } = created
+      return apiKey
+    },
+    onSuccess: () => {
+      setName('')
       onCreated()
     },
     onError: (error) => {
@@ -121,18 +127,7 @@ function NewApiKey({ createApiKey, onCreated }: NewApiKeyProps) {
       </form>
       {formError && <p role="alert">{formError}</p>}
       {shown && (
-        <div role="status">
-          <p>
-            Key {shown.name}: <code>{shown.key}</code>{' '}
-            <button type="button" onClick={() => navigator.clipboard?.writeText(shown.key)}>
-              Copy
-            </button>
-          </p>
-          <p>Copy it now: it will not be shown again.</p>
-          <button type="button" onClick={() => setShown(null)}>
-            I have stored it
-          </button>
-        </div>
+        <OneTimeSecret label={`Key ${shown.name}`} secret={shown.key} onStored={() => setShown(null)} />
       )}
     </>
   )

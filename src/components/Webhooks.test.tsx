@@ -10,6 +10,7 @@ import type {
   WebhookEndpointChange,
   WebhookEvent,
 } from '../api/types.ts'
+import { cachedData } from '../test/cachedData.ts'
 import { renderWithQueries } from '../test/renderWithQueries.tsx'
 import { Webhooks } from './Webhooks.tsx'
 
@@ -122,8 +123,8 @@ function setup({
     }),
     listDemoDeliveries: vi.fn(() => Promise.resolve([receipt])),
   }
-  renderWithQueries(<Webhooks {...api} />)
-  return { user, api }
+  const { client } = renderWithQueries(<Webhooks {...api} />)
+  return { user, api, client }
 }
 
 const eventsTable = () => screen.findByRole('table', { name: 'Webhook events' })
@@ -139,8 +140,8 @@ describe('Webhooks', () => {
     expect(within(received).getAllByRole('row')[1]).toHaveTextContent('Verified')
   })
 
-  it("sets the partner's own URL, and shows its new secret once", async () => {
-    const { user, api } = setup()
+  it("sets the partner's own URL, and shows its new secret once, keeping it in no cache", async () => {
+    const { user, api, client } = setup()
 
     await user.click(await screen.findByLabelText('Use the demo receiver'))
     await user.type(screen.getByLabelText('Endpoint URL'), 'https://shop.example/hooks')
@@ -156,6 +157,7 @@ describe('Webhooks', () => {
     const secret = await screen.findByRole('status')
     expect(secret).toHaveTextContent('whsec_n3w')
     expect(secret).toHaveTextContent('it will not be shown again')
+    expect(cachedData(client)).not.toContain('whsec_n3w')
 
     await user.click(within(secret).getByRole('button', { name: 'I have stored it' }))
     expect(screen.queryByText('whsec_n3w')).not.toBeInTheDocument()

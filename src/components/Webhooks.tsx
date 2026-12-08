@@ -12,9 +12,11 @@ import type {
 } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { describeError } from './describeError.ts'
+import { OneTimeSecret } from './OneTimeSecret.tsx'
 import { PageLayout } from './PageLayout.tsx'
 import { Pagination } from './Pagination.tsx'
 import { TableScroll } from './TableScroll.tsx'
+import { formatTime } from './time.ts'
 
 type Props = {
   getWebhookEndpoint: () => Promise<WebhookEndpoint>
@@ -27,8 +29,6 @@ type Props = {
 }
 
 const EVENTS_PAGE_SIZE = 20
-
-const formatTime = (iso: string) => new Date(iso).toLocaleString()
 
 const STATUS_LABELS: Record<WebhookEvent['status'], string> = {
   pending: 'Pending',
@@ -98,11 +98,14 @@ function EndpointSettings({ endpoint, putWebhookEndpoint, rotateWebhookSecret }:
   const refresh = (changed: WebhookEndpoint) => queryClient.setQueryData(keys.endpoint, changed)
 
   const rotation = useMutation({
-    mutationFn: () => rotateWebhookSecret(),
-    onSuccess: (rotated) => {
+    // The secret goes to this component's state only: the mutation keeps the
+    // endpoint without it, so no cache holds it.
+    mutationFn: async (): Promise<WebhookEndpoint> => {
+      const rotated = await rotateWebhookSecret()
       setSecret(rotated.secret)
-      refresh({ ...rotated, secret: null })
+      return { ...rotated, secret: null }
     },
+    onSuccess: refresh,
     onSettled: () => setConfirming(false),
   })
 
@@ -190,18 +193,12 @@ function EndpointSettings({ endpoint, putWebhookEndpoint, rotateWebhookSecret }:
       </p>
       {rotation.isError && <p role="alert">Could not rotate the secret: {describeError(rotation.error)}.</p>}
       {secret && (
-        <div role="status">
-          <p>
-            Signing secret: <code>{secret}</code>{' '}
-            <button type="button" onClick={() => navigator.clipboard?.writeText(secret)}>
-              Copy
-            </button>
-          </p>
-          <p>Copy it now: it will not be shown again. The previous secret stops working.</p>
-          <button type="button" onClick={() => setSecret(null)}>
-            I have stored it
-          </button>
-        </div>
+        <OneTimeSecret
+          label="Signing secret"
+          secret={secret}
+          note="The previous secret stops working."
+          onStored={() => setSecret(null)}
+        />
       )}
     </>
   )
