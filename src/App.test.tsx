@@ -795,13 +795,14 @@ describe('App', () => {
         items: [{ id: 'p-1', name: 'Acme', memberCount: 0, programs: [] }],
         total: 1,
       })
-    const { container } = renderAt(
-      '/operator/partners/p-1',
-      fakeApi({ listAuditEntries, getAnyPartner, listAllPartners }),
-    )
+    renderAt('/operator/partners/p-1', fakeApi({ listAuditEntries, getAnyPartner, listAllPartners }))
 
     await user.click(await screen.findByRole('button', { name: 'Audit log' }))
-    const partner = await within(await sideColumn(container)).findByRole('combobox', { name: 'Partner' })
+    const partner = await within(
+      await screen.findByRole('region', { name: 'Filter the audit log' }),
+    ).findByRole('combobox', {
+      name: 'Partner',
+    })
     await screen.findByRole('option', { name: 'Acme' })
     expect(partner).toHaveValue('p-1')
     expect(listAuditEntries).toHaveBeenCalledWith(undefined, 'p-1')

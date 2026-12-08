@@ -254,25 +254,22 @@ function AuditRoute({ api }: Props) {
   const withPartner = (rest: Record<string, string>) => (partnerId ? { partner: partnerId, ...rest } : rest)
 
   return (
-    <PageLayout
-      side={
+    <AuditLog
+      listAuditEntries={api.listAuditEntries}
+      page={page}
+      partnerId={partnerId}
+      filters={
         <AuditFilters
           listAllPartners={api.listAllPartners}
           partnerId={partnerId}
           onPartnerChange={(id) => setParams(id ? { partner: id } : {})}
         />
       }
-    >
-      <AuditLog
-        listAuditEntries={api.listAuditEntries}
-        page={page}
-        partnerId={partnerId}
-        onPageChange={({ number, size }) =>
-          setParams(withPartner({ page: String(number), size: String(size) }))
-        }
-        onPartner={(id) => navigate(partnerPath(id))}
-        onMember={(id) => navigate(memberPath(id))}
-      />
-    </PageLayout>
+      onPageChange={({ number, size }) =>
+        setParams(withPartner({ page: String(number), size: String(size) }))
+      }
+      onPartner={(id) => navigate(partnerPath(id))}
+      onMember={(id) => navigate(memberPath(id))}
+    />
   )
 }

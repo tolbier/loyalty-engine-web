@@ -89,6 +89,22 @@ describe('AuditLog', () => {
     expect(listAuditEntries).toHaveBeenCalledWith({ number: 2, size: 10 }, 'p-1')
   })
 
+  it('shows its filters below its heading and above the table', async () => {
+    renderWithQueries(
+      <AuditLog
+        {...props}
+        filters={<p>The filters</p>}
+        listAuditEntries={() => Promise.resolve(collection([earned]))}
+      />,
+    )
+
+    const table = await screen.findByRole('table', { name: 'Audit log' })
+    const filters = screen.getByText('The filters')
+    const heading = screen.getByRole('heading', { name: 'Audit log' })
+    expect(heading.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(filters.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('says when there are no entries, and when the log cannot load', async () => {
     renderWithQueries(<AuditLog {...props} listAuditEntries={() => Promise.resolve(collection([]))} />)
     expect(await screen.findByText('No actions yet.')).toBeInTheDocument()

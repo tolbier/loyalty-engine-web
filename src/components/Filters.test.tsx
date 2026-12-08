@@ -60,7 +60,7 @@ describe('MemberFilters', () => {
 })
 
 describe('AuditFilters', () => {
-  it("chooses the partner whose entries to show, from the operator's partners, or every partner", async () => {
+  it("chooses the partner whose entries to show, above the log, from the operator's partners, or every partner", async () => {
     const user = userEvent.setup()
     const onPartnerChange = vi.fn()
     const listAllPartners = vi.fn(() => Promise.resolve(partners))
@@ -68,7 +68,8 @@ describe('AuditFilters', () => {
       <AuditFilters listAllPartners={listAllPartners} partnerId="p-1" onPartnerChange={onPartnerChange} />,
     )
 
-    expect(screen.getByRole('heading', { name: 'Filters' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Filter the audit log' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Filters' })).not.toBeInTheDocument()
     const select = screen.getByRole('combobox', { name: 'Partner' })
     expect(await screen.findByRole('option', { name: 'Globex' })).toBeInTheDocument()
     expect(select).toHaveValue('p-1')
