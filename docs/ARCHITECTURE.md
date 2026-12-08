@@ -174,6 +174,14 @@ warning, until the user says it is stored, in `OneTimeSecret`, the component
 that shows a rotated webhook secret too. Since step 8.3 the mutation hands the
 secret to the component's state and keeps the key without it, so neither the
 query nor the mutation cache, nor the list, ever holds it.
+
+Since step 8.12 the new key shows above the list, not in the side column,
+with `ApiKeyExamples`: curl commands for every task of the partner's API,
+the key and the API's URL exported once, as `LOYALTY_API_KEY` and
+`LOYALTY_API`, and the ids and the currency each task needs as shell
+variables to set; a write that moves points sends a fresh `Idempotency-Key`.
+Both go when the user says the key is stored, and the page's state, not a
+cache, holds the secret.
 Revoking asks for a confirmation in the key's row, and a revoked key stays
 listed with its date, hidden until the user checks *Show revoked*.
 
@@ -353,7 +361,7 @@ the cards, and the short tables:
 | A member | The transactions | The wallets, the points form |
 | The operator's *Members* | The members | *Filters*: the search by email |
 | *Audit log* | The partner filter, above the entries | — |
-| *API keys* | The keys | The new key's form |
+| *API keys* | The new key, with curl examples, until it is stored, then the keys | The new key's form |
 | *Users* | The users | The invitation |
 | *Webhooks* | What the demo receiver took, the events | The endpoint's form and its secret |
 | A partner, for the operator | *Transactions* | The *Members* card, a card per program |

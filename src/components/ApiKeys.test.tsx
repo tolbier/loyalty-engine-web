@@ -101,6 +101,48 @@ describe('ApiKeys', () => {
     expect(screen.queryByText('le_live_def_s3cr3t')).not.toBeInTheDocument()
   })
 
+  it("shows, with a new key and above the keys, curl examples of every task of the partner's API, until it is stored", async () => {
+    const { user, client } = setup()
+    const table = await keysTable()
+
+    await user.type(screen.getByLabelText('Name'), 'Till')
+    await user.click(screen.getByRole('button', { name: 'Create key' }))
+
+    const examples = await screen.findByRole('region', { name: 'Try the new key' })
+    expect(examples.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(examples).toHaveTextContent('export LOYALTY_API_KEY=le_live_def_s3cr3t')
+    expect(examples).toHaveTextContent('export LOYALTY_API=http://api.test')
+    expect(
+      within(examples)
+        .getAllByRole('heading', { level: 4 })
+        .map((heading) => heading.textContent),
+    ).toEqual([
+      'List your programs',
+      'Enrol a member',
+      'List your members',
+      'Fetch a member',
+      "List a member's wallets",
+      'Earn points',
+      'Redeem points',
+      'Reverse a transaction',
+      'List your transactions',
+      'Fetch a transaction',
+      "List a wallet's transactions",
+      'Summarize your activity',
+      'List your webhook events',
+      'Show a webhook event with its attempts',
+      'Redeliver a failed webhook event',
+    ])
+    expect(examples).toHaveTextContent(
+      'curl -X POST "$LOYALTY_API/api/v1/wallets/$WALLET_ID/earn" -H "Authorization: Bearer $LOYALTY_API_KEY"',
+    )
+    expect(examples).toHaveTextContent('-H "Idempotency-Key: $(uuidgen)"')
+    expect(cachedData(client)).not.toContain('le_live_def_s3cr3t')
+
+    await user.click(screen.getByRole('button', { name: 'I have stored it' }))
+    expect(screen.queryByRole('region', { name: 'Try the new key' })).not.toBeInTheDocument()
+  })
+
   it('needs a name before sending anything', async () => {
     const { user, create } = setup()
     await keysTable()

@@ -1,0 +1,91 @@
+import { useId } from 'react'
+import { apiBaseUrl } from '../config.ts'
+
+/** A task of the partner's API, with its curl command. */
+type Example = { title: string; command: string }
+
+const auth = '-H "Authorization: Bearer $LOYALTY_API_KEY"'
+
+/** A read: the path's resource or list, with the key. */
+const get = (title: string, path: string): Example => ({
+  title,
+  command: `curl "$LOYALTY_API${path}" ${auth}`,
+})
+
+/**
+ * A document for a single-quoted shell argument, whose `"$VARIABLE"` values
+ * leave the quotes, so the shell fills them in.
+ */
+const shellJson = (body: object) => JSON.stringify(body).replace(/"\$([A-Z_]+)"/g, `"'"$$$1"'"`)
+
+/**
+ * A write, with its JSON:API document when it has one and, when it moves
+ * points, a fresh `Idempotency-Key`, so a retry returns the same transaction.
+ */
+function post(title: string, path: string, options: { body?: object; idempotent?: boolean } = {}): Example {
+  const lines = [`curl -X POST "$LOYALTY_API${path}" ${auth}`]
+  if (options.body) lines.push('  -H "Content-Type: application/vnd.api+json"')
+  if (options.idempotent) lines.push('  -H "Idempotency-Key: $(uuidgen)"')
+  if (options.body) lines.push(`  -d '${shellJson(options.body)}'`)
+  return { title, command: lines.join(' \\\n') }
+}
+
+const movement = { data: { type: 'transactions', attributes: { amount: 100, currency: '$CURRENCY' } } }
+
+/** Every task the partner's API offers (API D47), in the order a system meets them. */
+const EXAMPLES: Example[] = [
+  get('List your programs', '/api/v1/programs'),
+  post('Enrol a member', '/api/v1/members', {
+    body: {
+      data: {
+        type: 'members',
+        attributes: { customerReference: 'CUST-0042', name: 'Ada Lovelace', email: 'ada@example.com' },
+      },
+    },
+  }),
+  get('List your members', '/api/v1/members'),
+  get('Fetch a member', '/api/v1/members/$MEMBER_ID'),
+  get("List a member's wallets", '/api/v1/members/$MEMBER_ID/wallets'),
+  post('Earn points', '/api/v1/wallets/$WALLET_ID/earn', { body: movement, idempotent: true }),
+  post('Redeem points', '/api/v1/wallets/$WALLET_ID/redeem', { body: movement, idempotent: true }),
+  post('Reverse a transaction', '/api/v1/transactions/$TRANSACTION_ID/reversal', {
+    body: { data: { type: 'transactions', attributes: { reason: 'customer_request' } } },
+    idempotent: true,
+  }),
+  get('List your transactions', '/api/v1/transactions'),
+  get('Fetch a transaction', '/api/v1/transactions/$TRANSACTION_ID'),
+  get("List a wallet's transactions", '/api/v1/wallets/$WALLET_ID/transactions'),
+  get('Summarize your activity', '/api/v1/activity'),
+  get('List your webhook events', '/api/v1/webhook-events'),
+  get('Show a webhook event with its attempts', '/api/v1/webhook-events/$EVENT_ID'),
+  post('Redeliver a failed webhook event', '/api/v1/webhook-events/$EVENT_ID/redelivery'),
+]
+
+/**
+ * curl examples of every task of the partner's API with a key just created:
+ * the key and the API's URL exported once, and each task's command over
+ * them, with the ids it needs as shell variables to fill in.
+ */
+export function ApiKeyExamples({ secret }: { secret: string }) {
+  const id = useId()
+  return (
+    <section aria-labelledby={id} className="api-key-examples">
+      <h3 id={id}>Try the new key</h3>
+      <p>
+        Export the key and the API's URL, then run any task, setting the ids and the currency it names, such
+        as <code>WALLET_ID</code> or <code>CURRENCY</code>, first.
+      </p>
+      <pre>
+        <code>{`export LOYALTY_API_KEY=${secret}\nexport LOYALTY_API=${apiBaseUrl}`}</code>
+      </pre>
+      {EXAMPLES.map(({ title, command }) => (
+        <div key={title}>
+          <h4>{title}</h4>
+          <pre>
+            <code>{command}</code>
+          </pre>
+        </div>
+      ))}
+    </section>
+  )
+}

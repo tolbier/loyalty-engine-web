@@ -64,3 +64,13 @@ textarea {
 [role="alert"] {
   color: var(--color-danger);
 }
+
+/* A block of code, such as a command to copy, scrolls instead of widening its page. */
+pre {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
