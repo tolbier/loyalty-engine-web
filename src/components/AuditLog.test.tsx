@@ -132,6 +132,18 @@ describe('AuditLog', () => {
                 ...at('e-5', 'user_invited', { email: 'lin@acme.com' }),
                 subject: { type: 'users', id: 'u-2' },
               },
+              {
+                ...at('e-6', 'webhook_endpoint_set', { url: 'https://acme.test/hooks', enabled: false }),
+                subject: { type: 'webhookEndpoints', id: 'we-1' },
+              },
+              {
+                ...at('e-7', 'webhook_secret_rotated', { url: 'https://acme.test/hooks' }),
+                subject: { type: 'webhookEndpoints', id: 'we-2' },
+              },
+              {
+                ...at('e-8', 'webhook_event_redelivered', { eventId: 'evt_1' }),
+                subject: { type: 'webhookEvents', id: 'wv-1' },
+              },
             ]),
           )
         }
@@ -145,8 +157,20 @@ describe('AuditLog', () => {
       'Globex · Globex Miles (GLOB)',
       '—',
       'lin@acme.com',
+      'https://acme.test/hooks · disabled',
+      'https://acme.test/hooks',
+      'event evt_1',
     ])
     expect(rowsOf(table)[4]!.slice(3, 5)).toEqual(['Invited a user', 'User u-2'])
+    expect(
+      rowsOf(table)
+        .slice(5)
+        .map((row) => row.slice(3, 5)),
+    ).toEqual([
+      ['Set the webhook endpoint', 'Webhook endpoint we-1'],
+      ['Rotated the webhook secret', 'Webhook endpoint we-2'],
+      ['Redelivered a webhook event', 'Webhook event wv-1'],
+    ])
 
     await user.click(screen.getByRole('button', { name: 'bob@example.com' }))
     expect(onMember).toHaveBeenCalledWith('m-2')

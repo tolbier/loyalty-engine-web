@@ -31,6 +31,9 @@ const actionLabels: Record<AuditAction, string> = {
   personal_token_created: 'Created a personal token',
   personal_token_revoked: 'Revoked a personal token',
   user_invited: 'Invited a user',
+  webhook_endpoint_set: 'Set the webhook endpoint',
+  webhook_secret_rotated: 'Rotated the webhook secret',
+  webhook_event_redelivered: 'Redelivered a webhook event',
 }
 
 const subjectLabels: Record<AuditEntry['subject']['type'], string> = {
@@ -40,6 +43,8 @@ const subjectLabels: Record<AuditEntry['subject']['type'], string> = {
   apiKeys: 'API key',
   personalTokens: 'Personal token',
   users: 'User',
+  webhookEndpoints: 'Webhook endpoint',
+  webhookEvents: 'Webhook event',
 }
 
 const actorOf = ({ actor }: AuditEntry) =>
@@ -129,7 +134,8 @@ function PartnerCell({
 /**
  * What an entry's action changed: a movement's amount, program, and member,
  * an enrolment's member, a key's or token's name, an invited user's email,
- * or an onboarding's partner and program; a dash when the entry has none.
+ * an onboarding's partner and program, a webhook endpoint's URL, or a
+ * redelivered event; a dash when the entry has none.
  */
 function DetailsCell({ details, onMember }: { details: AuditDetails; onMember: (memberId: string) => void }) {
   const { member } = details
@@ -147,6 +153,9 @@ function DetailsCell({ details, onMember }: { details: AuditDetails; onMember: (
     )
   if (details.customerReference) parts.push(`customer ${details.customerReference}`)
   if (details.reversedTransactionId) parts.push(`reverses ${details.reversedTransactionId}`)
+  if (details.url) parts.push(details.url)
+  if (details.enabled === false) parts.push('disabled')
+  if (details.eventId) parts.push(`event ${details.eventId}`)
   if (parts.length === 0) return '—'
   return parts.flatMap((part, index) => (index === 0 ? [part] : [' · ', part]))
 }

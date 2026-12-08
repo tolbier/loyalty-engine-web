@@ -19,6 +19,7 @@ import { AUDIT_ACTIONS, AUDIT_ACTOR_TYPES, AUDIT_SUBJECT_TYPES, DISCREPANCY_KIND
 import { includedWallets, parseProgram, parseProgramActivity } from './ledger.ts'
 import {
   array,
+  boolean,
   FormatProblem,
   includedResources,
   integer,
@@ -125,10 +126,13 @@ function parseAuditDetails(details: Json): AuditDetails {
     'name',
     'partner',
     'email',
+    'url',
+    'eventId',
   ] as const) {
     const value = text(key)
     if (value !== undefined) parsed[key] = value
   }
+  if (details.enabled !== undefined) parsed.enabled = boolean(details.enabled, 'audit entry details.enabled')
   return parsed
 }
 

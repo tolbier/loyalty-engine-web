@@ -1064,6 +1064,50 @@ describe('listAuditEntries', () => {
     },
   }
 
+  it("parses the webhooks' actions, with their subjects and details", async () => {
+    const webhookEntry = (id: string, action: string, type: string, details: object) => ({
+      ...entry,
+      id,
+      attributes: { ...entry.attributes, action, subject: { type, id: `s-${id}` }, details },
+    })
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: [
+          webhookEntry('e-1', 'webhook_endpoint_set', 'webhookEndpoints', {
+            url: 'https://acme.test/hooks',
+            enabled: false,
+          }),
+          webhookEntry('e-2', 'webhook_secret_rotated', 'webhookEndpoints', {
+            url: 'https://acme.test/hooks',
+          }),
+          webhookEntry('e-3', 'webhook_event_redelivered', 'webhookEvents', { eventId: 'evt_1' }),
+        ],
+        links: { first: null, prev: null, next: null, last: null },
+        meta: { total: 3 },
+      }),
+    )
+
+    const page = await api.listAuditEntries({ number: 1, size: 20 }, undefined)
+
+    expect(page.items.map(({ action, subject, details }) => ({ action, subject, details }))).toEqual([
+      {
+        action: 'webhook_endpoint_set',
+        subject: { type: 'webhookEndpoints', id: 's-e-1' },
+        details: { url: 'https://acme.test/hooks', enabled: false },
+      },
+      {
+        action: 'webhook_secret_rotated',
+        subject: { type: 'webhookEndpoints', id: 's-e-2' },
+        details: { url: 'https://acme.test/hooks' },
+      },
+      {
+        action: 'webhook_event_redelivered',
+        subject: { type: 'webhookEvents', id: 's-e-3' },
+        details: { eventId: 'evt_1' },
+      },
+    ])
+  })
+
   it('parses a page of entries, sending the page and the partner filter', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
