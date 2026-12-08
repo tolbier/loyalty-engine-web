@@ -1121,6 +1121,7 @@ describe('App', () => {
     ['/operator/reconciliation', 'Reconciliation', () => fakeApi()],
     ['/partner', 'Overview', () => partnerApi({ listMembers: () => Promise.resolve(emptyCollection()) })],
     ['/partner/api-keys', 'API keys', () => partnerApi({ listApiKeys: () => Promise.resolve([]) })],
+    ['/partner/api-keys/new', 'Create an API key', () => partnerApi()],
     ['/partner/users', 'Users', () => partnerApi({ listPartnerUsers: () => Promise.resolve([]) })],
     [
       '/partner/webhooks',

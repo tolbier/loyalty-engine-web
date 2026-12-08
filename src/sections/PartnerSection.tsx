@@ -7,6 +7,7 @@ import { Overview } from '../components/Dashboard.tsx'
 import { EnrolmentForm } from '../components/EnrolmentForm.tsx'
 import { MemberDetails } from '../components/MemberDetails.tsx'
 import { MemberList } from '../components/MemberList.tsx'
+import { NewApiKey } from '../components/NewApiKey.tsx'
 import { PageLayout } from '../components/PageLayout.tsx'
 import { PartnerUsers } from '../components/PartnerUsers.tsx'
 import { Transactions } from '../components/Transactions.tsx'
@@ -48,14 +49,9 @@ export function PartnerSection({ api, basePath = '/partner' }: Props) {
         <Route path="members/:memberId" element={<MemberRoute api={api} />} />
         <Route
           path="api-keys"
-          element={
-            <ApiKeys
-              listApiKeys={api.listApiKeys}
-              createApiKey={api.createApiKey}
-              revokeApiKey={api.revokeApiKey}
-            />
-          }
+          element={<ApiKeys listApiKeys={api.listApiKeys} revokeApiKey={api.revokeApiKey} />}
         />
+        <Route path="api-keys/new" element={<NewApiKey createApiKey={api.createApiKey} />} />
         <Route
           path="users"
           element={<PartnerUsers listPartnerUsers={api.listPartnerUsers} inviteUser={api.inviteUser} />}

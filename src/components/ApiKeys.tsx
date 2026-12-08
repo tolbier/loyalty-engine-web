@@ -1,23 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type FormEvent, useState } from 'react'
+import { useState } from 'react'
+import { Link } from 'react-router'
 import { ApiError } from '../api/errors.ts'
-import type { ApiKey, CreatedApiKey } from '../api/types.ts'
+import type { ApiKey } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
-import { ApiKeyExamples } from './ApiKeyExamples.tsx'
 import { describeError } from './describeError.ts'
-import { OneTimeSecret } from './OneTimeSecret.tsx'
-import { PageLayout } from './PageLayout.tsx'
 import { TableScroll } from './TableScroll.tsx'
 import { formatTime } from './time.ts'
 
 type Props = {
   listApiKeys: () => Promise<ApiKey[]>
-  createApiKey: (name: string) => Promise<CreatedApiKey>
   revokeApiKey: (id: string) => Promise<ApiKey>
 }
-
-// Mirrors the API's rule for a quicker answer; the API still decides.
-const MAX_NAME_LENGTH = 100
 
 /** Why the keys could not be loaded, saying so plainly for a user of no partner. */
 function loadError(error: unknown): string {
@@ -27,120 +21,30 @@ function loadError(error: unknown): string {
   return `Could not load the API keys: ${describeError(error)}.`
 }
 
-/** A name error of a 422 on /data/attributes/name, or null when it is another failure. */
-function nameErrorFrom(error: unknown): string | null {
-  if (!(error instanceof ApiError) || error.status !== 422) return null
-  const onName = error.errors.find((e) => e.pointer === '/data/attributes/name')
-  return onName ? (onName.detail ?? onName.title) : null
-}
-
 /**
  * The partner's API keys, for its systems (API D47): the list, without
- * secrets, a form that creates a key, whose secret shows only once above the
- * list, with curl examples of the partner's API, and the revocation of a key
- * after a confirmation.
+ * secrets, with the revocation of a key after a confirmation, and a link to
+ * create one on its own page, `NewApiKey`.
  */
-export function ApiKeys({ listApiKeys, createApiKey, revokeApiKey }: Props) {
+export function ApiKeys({ listApiKeys, revokeApiKey }: Props) {
   const queryClient = useQueryClient()
   const cacheKeys = usePartnerKeys()
   const apiKeys = useQuery({ queryKey: cacheKeys.apiKeys, queryFn: listApiKeys })
   const refresh = () => queryClient.invalidateQueries({ queryKey: cacheKeys.apiKeys })
-  // A new key with its secret, until the user says it is stored; never cached.
-  const [shown, setShown] = useState<CreatedApiKey | null>(null)
 
   return (
     <section aria-labelledby="api-keys-heading">
       <h2 id="api-keys-heading">API keys</h2>
       <p>Your systems send a key in Authorization: Bearer to act for your partner.</p>
+      <p>
+        <Link to="new">Create key</Link>
+      </p>
       {apiKeys.isPending && <p>Loading API keys…</p>}
       {apiKeys.isError && <p role="alert">{loadError(apiKeys.error)}</p>}
       {apiKeys.isSuccess && (
-        <PageLayout side={<NewApiKey createApiKey={createApiKey} onSecret={setShown} onCreated={refresh} />}>
-          {shown && (
-            <div className="new-api-key">
-              <OneTimeSecret label={`Key ${shown.name}`} secret={shown.key} onStored={() => setShown(null)} />
-              <ApiKeyExamples secret={shown.key} />
-            </div>
-          )}
-          <ApiKeyTable apiKeys={apiKeys.data} revokeApiKey={revokeApiKey} onRevoked={refresh} />
-        </PageLayout>
+        <ApiKeyTable apiKeys={apiKeys.data} revokeApiKey={revokeApiKey} onRevoked={refresh} />
       )}
     </section>
-  )
-}
-
-type NewApiKeyProps = {
-  createApiKey: Props['createApiKey']
-  /** Shows a created key with its secret, or nothing while another is created. */
-  onSecret: (created: CreatedApiKey | null) => void
-  onCreated: () => void
-}
-
-/** Creates a key and hands its secret to the page, to show above the keys. */
-function NewApiKey({ createApiKey, onSecret, onCreated }: NewApiKeyProps) {
-  const [name, setName] = useState('')
-  const [nameError, setNameError] = useState<string | null>(null)
-  const [formError, setFormError] = useState<string | null>(null)
-  const creation = useMutation({
-    // The secret goes to the page's state only: the mutation keeps the key
-    // without it, so no cache holds it.
-    mutationFn: async (name: string): Promise<ApiKey> => {
-      const created = await createApiKey(name)
-      onSecret(created)
-      const { key: _secret, ...apiKey } = created
-      return apiKey
-    },
-    onSuccess: () => {
-      setName('')
-      onCreated()
-    },
-    onError: (error) => {
-      const onName = nameErrorFrom(error)
-      if (onName) setNameError(onName)
-      else setFormError(`Could not create the key: ${describeError(error)}.`)
-    },
-  })
-  const pending = creation.isPending
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (pending) return
-
-    const trimmed = name.trim()
-    setFormError(null)
-    onSecret(null)
-    if (!trimmed) return setNameError('Name is required.')
-    if ([...trimmed].length > MAX_NAME_LENGTH)
-      return setNameError(`Name must be at most ${MAX_NAME_LENGTH} characters.`)
-    setNameError(null)
-    creation.mutate(trimmed)
-  }
-
-  return (
-    <>
-      <form onSubmit={submit} noValidate>
-        <p>
-          <label htmlFor="api-key-name">Name</label>{' '}
-          <input
-            id="api-key-name"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            aria-invalid={nameError ? true : undefined}
-            aria-describedby={nameError ? 'api-key-name-error' : undefined}
-          />{' '}
-          {nameError && (
-            <span className="field-error" id="api-key-name-error">
-              {nameError}
-            </span>
-          )}
-        </p>
-        <button type="submit" disabled={pending}>
-          {pending ? 'Creating…' : 'Create key'}
-        </button>
-      </form>
-      {formError && <p role="alert">{formError}</p>}
-    </>
   )
 }
 

@@ -359,6 +359,9 @@ Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
 - [x] **8.12** Show a new API key above the keys, instead of in the side
   column, with curl examples of every task of the partner's API, until the
   user says the key is stored.
+- [x] **8.13** Move the creation of an API key, with its secret and curl
+  examples, to its own page, `api-keys/new`, grouping the examples with only
+  the first group open, so the keys' page holds only the list.
 
 Acceptance: a partner user sets its endpoint, sees why a delivery failed, and
 redelivers it; no secret outlives its view, and no partner's data shows for
