@@ -31,7 +31,7 @@
 .app-header__inner,
 .app-main {
   width: 100%;
-  max-width: 72rem;
+  max-width: 96rem;
   margin: 0 auto;
   padding: var(--space-3) var(--space-4);
 }
@@ -165,12 +165,26 @@
   font-weight: 700;
 }
 
-/* A page with a side column of widgets (D25), below the body on small screens. */
+/*
+ * A page with a side column of widgets (D25), on the right when the body has
+ * room beside it, and above the body when it has not. The column comes first
+ * in the document, so it is also read and focused first either way.
+ */
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
   gap: var(--space-6) var(--space-8);
   align-items: start;
+}
+
+.page__side {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.page__body {
+  grid-column: 1;
+  grid-row: 1;
 }
 
 .page__body,
@@ -195,8 +209,14 @@
   width: 100%;
 }
 
-@media (max-width: 56rem) {
+@media (max-width: 64rem) {
   .page {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page__side,
+  .page__body {
+    grid-column: 1;
+    grid-row: auto;
   }
 }

@@ -350,6 +350,8 @@ Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
 - [x] **8.8** Show the webhooks' actions in the audit log, a set endpoint, a
   rotated secret, and a redelivered event (API step 8.3), with their
   subjects and details, instead of failing to load the whole log.
+- [x] **8.9** Widen the pages to `96rem`, and put the side column above the
+  body, instead of below it, when the body has no room beside it.
 
 Acceptance: a partner user sets its endpoint, sees why a delivery failed, and
 redelivers it; no secret outlives its view, and no partner's data shows for
