@@ -11,6 +11,7 @@ import { formatTime } from './time.ts'
 type Props = {
   listApiKeys: () => Promise<ApiKey[]>
   revokeApiKey: (id: string) => Promise<ApiKey>
+  archiveApiKey: (id: string) => Promise<void>
 }
 
 /** Why the keys could not be loaded, saying so plainly for a user of no partner. */
@@ -23,11 +24,12 @@ function loadError(error: unknown): string {
 
 /**
  * The partner's API keys, for its systems (API D47): the list, without
- * secrets, with the revocation of a key after a confirmation, and links to
+ * secrets, with the revocation of a key after a confirmation, the deletion
+ * for good of the revoked keys the user marks, after another, and links to
  * create one on its own page, `NewApiKey`, and to `ApiKeysHelp`, how to call
  * the API with any key.
  */
-export function ApiKeys({ listApiKeys, revokeApiKey }: Props) {
+export function ApiKeys({ listApiKeys, revokeApiKey, archiveApiKey }: Props) {
   const queryClient = useQueryClient()
   const cacheKeys = usePartnerKeys()
   const apiKeys = useQuery({ queryKey: cacheKeys.apiKeys, queryFn: listApiKeys })
@@ -43,7 +45,12 @@ export function ApiKeys({ listApiKeys, revokeApiKey }: Props) {
       {apiKeys.isPending && <p>Loading API keys…</p>}
       {apiKeys.isError && <p role="alert">{loadError(apiKeys.error)}</p>}
       {apiKeys.isSuccess && (
-        <ApiKeyTable apiKeys={apiKeys.data} revokeApiKey={revokeApiKey} onRevoked={refresh} />
+        <ApiKeyTable
+          apiKeys={apiKeys.data}
+          revokeApiKey={revokeApiKey}
+          archiveApiKey={archiveApiKey}
+          onChanged={refresh}
+        />
       )}
     </section>
   )
@@ -52,21 +59,41 @@ export function ApiKeys({ listApiKeys, revokeApiKey }: Props) {
 type ApiKeyTableProps = {
   apiKeys: ApiKey[]
   revokeApiKey: Props['revokeApiKey']
-  onRevoked: () => void
+  archiveApiKey: Props['archiveApiKey']
+  /** Reloads the keys after a revocation or a deletion. */
+  onChanged: () => void
 }
 
 /**
  * The keys, newest last, each active one with its revocation. Revoked keys
- * stay hidden until the user asks to show them.
+ * stay hidden until the user asks to show them, each then with a mark, and
+ * the marked ones are deleted for good after a confirmation (API step 8.17).
  */
-function ApiKeyTable({ apiKeys, revokeApiKey, onRevoked }: ApiKeyTableProps) {
+function ApiKeyTable({ apiKeys, revokeApiKey, archiveApiKey, onChanged }: ApiKeyTableProps) {
   const [confirming, setConfirming] = useState<string | null>(null)
   const [showRevoked, setShowRevoked] = useState(false)
+  const [marked, setMarked] = useState<ReadonlySet<string>>(new Set())
+  const [confirmingDeletion, setConfirmingDeletion] = useState(false)
   const revocation = useMutation({
     mutationFn: (id: string) => revokeApiKey(id),
     onSettled: () => setConfirming(null),
-    onSuccess: onRevoked,
+    onSuccess: onChanged,
   })
+  const deletion = useMutation({
+    // One at a time, so a failure leaves the rest marked and says which.
+    mutationFn: async (ids: string[]) => {
+      for (const id of ids) {
+        await archiveApiKey(id)
+        setMarked((current) => without(current, id))
+      }
+    },
+    onSettled: () => {
+      setConfirmingDeletion(false)
+      onChanged()
+    },
+  })
+  const toggleMark = (id: string) =>
+    setMarked((current) => (current.has(id) ? without(current, id) : new Set(current).add(id)))
 
   if (apiKeys.length === 0) return <p className="empty-state">No API keys yet.</p>
 
@@ -80,7 +107,27 @@ function ApiKeyTable({ apiKeys, revokeApiKey, onRevoked }: ApiKeyTableProps) {
           <label>
             <input type="checkbox" checked={showRevoked} onChange={(e) => setShowRevoked(e.target.checked)} />{' '}
             Show revoked ({revokedCount})
-          </label>
+          </label>{' '}
+          {showRevoked && !confirmingDeletion && (
+            <button type="button" disabled={marked.size === 0} onClick={() => setConfirmingDeletion(true)}>
+              Delete marked for good
+            </button>
+          )}
+          {showRevoked && confirmingDeletion && (
+            <>
+              <button
+                type="button"
+                className="button--danger"
+                disabled={deletion.isPending}
+                onClick={() => deletion.mutate([...marked])}
+              >
+                Yes, delete {marked.size} {marked.size === 1 ? 'key' : 'keys'} for good
+              </button>{' '}
+              <button type="button" onClick={() => setConfirmingDeletion(false)}>
+                Cancel
+              </button>
+            </>
+          )}
         </p>
       )}
       {shown.length === 0 ? (
@@ -109,6 +156,17 @@ function ApiKeyTable({ apiKeys, revokeApiKey, onRevoked }: ApiKeyTableProps) {
                   <td>{apiKey.lastUsedAt ? formatTime(apiKey.lastUsedAt) : 'Never'}</td>
                   <td>{apiKey.revokedAt ? `Revoked ${formatTime(apiKey.revokedAt)}` : 'Active'}</td>
                   <td>
+                    {apiKey.revokedAt && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          aria-label={`Mark ${apiKey.name} for deletion`}
+                          checked={marked.has(apiKey.id)}
+                          onChange={() => toggleMark(apiKey.id)}
+                        />{' '}
+                        Mark
+                      </label>
+                    )}
                     {!apiKey.revokedAt && confirming !== apiKey.id && (
                       <button
                         type="button"
@@ -141,6 +199,16 @@ function ApiKeyTable({ apiKeys, revokeApiKey, onRevoked }: ApiKeyTableProps) {
         </TableScroll>
       )}
       {revocation.isError && <p role="alert">Could not revoke the key: {describeError(revocation.error)}.</p>}
+      {deletion.isError && (
+        <p role="alert">Could not delete the marked keys: {describeError(deletion.error)}.</p>
+      )}
     </>
   )
+}
+
+/** The set without the id, as a new set, so React sees the change. */
+function without(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
+  const rest = new Set(ids)
+  rest.delete(id)
+  return rest
 }

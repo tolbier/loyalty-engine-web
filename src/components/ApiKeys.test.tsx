@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
@@ -21,23 +21,29 @@ const till: ApiKey = { ...shop, id: 'k-2', name: 'Till', prefix: 'le_live_def', 
 function setup({
   listApiKeys = () => Promise.resolve([shop]),
   revokeApiKey = (id: string) => Promise.resolve({ ...shop, id, revokedAt: '2026-12-05T12:00:00Z' }),
+  archiveApiKey = () => Promise.resolve(),
 }: {
   listApiKeys?: () => Promise<ApiKey[]>
   revokeApiKey?: (id: string) => Promise<ApiKey>
+  archiveApiKey?: (id: string) => Promise<void>
 } = {}) {
   const user = userEvent.setup()
   const list = vi.fn(listApiKeys)
   const revoke = vi.fn(revokeApiKey)
+  const archive = vi.fn(archiveApiKey)
   const { client } = renderWithQueries(
     <MemoryRouter initialEntries={['/api-keys']}>
       <Routes>
-        <Route path="/api-keys" element={<ApiKeys listApiKeys={list} revokeApiKey={revoke} />} />
+        <Route
+          path="/api-keys"
+          element={<ApiKeys listApiKeys={list} revokeApiKey={revoke} archiveApiKey={archive} />}
+        />
         <Route path="/api-keys/new" element={<p>The new key page</p>} />
         <Route path="/api-keys/help" element={<p>The help page</p>} />
       </Routes>
     </MemoryRouter>,
   )
-  return { user, list, revoke, client }
+  return { user, list, revoke, archive, client }
 }
 
 const keysTable = () => screen.findByRole('table', { name: 'API keys' })
@@ -151,5 +157,46 @@ describe('ApiKeys', () => {
 
     await user.click(within(table).getByRole('button', { name: 'Revoke Shop' }))
     expect(screen.getByRole('button', { name: 'Yes, revoke Shop' })).toHaveClass('button--danger')
+  })
+
+  it('marks revoked keys and deletes them for good after confirming, then reloads the list', async () => {
+    const revoked = { revokedAt: '2026-12-05T12:00:00Z' }
+    const { user, archive, list } = setup({
+      listApiKeys: () =>
+        Promise.resolve([shop, { ...till, ...revoked }, { ...till, id: 'k-3', name: 'Old', ...revoked }]),
+    })
+    await keysTable()
+    await user.click(screen.getByLabelText('Show revoked (2)'))
+
+    expect(screen.queryByLabelText('Mark Shop for deletion')).not.toBeInTheDocument()
+    const deleteMarked = screen.getByRole('button', { name: 'Delete marked for good' })
+    expect(deleteMarked).toBeDisabled()
+
+    await user.click(screen.getByLabelText('Mark Till for deletion'))
+    await user.click(screen.getByLabelText('Mark Old for deletion'))
+    await user.click(deleteMarked)
+    expect(archive).not.toHaveBeenCalled()
+
+    const confirm = screen.getByRole('button', { name: 'Yes, delete 2 keys for good' })
+    expect(confirm).toHaveClass('button--danger')
+    await user.click(confirm)
+
+    expect(archive.mock.calls.map(([id]) => id)).toEqual(['k-2', 'k-3'])
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
+  })
+
+  it('keeps the marked keys when the deletion is cancelled', async () => {
+    const { user, archive } = setup({
+      listApiKeys: () => Promise.resolve([{ ...till, revokedAt: '2026-12-05T12:00:00Z' }]),
+    })
+    await keysTable().catch(() => undefined)
+    await user.click(await screen.findByLabelText('Show revoked (1)'))
+
+    await user.click(screen.getByLabelText('Mark Till for deletion'))
+    await user.click(screen.getByRole('button', { name: 'Delete marked for good' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(archive).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Mark Till for deletion')).toBeChecked()
   })
 })

@@ -278,6 +278,10 @@ function createApiMethods(
     revokeApiKey: (id: string): Promise<ApiKey> =>
       request(`/api/v1/api-keys/${encodeURIComponent(id)}`, parseApiKeyDocument, { method: 'DELETE' }),
 
+    // Deletes a revoked key for good: the API archives it (API step 8.17).
+    archiveApiKey: (id: string): Promise<void> =>
+      request(`/api/v1/api-keys/${encodeURIComponent(id)}/archival`, parseNothing, { method: 'POST' }),
+
     // The partner's users, whom its users list and invite (API D59).
     listPartnerUsers: (): Promise<PartnerUser[]> => request('/api/v1/users', parsePartnerUserList),
 

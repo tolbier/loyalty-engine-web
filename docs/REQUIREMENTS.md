@@ -364,6 +364,9 @@ Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
   the first group open, so the keys' page holds only the list.
 - [x] **8.14** Offer the curl examples without a new key too, at
   `api-keys/help`, linked from the keys' page as *How to call the API*.
+- [x] **8.15** Mark revoked API keys and delete them for good after a
+  confirmation, which archives them (API step 8.17), and show
+  `api_key_archived` in the audit log.
 
 Acceptance: a partner user sets its endpoint, sees why a delivery failed, and
 redelivers it; no secret outlives its view, and no partner's data shows for

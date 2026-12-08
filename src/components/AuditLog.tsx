@@ -30,6 +30,7 @@ const actionLabels: Record<AuditAction, string> = {
   partner_onboarded: 'Onboarded a partner',
   api_key_created: 'Created an API key',
   api_key_revoked: 'Revoked an API key',
+  api_key_archived: 'Deleted an API key',
   personal_token_created: 'Created a personal token',
   personal_token_revoked: 'Revoked a personal token',
   user_invited: 'Invited a user',

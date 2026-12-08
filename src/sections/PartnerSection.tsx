@@ -50,7 +50,13 @@ export function PartnerSection({ api, basePath = '/partner' }: Props) {
         <Route path="members/:memberId" element={<MemberRoute api={api} />} />
         <Route
           path="api-keys"
-          element={<ApiKeys listApiKeys={api.listApiKeys} revokeApiKey={api.revokeApiKey} />}
+          element={
+            <ApiKeys
+              listApiKeys={api.listApiKeys}
+              revokeApiKey={api.revokeApiKey}
+              archiveApiKey={api.archiveApiKey}
+            />
+          }
         />
         <Route path="api-keys/new" element={<NewApiKey createApiKey={api.createApiKey} />} />
         <Route path="api-keys/help" element={<ApiKeysHelp />} />

@@ -151,7 +151,7 @@ access on its endpoints, which until then still answer without a session.
 | `TransactionForm` | The form to earn or redeem points in a wallet, in a program of the partner | `earnPoints`, `redeemPoints` |
 | `TransactionHistory` | A page of a wallet's transactions, and the reversal form | `listWalletTransactions`, `reverseTransaction` |
 | `PartnerUsers` | The partner's users, oldest first, by email; a form that invites a colleague by email, says they will get an email to sign in, and reloads the list; a taken or invalid email shown on its field | `listPartnerUsers`, `inviteUser` |
-| `ApiKeys` | The partner's API keys with their prefix, last use, and status; a link to create one; revocation after a confirmation; revoked keys hidden until *Show revoked* | `listApiKeys`, `revokeApiKey` |
+| `ApiKeys` | The partner's API keys with their prefix, last use, and status; a link to create one; revocation after a confirmation; revoked keys hidden until *Show revoked*, then marked and deleted for good after a confirmation | `listApiKeys`, `revokeApiKey`, `archiveApiKey` |
 | `ApiKeysHelp` | How to call the partner's API with any key: its curl examples | — |
 | `NewApiKey` | The creation of a key on its own page, then its secret, shown once, with curl examples of the partner's API, until it is stored | `createApiKey` |
 | `Webhooks` | The partner's webhook endpoint, the demo receiver by default, and what that receiver took; the secret shown once on rotation; the events, newest first, a page at a time, each with its attempts, and a failed one with its redelivery | `getWebhookEndpoint`, `putWebhookEndpoint`, `rotateWebhookSecret`, `listWebhookEvents`, `getWebhookEvent`, `redeliverWebhookEvent`, `listDemoDeliveries` |
@@ -192,7 +192,12 @@ step 8.14 *How to call the API*, a link beside *Create key*, opens the same
 examples at `api-keys/help`, in `ApiKeysHelp`, with the key to fill in.
 
 Revoking asks for a confirmation in the key's row, and a revoked key stays
-listed with its date, hidden until the user checks *Show revoked*.
+listed with its date, hidden until the user checks *Show revoked*. Since step
+8.15 each revoked key then has a *Mark*, and *Delete marked for good* asks to
+confirm before archiving the marked keys, one at a time, with
+`POST /api/v1/api-keys/:id/archival` (API step 8.17): they leave the list for
+good, a failure leaves the rest marked, and the list reloads either way. The
+audit log shows each as *Deleted an API key*.
 
 Since step 6.9 the Partner section at `/partner` opens to partner users only
 (D24, API D60): the API answers an operator `400` `partner_required` without a
