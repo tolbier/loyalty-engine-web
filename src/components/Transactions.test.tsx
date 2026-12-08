@@ -16,7 +16,7 @@ const transaction = (n: number, overrides: Partial<PartnerTransaction> = {}): Pa
   accounts: [],
   points: [{ amount: 10 * n, currency: 'ACME' }],
   reverses: null,
-  memberId: `m-${n}`,
+  member: { id: `m-${n}`, customerReference: `C-${n}`, name: `Member ${n}` },
   ...overrides,
 })
 
@@ -62,11 +62,17 @@ describe('Transactions', () => {
     expect(screen.getAllByText('3 transactions')[0]).toBeInTheDocument()
   })
 
-  it('pages through the transactions and opens their members', async () => {
+  it("names each transaction's member by their customer reference and name, and opens them", async () => {
     const { user, onSelect, onPageChange } = setup(() => Promise.resolve(twoPages))
 
     const table = await screen.findByRole('table', { name: 'Transactions' })
-    await user.click(within(table).getAllByRole('button', { name: 'View member' })[0]!)
+    const first = within(table).getAllByRole('row')[1]!
+    const member = within(first).getByRole('button', { name: 'View member C-2' })
+    expect(member).toHaveTextContent('C-2')
+    expect(within(first).getByText('Member 2')).toBeInTheDocument()
+    expect(within(table).queryByRole('button', { name: 'View member' })).not.toBeInTheDocument()
+
+    await user.click(member)
     expect(onSelect).toHaveBeenCalledWith('m-2')
 
     await user.click(screen.getAllByRole('button', { name: 'Next page' })[0]!)

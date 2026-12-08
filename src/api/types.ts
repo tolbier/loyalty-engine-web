@@ -146,8 +146,11 @@ export type ProgramActivity = {
   outstanding: number
 }
 
+/** A member as the partner enrolled them, which names a transaction's member (API step 7.27). */
+export type TransactionMember = { id: string; customerReference: string; name: string }
+
 /** A transaction of the partner, with the member it moved points for. */
-export type PartnerTransaction = Transaction & { memberId: string | null }
+export type PartnerTransaction = Transaction & { member: TransactionMember | null }
 
 /** The partner's activity summary of GET /api/v1/activity. */
 export type Activity = {

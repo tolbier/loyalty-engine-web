@@ -14,7 +14,10 @@ type Props = {
   onSelect: (memberId: string) => void
 }
 
-/** Every transaction of the partner, newest first, a page at a time, each leading to its member. */
+/**
+ * Every transaction of the partner, newest first, a page at a time, each
+ * naming its member by customer reference, which opens them, and name.
+ */
 export function Transactions({ listTransactions, page, onPageChange, onSelect }: Props) {
   const keys = usePartnerKeys()
   const transactions = useQuery({
@@ -73,16 +76,24 @@ function TransactionsPage({
             </tr>
           </thead>
           <tbody>
-            {items.map(({ id, insertedAt, kind, points, memberId }) => (
+            {items.map(({ id, insertedAt, kind, points, member }) => (
               <tr key={id}>
                 <td>{formatDate(insertedAt)}</td>
                 <td>{KIND_LABELS[kind]}</td>
                 <td className="num">{formatPoints(points)}</td>
                 <td>
-                  {memberId && (
-                    <button type="button" className="link-button" onClick={() => onSelect(memberId)}>
-                      View member
-                    </button>
+                  {member && (
+                    <>
+                      <button
+                        type="button"
+                        className="link-button"
+                        aria-label={`View member ${member.customerReference}`}
+                        onClick={() => onSelect(member.id)}
+                      >
+                        {member.customerReference}
+                      </button>{' '}
+                      <span className="muted">{member.name}</span>
+                    </>
                   )}
                 </td>
               </tr>

@@ -465,12 +465,29 @@ export function parseActivityDocument(body: unknown): Activity {
   }
 }
 
-/** The partner's transactions, each with the member of the accounts it touched (API step 7.26). */
+/**
+ * The partner's transactions, each with the member of the accounts it touched,
+ * named as the partner enrolled them (API steps 7.26 and 7.27).
+ */
 export function parsePartnerTransactionCollection(body: unknown): Collection<PartnerTransaction> {
   const document = object(body, 'document')
   const included = includedResources(document)
   const accounts = includedAccounts(included)
   const members = membersByAccount(included)
+  const enrolled = new Map(
+    included
+      .filter((entry) => entry.type === 'members')
+      .map((entry) => {
+        const attributes = object(entry.attributes, 'member attributes')
+        const id = string(entry.id, 'member id')
+        const member = {
+          id,
+          customerReference: string(attributes.customerReference, 'member customerReference'),
+          name: string(attributes.name, 'member name'),
+        }
+        return [id, member] as const
+      }),
+  )
 
   return parseCollection(document, (value) => {
     const accountIds = array(
@@ -481,7 +498,9 @@ export function parsePartnerTransactionCollection(body: unknown): Collection<Par
       'transaction accounts data',
     ).map((ref) => string(object(ref, 'account reference').id, 'account reference id'))
     const memberId = accountIds.map((accountId) => members.get(accountId)).find((m) => m !== undefined)
-    return { ...parseTransaction(value, accounts), memberId: memberId ?? null }
+    const member = memberId === undefined ? undefined : enrolled.get(memberId)
+    if (memberId !== undefined && !member) throw new FormatProblem(`member ${memberId} is not included`)
+    return { ...parseTransaction(value, accounts), member: member ?? null }
   })
 }
 

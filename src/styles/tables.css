@@ -108,3 +108,8 @@ button.link-button:hover:not(:disabled) {
 .pagination__count {
   margin-left: var(--space-2);
 }
+
+/* Secondary text beside a value, such as a member's name beside their reference. */
+.muted {
+  color: var(--color-text-muted);
+}
