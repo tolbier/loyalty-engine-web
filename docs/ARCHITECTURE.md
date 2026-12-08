@@ -84,6 +84,7 @@ and operators, who land on the Operator section first (D20, D22).
 | `/partner/members/:id` | A member's details, wallets, and balances |
 | `/partner/users` | The partner's users, and a form that invites a colleague |
 | `/partner/api-keys/new` | A new API key's form, then its secret and curl examples |
+| `/partner/api-keys/help` | The curl examples of the partner's API, with the key to fill in |
 | `/sign-in` | The form that requests a sign-in link |
 | `/sign-in#token=…` | The page an emailed link opens: it signs in and goes to `/` |
 | Any other path | A not-found page with a link to `/` |
@@ -151,6 +152,7 @@ access on its endpoints, which until then still answer without a session.
 | `TransactionHistory` | A page of a wallet's transactions, and the reversal form | `listWalletTransactions`, `reverseTransaction` |
 | `PartnerUsers` | The partner's users, oldest first, by email; a form that invites a colleague by email, says they will get an email to sign in, and reloads the list; a taken or invalid email shown on its field | `listPartnerUsers`, `inviteUser` |
 | `ApiKeys` | The partner's API keys with their prefix, last use, and status; a link to create one; revocation after a confirmation; revoked keys hidden until *Show revoked* | `listApiKeys`, `revokeApiKey` |
+| `ApiKeysHelp` | How to call the partner's API with any key: its curl examples | — |
 | `NewApiKey` | The creation of a key on its own page, then its secret, shown once, with curl examples of the partner's API, until it is stored | `createApiKey` |
 | `Webhooks` | The partner's webhook endpoint, the demo receiver by default, and what that receiver took; the secret shown once on rotation; the events, newest first, a page at a time, each with its attempts, and a failed one with its redelivery | `getWebhookEndpoint`, `putWebhookEndpoint`, `rotateWebhookSecret`, `listWebhookEvents`, `getWebhookEvent`, `redeliverWebhookEvent`, `listDemoDeliveries` |
 | `SessionBar` | Who is signed in and *Sign out*, or a *Sign in* link | `getCurrentUser`, `signOut` |
@@ -185,7 +187,9 @@ needs as shell variables to set; a write that moves points sends a fresh
 *Create key*, a link to `api-keys/new`, where `NewApiKey` takes the name and
 then shows the key and its examples, grouped and with only the first group
 open, until the user says it is stored, which goes back to the list. That
-page's state, not a cache, holds the secret, so a reload loses it.
+page's state, not a cache, holds the secret, so a reload loses it. Since
+step 8.14 *How to call the API*, a link beside *Create key*, opens the same
+examples at `api-keys/help`, in `ApiKeysHelp`, with the key to fill in.
 
 Revoking asks for a confirmation in the key's row, and a revoked key stays
 listed with its date, hidden until the user checks *Show revoked*.
@@ -366,7 +370,7 @@ the cards, and the short tables:
 | A member | The transactions | The wallets, the points form |
 | The operator's *Members* | The members | *Filters*: the search by email |
 | *Audit log* | The partner filter, above the entries | — |
-| *API keys* | The keys, with *Create key* | — |
+| *API keys* | The keys, with *Create key* and *How to call the API* | — |
 | *Users* | The users | The invitation |
 | *Webhooks* | What the demo receiver took, the events | The endpoint's form and its secret |
 | A partner, for the operator | *Transactions* | The *Members* card, a card per program |

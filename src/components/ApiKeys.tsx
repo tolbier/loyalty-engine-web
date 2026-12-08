@@ -23,8 +23,9 @@ function loadError(error: unknown): string {
 
 /**
  * The partner's API keys, for its systems (API D47): the list, without
- * secrets, with the revocation of a key after a confirmation, and a link to
- * create one on its own page, `NewApiKey`.
+ * secrets, with the revocation of a key after a confirmation, and links to
+ * create one on its own page, `NewApiKey`, and to `ApiKeysHelp`, how to call
+ * the API with any key.
  */
 export function ApiKeys({ listApiKeys, revokeApiKey }: Props) {
   const queryClient = useQueryClient()
@@ -37,7 +38,7 @@ export function ApiKeys({ listApiKeys, revokeApiKey }: Props) {
       <h2 id="api-keys-heading">API keys</h2>
       <p>Your systems send a key in Authorization: Bearer to act for your partner.</p>
       <p>
-        <Link to="new">Create key</Link>
+        <Link to="new">Create key</Link> · <Link to="help">How to call the API</Link>
       </p>
       {apiKeys.isPending && <p>Loading API keys…</p>}
       {apiKeys.isError && <p role="alert">{loadError(apiKeys.error)}</p>}

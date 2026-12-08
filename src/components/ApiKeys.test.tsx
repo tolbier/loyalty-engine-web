@@ -33,6 +33,7 @@ function setup({
       <Routes>
         <Route path="/api-keys" element={<ApiKeys listApiKeys={list} revokeApiKey={revoke} />} />
         <Route path="/api-keys/new" element={<p>The new key page</p>} />
+        <Route path="/api-keys/help" element={<p>The help page</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -42,6 +43,15 @@ function setup({
 const keysTable = () => screen.findByRole('table', { name: 'API keys' })
 
 describe('ApiKeys', () => {
+  it('opens the help on calling the API, with no key needed', async () => {
+    const { user } = setup()
+    await keysTable()
+
+    await user.click(screen.getByRole('link', { name: 'How to call the API' }))
+
+    expect(await screen.findByText('The help page')).toBeInTheDocument()
+  })
+
   it('opens the creation of a key on its own page, above the keys', async () => {
     const { user } = setup()
     const table = await keysTable()

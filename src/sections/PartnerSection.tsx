@@ -3,6 +3,7 @@ import { createContext, useContext, useMemo } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { ApiMethods } from '../api/client.ts'
 import { ApiKeys } from '../components/ApiKeys.tsx'
+import { ApiKeysHelp } from '../components/ApiKeysHelp.tsx'
 import { Overview } from '../components/Dashboard.tsx'
 import { EnrolmentForm } from '../components/EnrolmentForm.tsx'
 import { MemberDetails } from '../components/MemberDetails.tsx'
@@ -52,6 +53,7 @@ export function PartnerSection({ api, basePath = '/partner' }: Props) {
           element={<ApiKeys listApiKeys={api.listApiKeys} revokeApiKey={api.revokeApiKey} />}
         />
         <Route path="api-keys/new" element={<NewApiKey createApiKey={api.createApiKey} />} />
+        <Route path="api-keys/help" element={<ApiKeysHelp />} />
         <Route
           path="users"
           element={<PartnerUsers listPartnerUsers={api.listPartnerUsers} inviteUser={api.inviteUser} />}
