@@ -369,6 +369,8 @@ Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
   `api_key_archived` in the audit log.
 - [x] **8.16** Link the keys' page to the partner API's reference and its
   OpenAPI document, which the API serves, in a new tab.
+- [x] **8.17** Link every page's header, before the API's status, to the
+  project's GitHub repository, with GitHub's mark, in a new tab.
 
 Acceptance: a partner user sets its endpoint, sees why a delivery failed, and
 redelivers it; no secret outlives its view, and no partner's data shows for

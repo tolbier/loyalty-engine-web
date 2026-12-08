@@ -135,6 +135,7 @@ access on its endpoints, which until then still answer without a session.
 | Component | Shows | API call |
 | --- | --- | --- |
 | `ApiStatus` | Whether the API is available | `getHealth` |
+| `RepoLink` | The header's link to the project's GitHub repository | — |
 | `OperatorPartnerList` | Every partner with its programs and number of members, a page at a time | `listAllPartners` |
 | `OperatorPartnerDetails` | A partner's programs and number of members, or not found | `getAnyPartner` |
 | `OperatorMemberList` | Every member with their partners, each opening its details, and balances in every program, a page at a time | `listAllMembers` |
@@ -302,10 +303,13 @@ Since step 7.2 `App` lays out the shell that `styles/layout.css` styles: a
 `header`, the page's banner, over the page in `main`, both centered within
 `96rem` since step 8.9. The header holds the logo as the `h1`, a link home; the
 *Sections* navigation; and, at its end, the API's status, the *Theme* select,
-and the session. The sections' navigation and each section's pages, *Operator*
-and *Partner*, share the `tabs` style, which marks the current page from the
-`aria-current="page"` that `NavLink` sets, and *Acting for* stands out as a
-bordered strip. Below `40rem` the header stacks its parts.
+and the session. Since step 8.17 a *Repo GitHub* link, with GitHub's mark,
+small, comes before the API's status and opens the project's main
+repository, the API's, in a new tab. The sections' navigation and each
+section's pages, *Operator* and *Partner*, share the `tabs` style, which
+marks the current page from the `aria-current="page"` that `NavLink` sets, and
+*Acting for* stands out as a bordered strip. Below `40rem` the header stacks
+its parts.
 
 ```mermaid
 flowchart TD
