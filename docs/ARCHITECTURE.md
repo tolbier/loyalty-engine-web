@@ -28,7 +28,9 @@ src/
   App.tsx         the layout, the sections' navigation, and their routes
   api/
     client.ts     URLs, headers, and the request flow
-    jsonApi.ts    parsers from JSON:API documents to the client's types
+    parsers/      parsers from JSON:API documents to the client's types, one
+                  module per capability, ledger, identity, operator, and
+                  webhooks, over shared.ts, the helpers they share
     types.ts      Member, Wallet, Account, Activity, OperatorPartner, OperatorMember, Collection, Page, Health, Session
     errors.ts     ApiError, NetworkError, ResponseFormatError
   queries/        the query client's policy and the cache keys of the API's data
@@ -46,7 +48,7 @@ flowchart TD
   Main -->|QueryClientProvider, BrowserRouter| App[App.tsx]
   Main --> QueryClient[queries/queryClient.ts]
   Client --> Config[config.ts]
-  Client --> Parsers[api/jsonApi.ts]
+  Client --> Parsers[api/parsers]
   App -->|API client| Sections[sections]
   Sections -->|API functions as props| Views[components]
   Views -->|useQuery, useMutation| Keys[queries/keys.ts]

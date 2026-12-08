@@ -1,37 +1,40 @@
 import { apiBaseUrl } from '../config.ts'
 import { ApiError, NetworkError, ResponseFormatError } from './errors.ts'
 import {
-  FormatProblem,
-  parseActivityDocument,
   parseApiKeyDocument,
   parseApiKeyList,
-  parseAuditEntryCollection,
   parseCreatedApiKeyDocument,
-  parseDemoDeliveryList,
-  parseDetailedWebhookEventDocument,
-  parseErrorDocument,
-  parseHealthDocument,
+  parsePartnerUserDocument,
+  parsePartnerUserList,
+  parseSessionDocument,
+} from './parsers/identity.ts'
+import {
+  parseActivityDocument,
   parseMemberCollection,
   parseMemberDocument,
-  parseNothing,
+  parsePartnerTransactionCollection,
+  parseProgramCollection,
+  parseTransactionCollection,
+  parseTransactionDocument,
+  parseWalletCollection,
+} from './parsers/ledger.ts'
+import {
+  parseAuditEntryCollection,
   parseOperatorMemberCollection,
   parseOperatorMemberDocument,
   parseOperatorPartnerCollection,
   parseOperatorPartnerDocument,
-  parsePartnerTransactionCollection,
-  parsePartnerUserDocument,
-  parsePartnerUserList,
   parsePlatformSummaryDocument,
-  parseProgramCollection,
   parseReconciliationDocument,
-  parseSessionDocument,
-  parseTransactionCollection,
-  parseTransactionDocument,
-  parseWalletCollection,
+} from './parsers/operator.ts'
+import { FormatProblem, parseErrorDocument, parseHealthDocument, parseNothing } from './parsers/shared.ts'
+import {
+  parseDemoDeliveryList,
+  parseDetailedWebhookEventDocument,
   parseWebhookEndpointDocument,
   parseWebhookEventCollection,
   parseWebhookEventDocument,
-} from './jsonApi.ts'
+} from './parsers/webhooks.ts'
 import type {
   Activity,
   ApiKey,

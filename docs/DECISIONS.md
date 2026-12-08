@@ -90,7 +90,9 @@ The client never trusts a response's shape.
 
 **Consequences.** The parsers fail loudly when the API changes, as with its
 wallet accounts in step 2.7. The API's `openapi.json`, from its step 6.25,
-could later generate these types.
+could later generate these types. Since step 8.6 the parsers live in
+`api/parsers/`, one module per capability over a module of shared helpers,
+instead of one file of every resource.
 
 ## D6. Use built-in React state, with no router or state library
 
