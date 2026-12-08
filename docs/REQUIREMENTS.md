@@ -326,7 +326,7 @@ the automated accessibility checks.
 
 ### 8. Wallet section
 
-Starts after the API serves members (API section 8).
+Starts after the API serves members (API section 9).
 
 - [ ] **8.1** Add the Wallet section: the member's balances in every program
   and their history.
