@@ -13,6 +13,8 @@ type Props = {
   page: Page | undefined
   /** The partner whose entries to show, or undefined for every partner's. Kept by the parent. */
   partnerId: string | undefined
+  /** The log's filters, shown above its table. */
+  filters?: ReactNode
   onPageChange: (page: Page) => void
   /** Opens a partner's details. */
   onPartner: (partnerId: string) => void
@@ -56,7 +58,15 @@ const actorOf = ({ actor }: AuditEntry) =>
  * one, which `AuditFilters` chooses, with what each action changed as it was then (API D58). Each entry's
  * partner and member open their details.
  */
-export function AuditLog({ listAuditEntries, page, partnerId, onPageChange, onPartner, onMember }: Props) {
+export function AuditLog({
+  listAuditEntries,
+  page,
+  partnerId,
+  filters,
+  onPageChange,
+  onPartner,
+  onMember,
+}: Props) {
   const entries = useQuery({
     queryKey: queryKeys.operator.auditEntries(page, partnerId),
     queryFn: () => listAuditEntries(page, partnerId),
@@ -65,6 +75,7 @@ export function AuditLog({ listAuditEntries, page, partnerId, onPageChange, onPa
   return (
     <section aria-labelledby="audit-heading">
       <h2 id="audit-heading">Audit log</h2>
+      {filters}
       {entries.isPending && <p>Loading the audit log…</p>}
       {entries.isError && <p role="alert">Could not load the audit log: {describeError(entries.error)}.</p>}
       {entries.isSuccess && entries.data.total === 0 && <p className="empty-state">No actions yet.</p>}

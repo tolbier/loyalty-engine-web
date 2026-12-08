@@ -94,11 +94,14 @@ export function MemberFilters({ listAllPartners, filter, onFilter }: MemberFilte
   )
 }
 
-/** The choice of the partner whose audit log to show, or every partner's. */
+/**
+ * The choice of the partner whose audit log to show, or every partner's,
+ * above the log's table, which needs the page's width.
+ */
 export function AuditFilters(props: PartnerOptionsProps) {
   return (
-    <FiltersWidget>
+    <section aria-label="Filter the audit log" className="inline-filters">
       <PartnerSelect {...props} />
-    </FiltersWidget>
+    </section>
   )
 }

@@ -82,3 +82,11 @@ form p {
   align-items: center;
   gap: var(--space-1) var(--space-2);
 }
+
+/* Filters above a wide table: a label beside its field, in one row. */
+.inline-filters p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}

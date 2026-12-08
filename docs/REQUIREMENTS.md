@@ -352,6 +352,8 @@ Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
   subjects and details, instead of failing to load the whole log.
 - [x] **8.9** Widen the pages to `96rem`, and put the side column above the
   body, instead of below it, when the body has no room beside it.
+- [x] **8.10** Show the audit log's partner filter above its table, below
+  its heading, instead of in a side column, so the table has the page's width.
 
 Acceptance: a partner user sets its endpoint, sees why a delivery failed, and
 redelivers it; no secret outlives its view, and no partner's data shows for
