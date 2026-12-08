@@ -333,7 +333,7 @@ Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
   partner's own URL, enabled or not, and rotate its secret, shown once; list
   what the demo receiver took; list the events, newest first a page at a
   time, with their status and attempts; and redeliver a failed event.
-- [ ] **8.2** Test the webhook views: the secret shown once, the attempts of
+- [x] **8.2** Test the webhook views: the secret shown once, the attempts of
   an event, and the redelivery of a failed one.
 
 Acceptance: a partner user sets its endpoint, sees why a delivery failed, and
