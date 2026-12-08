@@ -172,6 +172,10 @@ describe('AuditLog', () => {
                 ...at('e-11', 'operator_revoked', { email: 'grace@example.com' }),
                 subject: { type: 'users', id: 'x-2' },
               },
+              {
+                ...at('e-12', 'signed_in_with_demo_link', { email: 'demo@example.com' }),
+                subject: { type: 'users', id: 'x-3' },
+              },
             ]),
           )
         }
@@ -191,6 +195,7 @@ describe('AuditLog', () => {
       'Till',
       'grace@example.com',
       'grace@example.com',
+      'demo@example.com',
     ])
     expect(rowsOf(table)[4]!.slice(3, 5)).toEqual(['Invited a user', 'User u-2'])
     const [subject, details] = Array.from(table.querySelectorAll('tbody tr:first-child td')).slice(4)
@@ -207,6 +212,7 @@ describe('AuditLog', () => {
       ['Deleted an API key', 'API key k-2'],
       ['Invited an operator', 'User x-1'],
       ['Revoked an operator', 'User x-2'],
+      ['Signed in with a demo link', 'User x-3'],
     ])
 
     await user.click(screen.getByRole('button', { name: 'bob@example.com' }))

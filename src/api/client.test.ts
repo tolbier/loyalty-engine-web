@@ -1073,6 +1073,34 @@ describe('listAuditEntries', () => {
     },
   }
 
+  it('parses a sign-in with a demo link, by its operator', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: [
+          {
+            ...entry,
+            attributes: {
+              ...entry.attributes,
+              action: 'signed_in_with_demo_link',
+              partner: null,
+              subject: { type: 'users', id: 'x-1' },
+              details: { email: 'demo@example.com' },
+            },
+          },
+        ],
+        links: { first: null, prev: null, next: null, last: null },
+        meta: { total: 1 },
+      }),
+    )
+
+    const page = await api.listAuditEntries({ number: 1, size: 20 }, undefined)
+
+    expect(page.items[0]).toMatchObject({
+      action: 'signed_in_with_demo_link',
+      details: { email: 'demo@example.com' },
+    })
+  })
+
   it("parses the webhooks' actions, with their subjects and details", async () => {
     const webhookEntry = (id: string, action: string, type: string, details: object) => ({
       ...entry,
