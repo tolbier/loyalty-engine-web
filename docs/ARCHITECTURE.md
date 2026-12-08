@@ -275,10 +275,10 @@ system's dark palette matches the forced one.
 
 Since step 7.2 `App` lays out the shell that `styles/layout.css` styles: a
 `header`, the page's banner, over the page in `main`, both centered within
-`72rem`. The header holds the logo as the `h1`, a link home; the *Sections*
-navigation; and, at its end, the API's status, the *Theme* select, and the
-session. The sections' navigation and each section's pages, *Operator* and
-*Partner*, share the `tabs` style, which marks the current page from the
+`96rem` since step 8.9. The header holds the logo as the `h1`, a link home; the
+*Sections* navigation; and, at its end, the API's status, the *Theme* select,
+and the session. The sections' navigation and each section's pages, *Operator*
+and *Partner*, share the `tabs` style, which marks the current page from the
 `aria-current="page"` that `NavLink` sets, and *Acting for* stands out as a
 bordered strip. Below `40rem` the header stacks its parts.
 
@@ -339,8 +339,10 @@ reason the API is unavailable, which a tooltip of its own shows at once on
 hover.
 
 Since step 7.10 `PageLayout` lays out the pages with widgets as a body and
-a side column, which stacks below the body under `56rem` and is absent from
-pages without widgets. The body holds the lists and the column the forms,
+a side column, which is absent from pages without widgets. Since step 8.9
+the column comes first in the document and the grid puts it on the right;
+under `64rem`, where the body has no room beside it, it stacks above the
+body. The body holds the lists and the column the forms,
 the cards, and the short tables:
 
 | Page | Body | Side column |
