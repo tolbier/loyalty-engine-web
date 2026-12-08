@@ -744,6 +744,12 @@ cannot revoke yourself*. *Invite operator* opens `operators/new`, where
 the operator will get an email, and refreshes the list. The audit log labels
 `operator_invited` and `operator_revoked` as *Invited an operator* and
 *Revoked an operator*, with the operator's email as their details.
+
+Since step 8.19 an operator's permanent demo link (API step 8.21, API D65)
+signs in on the sign-in page as an emailed link does, since it carries its
+token in the fragment, and the audit log labels each such sign-in,
+`signed_in_with_demo_link`, as *Signed in with a demo link*, with the
+operator's email as its details.
 `Operators.test.tsx` covers both components, `client.test.ts` the documents,
 and `App.test.tsx` the navigation and the session's operator.
 
