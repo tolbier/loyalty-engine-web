@@ -64,6 +64,7 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     listApiKeys: unused,
     createApiKey: unused,
     revokeApiKey: unused,
+    archiveApiKey: unused,
     listPartnerUsers: unused,
     inviteUser: unused,
     getWebhookEndpoint: unused,

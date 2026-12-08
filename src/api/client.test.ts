@@ -689,6 +689,15 @@ describe('API keys', () => {
     })
   })
 
+  it('deletes a revoked key for good, archiving it, and reads nothing back', async () => {
+    const { api, fetch } = clientReturning(new Response(null, { status: 204 }))
+
+    await expect(api.archiveApiKey('k-1')).resolves.toBeUndefined()
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/api-keys/k-1/archival')
+    expect(init?.method).toBe('POST')
+  })
+
   it('revokes a key and reads when', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
