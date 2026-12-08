@@ -178,6 +178,9 @@ describe('AuditLog', () => {
       'event evt_1',
     ])
     expect(rowsOf(table)[4]!.slice(3, 5)).toEqual(['Invited a user', 'User u-2'])
+    const [subject, details] = Array.from(table.querySelectorAll('tbody tr:first-child td')).slice(4)
+    expect(subject).toHaveClass('wrap')
+    expect(details).toHaveClass('wrap', 'audit-details')
     expect(
       rowsOf(table)
         .slice(5)

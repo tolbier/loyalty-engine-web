@@ -718,6 +718,10 @@ secret*, with the URL, both on a *Webhook endpoint*; and *Redelivered a
 webhook event*, on a *Webhook event*, with the event's id. Each change is its
 own entry, since the API records it each time.
 
+Since step 8.11 the log's *Subject* and *Details* wrap, breaking a long id
+or URL anywhere, and *Details* keeps between `14rem` and `24rem`, so the
+table fits the page's width without scrolling.
+
 Since step 8.2 the webhook views are covered over fake API functions.
 `Webhooks.test.tsx` covers the demo receiver as the default endpoint and what
 it took; an own URL, required before sending, which rotates the secret and

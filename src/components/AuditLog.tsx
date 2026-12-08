@@ -109,10 +109,10 @@ export function AuditLog({
                       <PartnerCell partner={entry.partner} onPartner={onPartner} />
                     </td>
                     <td>{actionLabels[entry.action]}</td>
-                    <td>
+                    <td className="wrap">
                       {subjectLabels[entry.subject.type]} {entry.subject.id}
                     </td>
-                    <td>
+                    <td className="wrap audit-details">
                       <DetailsCell details={entry.details} onMember={onMember} />
                     </td>
                   </tr>
