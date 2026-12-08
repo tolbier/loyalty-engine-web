@@ -313,7 +313,7 @@ semantic HTML the views already have.
   transaction of the partner, newest first, a page at a time with the page in
   the URL, each opening its member, in a partner's details for the operator
   and in the Partner section's *Overview* (API step 7.26).
-- [ ] **7.16** Name each transaction's member in *Transactions* by their
+- [x] **7.16** Name each transaction's member in *Transactions* by their
   customer reference, a link to the member, with their name beside it,
   instead of *View member* (API step 7.27).
 

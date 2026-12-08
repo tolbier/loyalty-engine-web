@@ -137,7 +137,7 @@ access on its endpoints, which until then still answer without a session.
 | `MemberFilters`, `AuditFilters` | The *Filters* widgets: the members' email and partner, and the audit log's partner | `listAllPartners` |
 | `OperatorMemberDetails` | A member's balances and enrolments, each opening its partner, or not found | `getAnyMember` |
 | `Overview` | The number of members, and a card per program with its points earned, redeemed, and outstanding | `getActivity` |
-| `Transactions` | Every transaction of the partner, newest first, a page at a time, each opening its member | `listTransactions` |
+| `Transactions` | Every transaction of the partner, newest first, a page at a time, each naming its member by customer reference, which opens them, and name | `listTransactions` |
 | `PageLayout` | A page's body and its side column of widgets | — |
 | `EnrolmentForm` | *Enrol a customer*: customer reference, name, and email (API D46), with errors on their fields | `enrolMember` |
 | `MemberList` | A page of members with their points, and navigation | `listMembers` |
@@ -198,6 +198,14 @@ first, from `GET /api/v1/transactions` (API step 7.26). The client finds each
 transaction's member through the included account and its wallet, as
 `PartnerTransaction`'s `memberId`, and the list opens it. The activity's own
 latest transactions are no longer read.
+
+Since step 7.16 each row names its member as the partner enrolled them (API
+step 7.27): the client reads the included `members` resources into
+`PartnerTransaction`'s `member`, `{ id, customerReference, name }`, and
+rejects a page whose member is not included. The customer reference is the
+link to the member, named *View member* and the reference for screen readers,
+and the name sits beside it in muted text, instead of a *View member* link on
+every row.
 
 ## Visual design
 

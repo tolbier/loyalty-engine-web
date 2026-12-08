@@ -892,7 +892,7 @@ describe('App', () => {
           accounts: [],
           points: [{ amount: 30, currency: 'ACME' }],
           reverses: null,
-          memberId: 'm-1',
+          member: { id: 'm-1', customerReference: 'A-1', name: 'Ada' },
         },
       ],
     }

@@ -707,11 +707,15 @@ describe('API keys', () => {
 })
 
 describe('listTransactions', () => {
-  it("requests a page of the partner's transactions and parses each with its member", async () => {
+  it("requests a page of the partner's transactions and parses each with its member's customer reference and name", async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [earnResource],
-        included: [earnedAccount, adaWallet],
+        included: [
+          earnedAccount,
+          adaWallet,
+          { ...adaResource, attributes: { ...adaResource.attributes, customerReference: 'A-1' } },
+        ],
         links: {
           first: '/api/v1/transactions?page[number]=1&page[size]=1',
           prev: '/api/v1/transactions?page[number]=1&page[size]=1',
@@ -723,7 +727,7 @@ describe('listTransactions', () => {
     )
 
     await expect(api.listTransactions({ number: 2, size: 1 })).resolves.toEqual({
-      items: [{ ...earned, memberId: 'm-1' }],
+      items: [{ ...earned, member: { id: 'm-1', customerReference: 'A-1', name: 'Ada Lovelace' } }],
       total: 2,
       pages: {
         first: { number: 1, size: 1 },
