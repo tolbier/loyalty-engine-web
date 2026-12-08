@@ -7,6 +7,8 @@ import {
   parseApiKeyList,
   parseAuditEntryCollection,
   parseCreatedApiKeyDocument,
+  parseDemoDeliveryList,
+  parseDetailedWebhookEventDocument,
   parseErrorDocument,
   parseHealthDocument,
   parseMemberCollection,
@@ -26,6 +28,9 @@ import {
   parseTransactionCollection,
   parseTransactionDocument,
   parseWalletCollection,
+  parseWebhookEndpointDocument,
+  parseWebhookEventCollection,
+  parseWebhookEventDocument,
 } from './jsonApi.ts'
 import type {
   Activity,
@@ -33,6 +38,8 @@ import type {
   AuditEntry,
   Collection,
   CreatedApiKey,
+  DemoDelivery,
+  DetailedWebhookEvent,
   Health,
   Member,
   MemberFilter,
@@ -51,6 +58,9 @@ import type {
   Session,
   Transaction,
   Wallet,
+  WebhookEndpoint,
+  WebhookEndpointChange,
+  WebhookEvent,
 } from './types.ts'
 
 const JSON_API = 'application/vnd.api+json'
@@ -273,6 +283,36 @@ function createApiMethods(
         method: 'POST',
         body: { data: { type: 'users', attributes: { email } } },
       }),
+
+    // The partner's webhook endpoint, which only its users and operators set (API D62).
+    getWebhookEndpoint: (): Promise<WebhookEndpoint> =>
+      request('/api/v1/webhook-endpoint', parseWebhookEndpointDocument),
+
+    putWebhookEndpoint: (change: WebhookEndpointChange): Promise<WebhookEndpoint> =>
+      request('/api/v1/webhook-endpoint', parseWebhookEndpointDocument, {
+        method: 'PUT',
+        body: { data: { type: 'webhookEndpoints', attributes: change } },
+      }),
+
+    // Answers the new secret, which the API shows only this once.
+    rotateWebhookSecret: (): Promise<WebhookEndpoint> =>
+      request('/api/v1/webhook-endpoint/secret-rotation', parseWebhookEndpointDocument, { method: 'POST' }),
+
+    listWebhookEvents: (page?: Page): Promise<Collection<WebhookEvent>> =>
+      request('/api/v1/webhook-events', parseWebhookEventCollection, { page }),
+
+    getWebhookEvent: (id: string): Promise<DetailedWebhookEvent> =>
+      request(`/api/v1/webhook-events/${encodeURIComponent(id)}`, parseDetailedWebhookEventDocument),
+
+    // Sends a failed event again, under the same id; any other answers 409.
+    redeliverWebhookEvent: (id: string): Promise<WebhookEvent> =>
+      request(`/api/v1/webhook-events/${encodeURIComponent(id)}/redelivery`, parseWebhookEventDocument, {
+        method: 'POST',
+      }),
+
+    // What the demo receiver took for the partner, kept in the API's memory (API step 8.5).
+    listDemoDeliveries: (partnerId: string): Promise<DemoDelivery[]> =>
+      request(`/api/demo/webhook-receiver/${encodeURIComponent(partnerId)}`, parseDemoDeliveryList),
 
     // Sign-in with magic links (API D42): the session lives in the API's cookie.
     requestSignInLink: (email: string): Promise<void> =>

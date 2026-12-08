@@ -40,6 +40,14 @@ export function partnerKeys(scope: string) {
     apiKeys: ['partner', scope, 'apiKeys'] as const,
     // The partner's users, whom an invitation adds to.
     users: ['partner', scope, 'users'] as const,
+    // The partner's webhook endpoint, its events, and what the demo receiver took (API D62).
+    webhooks: {
+      all: ['partner', scope, 'webhooks'] as const,
+      endpoint: ['partner', scope, 'webhooks', 'endpoint'] as const,
+      events: (page: Page | undefined) => ['partner', scope, 'webhooks', 'events', page ?? null] as const,
+      event: (id: string) => ['partner', scope, 'webhooks', 'event', id] as const,
+      demoDeliveries: ['partner', scope, 'webhooks', 'demoDeliveries'] as const,
+    },
     // The partner's programs, which a movement does not change.
     programs: ['partner', scope, 'programs'] as const,
     members: {

@@ -66,6 +66,13 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     revokeApiKey: unused,
     listPartnerUsers: unused,
     inviteUser: unused,
+    getWebhookEndpoint: unused,
+    putWebhookEndpoint: unused,
+    rotateWebhookSecret: unused,
+    listWebhookEvents: unused,
+    getWebhookEvent: unused,
+    redeliverWebhookEvent: unused,
+    listDemoDeliveries: unused,
     ...overrides,
   }
   return client
@@ -1005,6 +1012,25 @@ describe('App', () => {
     ['/partner', 'Overview', () => partnerApi({ listMembers: () => Promise.resolve(emptyCollection()) })],
     ['/partner/api-keys', 'API keys', () => partnerApi({ listApiKeys: () => Promise.resolve([]) })],
     ['/partner/users', 'Users', () => partnerApi({ listPartnerUsers: () => Promise.resolve([]) })],
+    [
+      '/partner/webhooks',
+      'Webhooks',
+      () =>
+        partnerApi({
+          getWebhookEndpoint: () =>
+            Promise.resolve({
+              id: 'p-1',
+              url: 'http://api.test/api/demo/webhook-receiver/p-1',
+              enabled: true,
+              demoReceiver: true,
+              insertedAt: '2026-12-08T10:00:00Z',
+              updatedAt: '2026-12-08T10:00:00Z',
+              secret: null,
+            }),
+          listDemoDeliveries: () => Promise.resolve([]),
+          listWebhookEvents: () => Promise.resolve(emptyCollection()),
+        }),
+    ],
     ['/sign-in', 'Sign in', () => fakeApi({ getCurrentUser: signedOut })],
   ]
 

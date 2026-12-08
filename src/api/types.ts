@@ -288,3 +288,57 @@ export type Session = {
   user: CurrentUser
   csrfToken: string | null
 }
+
+/**
+ * A partner's webhook endpoint (API D62), one per partner, whose id is the
+ * partner's. Its secret comes only when it is rotated; `demoReceiver` tells
+ * whether it is the demo receiver, every partner's default (API step 8.5).
+ */
+export type WebhookEndpoint = {
+  id: string
+  url: string
+  enabled: boolean
+  demoReceiver: boolean
+  insertedAt: string
+  updatedAt: string
+  /** The `whsec_` secret, only in the answer to a rotation. */
+  secret: string | null
+}
+
+/** The endpoint's changes a partner user sends; the API keeps what is left out. */
+export type WebhookEndpointChange = { url?: string; enabled?: boolean; demoReceiver?: boolean }
+
+export const WEBHOOK_EVENT_STATUSES = ['pending', 'delivered', 'failed'] as const
+
+/** An event of a movement, sent to the partner's endpoint (API D62). */
+export type WebhookEvent = {
+  id: string
+  eventType: string
+  status: (typeof WEBHOOK_EVENT_STATUSES)[number]
+  transactionId: string
+  insertedAt: string
+  updatedAt: string
+}
+
+/** One attempt to deliver an event: the endpoint's answer, or why there was none. */
+export type WebhookAttempt = {
+  number: number
+  url: string
+  statusCode: number | null
+  error: string | null
+  durationMs: number | null
+  attemptedAt: string
+}
+
+/** An event shown alone, with the payload every attempt sends and its attempts. */
+export type DetailedWebhookEvent = WebhookEvent & { payload: unknown; attempts: WebhookAttempt[] }
+
+/** A delivery the demo receiver took for the partner (API step 8.5). */
+export type DemoDelivery = {
+  webhookId: string | null
+  eventType: string | null
+  verified: boolean
+  answeredWith: number
+  receivedAt: string
+  payload: unknown
+}

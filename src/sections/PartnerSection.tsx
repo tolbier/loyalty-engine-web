@@ -10,6 +10,7 @@ import { MemberList } from '../components/MemberList.tsx'
 import { PageLayout } from '../components/PageLayout.tsx'
 import { PartnerUsers } from '../components/PartnerUsers.tsx'
 import { Transactions } from '../components/Transactions.tsx'
+import { Webhooks } from '../components/Webhooks.tsx'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { pageFrom, TRANSACTIONS_PAGE, withPage } from './pageFrom.ts'
 
@@ -25,7 +26,8 @@ const BasePath = createContext('/partner')
 
 /**
  * The partner staff's section: the overview and the members, one member's
- * details, and the partner's API keys (API D47) and users (API D59).
+ * details, and the partner's API keys (API D47), users (API D59), and
+ * webhooks (API D62).
  * A partner user works for their partner at `/partner`; an operator works for
  * a partner they choose under its path, with a client that names it (API D52,
  * D60).
@@ -38,7 +40,8 @@ export function PartnerSection({ api, basePath = '/partner' }: Props) {
           Members
         </NavLink>{' '}
         <NavLink to={`${basePath}/api-keys`}>API keys</NavLink>{' '}
-        <NavLink to={`${basePath}/users`}>Users</NavLink>
+        <NavLink to={`${basePath}/users`}>Users</NavLink>{' '}
+        <NavLink to={`${basePath}/webhooks`}>Webhooks</NavLink>
       </nav>
       <Routes>
         <Route index element={<MembersRoute api={api} />} />
@@ -56,6 +59,20 @@ export function PartnerSection({ api, basePath = '/partner' }: Props) {
         <Route
           path="users"
           element={<PartnerUsers listPartnerUsers={api.listPartnerUsers} inviteUser={api.inviteUser} />}
+        />
+        <Route
+          path="webhooks"
+          element={
+            <Webhooks
+              getWebhookEndpoint={api.getWebhookEndpoint}
+              putWebhookEndpoint={api.putWebhookEndpoint}
+              rotateWebhookSecret={api.rotateWebhookSecret}
+              listWebhookEvents={api.listWebhookEvents}
+              getWebhookEvent={api.getWebhookEvent}
+              redeliverWebhookEvent={api.redeliverWebhookEvent}
+              listDemoDeliveries={api.listDemoDeliveries}
+            />
+          }
         />
       </Routes>
     </BasePath.Provider>

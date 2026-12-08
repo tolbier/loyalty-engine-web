@@ -7,6 +7,8 @@ import type {
   AuditEntry,
   Collection,
   CreatedApiKey,
+  DemoDelivery,
+  DetailedWebhookEvent,
   Enrolment,
   Entry,
   Health,
@@ -23,8 +25,17 @@ import type {
   Session,
   Transaction,
   Wallet,
+  WebhookAttempt,
+  WebhookEndpoint,
+  WebhookEvent,
 } from './types.ts'
-import { AUDIT_ACTIONS, AUDIT_ACTOR_TYPES, AUDIT_SUBJECT_TYPES, DISCREPANCY_KINDS } from './types.ts'
+import {
+  AUDIT_ACTIONS,
+  AUDIT_ACTOR_TYPES,
+  AUDIT_SUBJECT_TYPES,
+  DISCREPANCY_KINDS,
+  WEBHOOK_EVENT_STATUSES,
+} from './types.ts'
 
 /**
  * Parsers from JSON:API documents to the client's types. Each throws a
@@ -627,3 +638,96 @@ export function parseSessionDocument(body: unknown): Session {
 
 /** An answer whose document carries nothing the client needs, such as a 202 or a 204. */
 export function parseNothing(_body: unknown): void {}
+
+function boolean(value: unknown, what: string): boolean {
+  if (typeof value !== 'boolean') throw new FormatProblem(`${what} is not a boolean`)
+  return value
+}
+
+function nullableInteger(value: unknown, what: string): number | null {
+  return value === null ? null : integer(value, what)
+}
+
+function parseWebhookEndpointResource(value: unknown): WebhookEndpoint {
+  const data = resource(value, 'webhookEndpoints')
+  const attributes = object(data.attributes, 'webhook endpoint attributes')
+  return {
+    id: string(data.id, 'webhook endpoint id'),
+    url: string(attributes.url, 'webhook endpoint url'),
+    enabled: boolean(attributes.enabled, 'webhook endpoint enabled'),
+    demoReceiver: boolean(attributes.demoReceiver, 'webhook endpoint demoReceiver'),
+    insertedAt: string(attributes.insertedAt, 'webhook endpoint insertedAt'),
+    updatedAt: string(attributes.updatedAt, 'webhook endpoint updatedAt'),
+    secret: attributes.secret === undefined ? null : string(attributes.secret, 'webhook endpoint secret'),
+  }
+}
+
+/** The partner's webhook endpoint, with its secret only when it was just rotated (API D62). */
+export function parseWebhookEndpointDocument(body: unknown): WebhookEndpoint {
+  return parseWebhookEndpointResource(object(body, 'document').data)
+}
+
+function parseWebhookEventResource(value: unknown): { event: WebhookEvent; attributes: Json } {
+  const data = resource(value, 'webhookEvents')
+  const attributes = object(data.attributes, 'webhook event attributes')
+  return {
+    event: {
+      id: string(data.id, 'webhook event id'),
+      eventType: string(attributes.eventType, 'webhook event eventType'),
+      status: oneOf(WEBHOOK_EVENT_STATUSES, attributes.status, 'webhook event status'),
+      transactionId: string(attributes.transactionId, 'webhook event transactionId'),
+      insertedAt: string(attributes.insertedAt, 'webhook event insertedAt'),
+      updatedAt: string(attributes.updatedAt, 'webhook event updatedAt'),
+    },
+    attributes,
+  }
+}
+
+/** The partner's webhook events, newest first, a page at a time. */
+export function parseWebhookEventCollection(body: unknown): Collection<WebhookEvent> {
+  return parseCollection(object(body, 'document'), (value) => parseWebhookEventResource(value).event)
+}
+
+/** An event without its details, as a redelivery answers. */
+export function parseWebhookEventDocument(body: unknown): WebhookEvent {
+  return parseWebhookEventResource(object(body, 'document').data).event
+}
+
+function parseWebhookAttempt(value: unknown): WebhookAttempt {
+  const attempt = object(value, 'webhook attempt')
+  return {
+    number: integer(attempt.number, 'webhook attempt number'),
+    url: string(attempt.url, 'webhook attempt url'),
+    statusCode: nullableInteger(attempt.statusCode, 'webhook attempt statusCode'),
+    error: nullableString(attempt.error, 'webhook attempt error'),
+    durationMs: nullableInteger(attempt.durationMs, 'webhook attempt durationMs'),
+    attemptedAt: string(attempt.attemptedAt, 'webhook attempt attemptedAt'),
+  }
+}
+
+/** An event with its payload and its attempts. */
+export function parseDetailedWebhookEventDocument(body: unknown): DetailedWebhookEvent {
+  const { event, attributes } = parseWebhookEventResource(object(body, 'document').data)
+  return {
+    ...event,
+    payload: attributes.payload,
+    attempts: array(attributes.attempts, 'webhook event attempts').map(parseWebhookAttempt),
+  }
+}
+
+function parseDemoDelivery(value: unknown): DemoDelivery {
+  const delivery = object(value, 'demo delivery')
+  return {
+    webhookId: nullableString(delivery.webhookId, 'demo delivery webhookId'),
+    eventType: nullableString(delivery.eventType, 'demo delivery eventType'),
+    verified: boolean(delivery.verified, 'demo delivery verified'),
+    answeredWith: integer(delivery.answeredWith, 'demo delivery answeredWith'),
+    receivedAt: string(delivery.receivedAt, 'demo delivery receivedAt'),
+    payload: delivery.payload,
+  }
+}
+
+/** What the demo receiver took for a partner, newest first; a plain JSON list, not JSON:API. */
+export function parseDemoDeliveryList(body: unknown): DemoDelivery[] {
+  return array(object(body, 'document').data, 'data').map(parseDemoDelivery)
+}

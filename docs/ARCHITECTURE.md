@@ -148,6 +148,7 @@ access on its endpoints, which until then still answer without a session.
 | `TransactionHistory` | A page of a wallet's transactions, and the reversal form | `listWalletTransactions`, `reverseTransaction` |
 | `PartnerUsers` | The partner's users, oldest first, by email; a form that invites a colleague by email, says they will get an email to sign in, and reloads the list; a taken or invalid email shown on its field | `listPartnerUsers`, `inviteUser` |
 | `ApiKeys` | The partner's API keys with their prefix, last use, and status; a form that shows a new key's secret once; revocation after a confirmation; revoked keys hidden until *Show revoked* | `listApiKeys`, `createApiKey`, `revokeApiKey` |
+| `Webhooks` | The partner's webhook endpoint, the demo receiver by default, and what that receiver took; the secret shown once on rotation; the events, newest first, a page at a time, each with its attempts, and a failed one with its redelivery | `getWebhookEndpoint`, `putWebhookEndpoint`, `rotateWebhookSecret`, `listWebhookEvents`, `getWebhookEvent`, `redeliverWebhookEvent`, `listDemoDeliveries` |
 | `SessionBar` | Who is signed in and *Sign out*, or a *Sign in* link | `getCurrentUser`, `signOut` |
 | `SignInPage` | The link request form, or the sign-in of an opened link | `requestSignInLink`, `signIn` |
 
@@ -185,6 +186,28 @@ before sending, a `422` on `/data/attributes/email`, such as a taken email,
 shows on the field, and a success says the colleague will get an email to sign
 in and reloads the list. Both pages are offered wherever the section shows: to
 a partner user and to an operator managing a partner.
+
+Since step 8.1 the same navigation opens *Webhooks* at `/partner/webhooks`,
+for a partner user and an operator managing a partner (API D62):
+
+- The endpoint's form, from `GET /api/v1/webhook-endpoint`, sets it with a
+  `PUT`: *Use the demo receiver*, checked while the endpoint is the API's demo
+  receiver, every partner's default (API step 8.5), or the partner's own URL,
+  required before sending; and *Enabled*. Leaving the demo receiver for an own
+  URL also rotates the secret, since the demo receiver's was never shown, so
+  the partner gets one to verify its deliveries.
+- *Rotate secret*, after a confirmation, shows the new secret as a new API
+  key's: on screen, with a copy button and a warning, until the user says it
+  is stored; the cache never holds it.
+- While the endpoint is the demo receiver, *Received by the demo receiver*
+  lists what it took, from its `GET`, a plain JSON list kept in the API's
+  memory: when, which event, whether the signature was verified, and the
+  answer; *Refresh* reads it again.
+- *Events* lists the partner's events, newest first, a page at a time, with
+  their status. *Show* opens one's attempts, each with its endpoint's status
+  code or the error that left it without one; a failed event offers
+  *Redeliver*, which refreshes the webhooks' queries, so the list shows its
+  new status.
 
 Since step 5.7 the overview reads the partner's activity summary, `GET
 /api/v1/activity` (API steps 7.11 and 7.16, API D50), in one request: the
@@ -324,6 +347,7 @@ the cards, and the short tables:
 | *Audit log* | The entries | *Filters*: the partner |
 | *API keys* | The keys | The new key's form |
 | *Users* | The users | The invitation |
+| *Webhooks* | What the demo receiver took, the events | The endpoint's form and its secret |
 | A partner, for the operator | *Transactions* | The *Members* card, a card per program |
 
 `Dashboard` holds `Overview`, the figures, and `Transactions` lists the
@@ -405,6 +429,9 @@ already has the key, and refetches when the key is invalidated.
 | `['partner', scope, 'members', 'one', id, 'wallets', page]` | A page of a member's wallets | `listMemberWallets` |
 | `['partner', scope, 'users']` | The partner's users | `listPartnerUsers` |
 | `['partner', scope, 'apiKeys']` | The partner's API keys, without secrets | `listApiKeys` |
+| `['partner', scope, 'webhooks', 'endpoint']` | The partner's webhook endpoint, without its secret | `getWebhookEndpoint` |
+| `['partner', scope, 'webhooks', 'events', page]`, `['partner', scope, 'webhooks', 'event', id]` | A page of the webhook events, and one with its attempts, which a redelivery refreshes | `listWebhookEvents`, `getWebhookEvent` |
+| `['partner', scope, 'webhooks', 'demoDeliveries']` | What the demo receiver took | `listDemoDeliveries` |
 | `['partner', scope, 'programs']` | The partner's programs, up to 100 | `listPrograms` |
 | `['partner', scope, 'members', 'wallet', id, 'transactions', page]` | A page of a wallet's transactions | `listWalletTransactions` |
 
