@@ -978,6 +978,51 @@ describe('App', () => {
     expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument()
   })
 
+  it('lets an operator manage the webhooks of the partner it acts for, showing a secret only once', async () => {
+    const user = userEvent.setup()
+    const acme = { id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }
+    const base = fakeApi({ getAnyPartner: () => Promise.resolve(acme) })
+    const endpoint = {
+      id: 'p-1',
+      url: 'https://acme.example/hooks',
+      enabled: true,
+      demoReceiver: false,
+      insertedAt: '2026-12-08T10:00:00Z',
+      updatedAt: '2026-12-08T10:00:00Z',
+      secret: null,
+    }
+    const getWebhookEndpoint = vi.fn(() => Promise.resolve(endpoint))
+    const rotateWebhookSecret = vi.fn(() => Promise.resolve({ ...endpoint, secret: 'whsec_acme' }))
+    const scoped: ApiClient = {
+      ...base,
+      listMembers: () => Promise.resolve(emptyCollection()),
+      listPartnerUsers: () => Promise.resolve([]),
+      getWebhookEndpoint,
+      rotateWebhookSecret,
+      listWebhookEvents: () => Promise.resolve(emptyCollection()),
+    }
+    const forPartner = vi.fn(() => scoped)
+    renderAt('/operator/partners/p-1', { ...base, forPartner })
+
+    await user.click(await screen.findByRole('button', { name: 'Manage as Acme' }))
+    await user.click(await screen.findByRole('link', { name: 'Webhooks' }))
+
+    expect(await screen.findByLabelText('Endpoint URL')).toHaveValue('https://acme.example/hooks')
+    expect(forPartner).toHaveBeenCalledWith('p-1')
+    expect(getWebhookEndpoint).toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Rotate secret' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, rotate the secret' }))
+    expect(await screen.findByText('whsec_acme')).toBeInTheDocument()
+
+    // Leaving the view forgets the secret: the cache never held it.
+    await user.click(screen.getByRole('link', { name: 'Users' }))
+    await user.click(await screen.findByRole('link', { name: 'Webhooks' }))
+    expect(await screen.findByLabelText('Endpoint URL')).toBeInTheDocument()
+    expect(screen.queryByText('whsec_acme')).not.toBeInTheDocument()
+    expect(rotateWebhookSecret).toHaveBeenCalledOnce()
+  })
+
   it('sends an operator whose session expires in the Operator section to the sign-in page', async () => {
     renderAt(
       '/operator/partners',

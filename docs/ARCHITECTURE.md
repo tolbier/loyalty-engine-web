@@ -695,6 +695,18 @@ API D59): the action *Invited a user*, its subject *User* with the invited
 user's id, and their email as its details, without a link, since an invited
 user is not a member.
 
+Since step 8.2 the webhook views are covered over fake API functions.
+`Webhooks.test.tsx` covers the demo receiver as the default endpoint and what
+it took; an own URL, required before sending, which rotates the secret and
+shows it once until *I have stored it*; disabling the endpoint and rotating
+the secret after a confirmation; an event's attempts, with their status code
+or error; and the redelivery of a failed event, with its new status, or its
+error, leaving the event failed. `App.test.tsx` covers an operator managing
+the webhooks of the partner it acts for, through `api.forPartner(id)`, and a
+rotated secret gone after leaving the view and coming back, since the cache
+never holds it; its axe checks include the *Webhooks* view. The client's
+tests check each webhook request and parse each document.
+
 ## Code quality
 
 Biome lints and formats the code, configured in `biome.json` to match its

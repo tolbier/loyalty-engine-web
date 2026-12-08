@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../api/errors.ts'
 import type {
   Collection,
   DemoDelivery,
@@ -85,9 +86,11 @@ const receipt: DemoDelivery = {
 function setup({
   endpoint = demoEndpoint,
   events = [failed, delivered],
+  redeliverError,
 }: {
   endpoint?: WebhookEndpoint
   events?: WebhookEvent[]
+  redeliverError?: Error
 } = {}) {
   const user = userEvent.setup()
   let current = endpoint
@@ -112,6 +115,7 @@ function setup({
       ),
     ),
     redeliverWebhookEvent: vi.fn((id: string) => {
+      if (redeliverError) return Promise.reject(redeliverError)
       shown = shown.map((event) => (event.id === id ? { ...event, status: 'pending' as const } : event))
       return Promise.resolve({ ...failed, status: 'pending' as const })
     }),
@@ -209,5 +213,19 @@ describe('Webhooks', () => {
 
     expect(api.redeliverWebhookEvent).toHaveBeenCalledWith('evt_1')
     expect(await within(await eventsTable()).findByText('Pending')).toBeInTheDocument()
+  })
+
+  it('says why a redelivery failed, and keeps the event failed', async () => {
+    const conflict = new ApiError(409, [
+      { status: 409, code: 'not_failed', title: 'Conflict', detail: 'Only a failed event is redelivered' },
+    ])
+    const { user } = setup({ redeliverError: conflict })
+
+    const failedRow = within(await eventsTable()).getAllByRole('row')[1] as HTMLElement
+    await user.click(within(failedRow).getByRole('button', { name: 'Attempts of evt_1' }))
+    await user.click(await screen.findByRole('button', { name: 'Redeliver evt_1' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not redeliver the event')
+    expect(within(await eventsTable()).getByText('Failed')).toBeInTheDocument()
   })
 })
