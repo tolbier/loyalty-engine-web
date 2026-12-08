@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NetworkError } from '../api/errors.ts'
 import type { ApiKey, CreatedApiKey } from '../api/types.ts'
+import { cachedData } from '../test/cachedData.ts'
 import { renderWithQueries } from '../test/renderWithQueries.tsx'
 import { ApiKeys } from './ApiKeys.tsx'
 
@@ -32,8 +33,10 @@ function setup({
   const list = vi.fn(listApiKeys)
   const create = vi.fn(createApiKey)
   const revoke = vi.fn(revokeApiKey)
-  renderWithQueries(<ApiKeys listApiKeys={list} createApiKey={create} revokeApiKey={revoke} />)
-  return { user, list, create, revoke }
+  const { client } = renderWithQueries(
+    <ApiKeys listApiKeys={list} createApiKey={create} revokeApiKey={revoke} />,
+  )
+  return { user, list, create, revoke, client }
 }
 
 const keysTable = () => screen.findByRole('table', { name: 'API keys' })
@@ -79,8 +82,8 @@ describe('ApiKeys', () => {
     expect(await screen.findByText('No API keys yet.')).toBeInTheDocument()
   })
 
-  it('creates a key and shows its secret once, with a warning to store it', async () => {
-    const { user, create, list } = setup()
+  it('creates a key and shows its secret once, with a warning to store it, keeping it in no cache', async () => {
+    const { user, create, list, client } = setup()
     await keysTable()
 
     await user.type(screen.getByLabelText('Name'), ' Till ')
@@ -92,6 +95,7 @@ describe('ApiKeys', () => {
     expect(shown).toHaveTextContent('Copy it now: it will not be shown again.')
     expect(list).toHaveBeenCalledTimes(2)
     expect(screen.getByLabelText('Name')).toHaveValue('')
+    expect(cachedData(client)).not.toContain('le_live_def_s3cr3t')
 
     await user.click(screen.getByRole('button', { name: 'I have stored it' }))
     expect(screen.queryByText('le_live_def_s3cr3t')).not.toBeInTheDocument()

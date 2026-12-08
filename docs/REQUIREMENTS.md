@@ -335,7 +335,7 @@ Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
   time, with their status and attempts; and redeliver a failed event.
 - [x] **8.2** Test the webhook views: the secret shown once, the attempts of
   an event, and the redelivery of a failed one.
-- [ ] **8.3** Show a one-time secret, a new API key's or a rotated webhook
+- [x] **8.3** Show a one-time secret, a new API key's or a rotated webhook
   secret, from one shared component, and keep it out of the query and
   mutation caches; share the views' time format.
 - [ ] **8.4** Reset the managed partner's views when an operator changes

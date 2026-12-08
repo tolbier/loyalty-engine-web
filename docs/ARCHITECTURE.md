@@ -168,7 +168,10 @@ Since step 5.5 a partner user also opens the partner's API keys at
 `/partner/api-keys`, from the section's own navigation, which an operator does
 not get, since the API answers `403` `partner_user_required` to a user of no
 partner (API D47). A new key's secret stays on screen, with a copy button and a
-warning, until the user says it is stored; the cache and the list never hold it.
+warning, until the user says it is stored, in `OneTimeSecret`, the component
+that shows a rotated webhook secret too. Since step 8.3 the mutation hands the
+secret to the component's state and keeps the key without it, so neither the
+query nor the mutation cache, nor the list, ever holds it.
 Revoking asks for a confirmation in the key's row, and a revoked key stays
 listed with its date, hidden until the user checks *Show revoked*.
 
@@ -197,8 +200,8 @@ for a partner user and an operator managing a partner (API D62):
   URL also rotates the secret, since the demo receiver's was never shown, so
   the partner gets one to verify its deliveries.
 - *Rotate secret*, after a confirmation, shows the new secret as a new API
-  key's: on screen, with a copy button and a warning, until the user says it
-  is stored; the cache never holds it.
+  key's, in `OneTimeSecret`, until the user says it is stored; the mutation
+  keeps the endpoint without it, so no cache holds it.
 - While the endpoint is the demo receiver, *Received by the demo receiver*
   lists what it took, kept in the API's memory, from `GET
   /api/v1/demo-receiver/deliveries`, which only the partner's users and
