@@ -356,6 +356,9 @@ Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
   its heading, instead of in a side column, so the table has the page's width.
 - [x] **8.11** Wrap the audit log's *Subject* and *Details*, with *Details*
   at most `24rem` wide, so the table needs no horizontal scroll.
+- [x] **8.12** Show a new API key above the keys, instead of in the side
+  column, with curl examples of every task of the partner's API, until the
+  user says the key is stored.
 
 Acceptance: a partner user sets its endpoint, sees why a delivery failed, and
 redelivers it; no secret outlives its view, and no partner's data shows for

@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { ApiError } from '../api/errors.ts'
 import type { ApiKey, CreatedApiKey } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
+import { ApiKeyExamples } from './ApiKeyExamples.tsx'
 import { describeError } from './describeError.ts'
 import { OneTimeSecret } from './OneTimeSecret.tsx'
 import { PageLayout } from './PageLayout.tsx'
@@ -35,14 +36,17 @@ function nameErrorFrom(error: unknown): string | null {
 
 /**
  * The partner's API keys, for its systems (API D47): the list, without
- * secrets, a form that creates a key and shows its secret only once, and the
- * revocation of a key after a confirmation.
+ * secrets, a form that creates a key, whose secret shows only once above the
+ * list, with curl examples of the partner's API, and the revocation of a key
+ * after a confirmation.
  */
 export function ApiKeys({ listApiKeys, createApiKey, revokeApiKey }: Props) {
   const queryClient = useQueryClient()
   const cacheKeys = usePartnerKeys()
   const apiKeys = useQuery({ queryKey: cacheKeys.apiKeys, queryFn: listApiKeys })
   const refresh = () => queryClient.invalidateQueries({ queryKey: cacheKeys.apiKeys })
+  // A new key with its secret, until the user says it is stored; never cached.
+  const [shown, setShown] = useState<CreatedApiKey | null>(null)
 
   return (
     <section aria-labelledby="api-keys-heading">
@@ -51,7 +55,13 @@ export function ApiKeys({ listApiKeys, createApiKey, revokeApiKey }: Props) {
       {apiKeys.isPending && <p>Loading API keys…</p>}
       {apiKeys.isError && <p role="alert">{loadError(apiKeys.error)}</p>}
       {apiKeys.isSuccess && (
-        <PageLayout side={<NewApiKey createApiKey={createApiKey} onCreated={refresh} />}>
+        <PageLayout side={<NewApiKey createApiKey={createApiKey} onSecret={setShown} onCreated={refresh} />}>
+          {shown && (
+            <div className="new-api-key">
+              <OneTimeSecret label={`Key ${shown.name}`} secret={shown.key} onStored={() => setShown(null)} />
+              <ApiKeyExamples secret={shown.key} />
+            </div>
+          )}
           <ApiKeyTable apiKeys={apiKeys.data} revokeApiKey={revokeApiKey} onRevoked={refresh} />
         </PageLayout>
       )}
@@ -59,20 +69,24 @@ export function ApiKeys({ listApiKeys, createApiKey, revokeApiKey }: Props) {
   )
 }
 
-type NewApiKeyProps = { createApiKey: Props['createApiKey']; onCreated: () => void }
+type NewApiKeyProps = {
+  createApiKey: Props['createApiKey']
+  /** Shows a created key with its secret, or nothing while another is created. */
+  onSecret: (created: CreatedApiKey | null) => void
+  onCreated: () => void
+}
 
-/** Creates a key and shows its secret until the user says it is stored. */
-function NewApiKey({ createApiKey, onCreated }: NewApiKeyProps) {
+/** Creates a key and hands its secret to the page, to show above the keys. */
+function NewApiKey({ createApiKey, onSecret, onCreated }: NewApiKeyProps) {
   const [name, setName] = useState('')
   const [nameError, setNameError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
-  const [shown, setShown] = useState<CreatedApiKey | null>(null)
   const creation = useMutation({
-    // The secret goes to this component's state only: the mutation keeps the
-    // key without it, so no cache holds it.
+    // The secret goes to the page's state only: the mutation keeps the key
+    // without it, so no cache holds it.
     mutationFn: async (name: string): Promise<ApiKey> => {
       const created = await createApiKey(name)
-      setShown(created)
+      onSecret(created)
       const { key: _secret, ...apiKey } = created
       return apiKey
     },
@@ -94,7 +108,7 @@ function NewApiKey({ createApiKey, onCreated }: NewApiKeyProps) {
 
     const trimmed = name.trim()
     setFormError(null)
-    setShown(null)
+    onSecret(null)
     if (!trimmed) return setNameError('Name is required.')
     if ([...trimmed].length > MAX_NAME_LENGTH)
       return setNameError(`Name must be at most ${MAX_NAME_LENGTH} characters.`)
@@ -126,9 +140,6 @@ function NewApiKey({ createApiKey, onCreated }: NewApiKeyProps) {
         </button>
       </form>
       {formError && <p role="alert">{formError}</p>}
-      {shown && (
-        <OneTimeSecret label={`Key ${shown.name}`} secret={shown.key} onStored={() => setShown(null)} />
-      )}
     </>
   )
 }
