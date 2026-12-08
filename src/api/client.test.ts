@@ -1307,8 +1307,8 @@ describe('webhooks', () => {
     expect(fetch.mock.calls[1]?.[1]?.method).toBe('POST')
   })
 
-  it('lists what the demo receiver received for the partner', async () => {
-    const delivery = {
+  it('lists what the demo receiver received for the partner, for an operator too', async () => {
+    const attributes = {
       webhookId: 'evt_1',
       eventType: 'transaction.earned',
       verified: true,
@@ -1316,9 +1316,14 @@ describe('webhooks', () => {
       receivedAt: '2026-12-08T10:00:05Z',
       payload: { id: 'evt_1' },
     }
-    const { api, fetch } = clientReturning(jsonApiResponse(200, { data: [delivery] }))
+    const resource = { type: 'demoDeliveries', id: 'd-1', attributes }
+    const { api, fetch } = clientReturning(jsonApiResponse(200, { data: [resource] }))
 
-    expect(await api.listDemoDeliveries('p-1')).toEqual([delivery])
-    expect(fetch.mock.calls[0]?.[0]).toBe('http://api.test/api/demo/webhook-receiver/p-1')
+    expect(await api.listDemoDeliveries()).toEqual([{ id: 'd-1', ...attributes }])
+    expect(fetch.mock.calls[0]?.[0]).toBe('http://api.test/api/v1/demo-receiver/deliveries')
+
+    fetch.mockResolvedValueOnce(jsonApiResponse(200, { data: [] }))
+    await api.forPartner('p-1').listDemoDeliveries()
+    expect(new Headers(fetch.mock.calls[1]?.[1]?.headers).get('X-Partner-Id')).toBe('p-1')
   })
 })

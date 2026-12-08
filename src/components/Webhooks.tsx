@@ -23,7 +23,7 @@ type Props = {
   listWebhookEvents: (page?: Page) => Promise<Collection<WebhookEvent>>
   getWebhookEvent: (id: string) => Promise<DetailedWebhookEvent>
   redeliverWebhookEvent: (id: string) => Promise<WebhookEvent>
-  listDemoDeliveries: (partnerId: string) => Promise<DemoDelivery[]>
+  listDemoDeliveries: () => Promise<DemoDelivery[]>
 }
 
 const EVENTS_PAGE_SIZE = 20
@@ -62,9 +62,7 @@ export function Webhooks(props: Props) {
             />
           }
         >
-          {endpoint.data.demoReceiver && (
-            <DemoDeliveries partnerId={endpoint.data.id} listDemoDeliveries={props.listDemoDeliveries} />
-          )}
+          {endpoint.data.demoReceiver && <DemoDeliveries listDemoDeliveries={props.listDemoDeliveries} />}
           <EventList
             listWebhookEvents={props.listWebhookEvents}
             getWebhookEvent={props.getWebhookEvent}
@@ -209,14 +207,14 @@ function EndpointSettings({ endpoint, putWebhookEndpoint, rotateWebhookSecret }:
   )
 }
 
-type DemoDeliveriesProps = { partnerId: string; listDemoDeliveries: Props['listDemoDeliveries'] }
+type DemoDeliveriesProps = { listDemoDeliveries: Props['listDemoDeliveries'] }
 
 /** What the demo receiver took, newest first, as it checked and answered each delivery. */
-function DemoDeliveries({ partnerId, listDemoDeliveries }: DemoDeliveriesProps) {
+function DemoDeliveries({ listDemoDeliveries }: DemoDeliveriesProps) {
   const keys = usePartnerKeys().webhooks
   const deliveries = useQuery({
     queryKey: keys.demoDeliveries,
-    queryFn: () => listDemoDeliveries(partnerId),
+    queryFn: () => listDemoDeliveries(),
   })
 
   return (
@@ -245,8 +243,7 @@ function DemoDeliveries({ partnerId, listDemoDeliveries }: DemoDeliveriesProps) 
               </thead>
               <tbody>
                 {deliveries.data.map((delivery) => (
-                  // A retried delivery repeats its id, but not when it arrived.
-                  <tr key={`${delivery.webhookId}-${delivery.receivedAt}`}>
+                  <tr key={delivery.id}>
                     <td>{formatTime(delivery.receivedAt)}</td>
                     <td>{delivery.eventType ?? 'Unknown'}</td>
                     <td>{delivery.verified ? 'Verified' : 'Invalid'}</td>

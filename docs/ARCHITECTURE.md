@@ -200,9 +200,10 @@ for a partner user and an operator managing a partner (API D62):
   key's: on screen, with a copy button and a warning, until the user says it
   is stored; the cache never holds it.
 - While the endpoint is the demo receiver, *Received by the demo receiver*
-  lists what it took, from its `GET`, a plain JSON list kept in the API's
-  memory: when, which event, whether the signature was verified, and the
-  answer; *Refresh* reads it again.
+  lists what it took, kept in the API's memory, from `GET
+  /api/v1/demo-receiver/deliveries`, which only the partner's users and
+  operators acting for it read (API step 8.8): when, which event, whether the
+  signature was verified, and the answer; *Refresh* reads it again.
 - *Events* lists the partner's events, newest first, a page at a time, with
   their status. *Show* opens one's attempts, each with its endpoint's status
   code or the error that left it without one; a failed event offers

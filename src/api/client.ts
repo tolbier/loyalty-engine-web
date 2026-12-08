@@ -310,9 +310,10 @@ function createApiMethods(
         method: 'POST',
       }),
 
-    // What the demo receiver took for the partner, kept in the API's memory (API step 8.5).
-    listDemoDeliveries: (partnerId: string): Promise<DemoDelivery[]> =>
-      request(`/api/demo/webhook-receiver/${encodeURIComponent(partnerId)}`, parseDemoDeliveryList),
+    // What the demo receiver took for the partner, kept in the API's memory, which only the
+    // partner reads (API step 8.8).
+    listDemoDeliveries: (): Promise<DemoDelivery[]> =>
+      request('/api/v1/demo-receiver/deliveries', parseDemoDeliveryList),
 
     // Sign-in with magic links (API D42): the session lives in the API's cookie.
     requestSignInLink: (email: string): Promise<void> =>

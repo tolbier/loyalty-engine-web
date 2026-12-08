@@ -345,7 +345,7 @@ Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
   expired, and when a `/me` sent before signing in answers after it.
 - [ ] **8.6** Split the JSON:API parsers by capability, ledger, identity,
   operator, and webhooks, over one module of shared helpers.
-- [ ] **8.7** Read the demo receiver's deliveries from the API's new
+- [x] **8.7** Read the demo receiver's deliveries from the API's new
   authenticated route (API step 8.8).
 
 Acceptance: a partner user sets its endpoint, sees why a delivery failed, and
