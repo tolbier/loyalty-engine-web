@@ -13,10 +13,16 @@ export function shouldRetry(failureCount: number, error: unknown): boolean {
 
 const isUnauthenticated = (error: unknown) => error instanceof ApiError && error.status === 401
 
+// A sign-in link that is invalid or expired answers 401 too, but says nothing
+// of the session the user may already have.
+const isInvalidSignInLink = (error: unknown) =>
+  error instanceof ApiError && error.errors.some((e) => e.code === 'invalid_sign_in_link')
+
 /**
  * The app's cache of server state. Writes are never retried on their own. A
  * `401` of a signed-in user's request means the session expired: the cache
- * drops it with its data, so the sections send the user to sign in.
+ * drops it with its data, so the sections send the user to sign in. An invalid
+ * sign-in link's `401` leaves the session alone.
  */
 export function createQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
@@ -27,7 +33,7 @@ export function createQueryClient(): QueryClient {
     }),
     mutationCache: new MutationCache({
       onError: (error) => {
-        if (isUnauthenticated(error)) endSession()
+        if (isUnauthenticated(error) && !isInvalidSignInLink(error)) endSession()
       },
     }),
     defaultOptions: {

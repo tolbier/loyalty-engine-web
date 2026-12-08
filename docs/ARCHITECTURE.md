@@ -536,12 +536,15 @@ sequenceDiagram
 - `useSession` reads `GET /api/v1/me` once into `queryKeys.session`: the
   session, `null` on a `401`, or an error, which the bar shows as neither
   signed in nor out. Signing in and out set that entry, without another read,
-  with `replaceSession`, which first drops every other query: each user
-  reaches only their partner's data (API D45), so none of it outlives the
-  session (D21).
+  with `replaceSession`, which first cancels a `/me` still in flight, so its
+  late answer cannot undo a sign-in (step 8.5), and drops every other query:
+  each user reaches only their partner's data (API D45), so none of it
+  outlives the session (D21).
 - A `401` of any other read or write of a signed-in user means the session
   expired: the query client's caches call `replaceSession` with `null`, and
-  the section's guard sends the user to `/sign-in` (D21).
+  the section's guard sends the user to `/sign-in` (D21). An invalid or
+  expired sign-in link's `401`, `invalid_sign_in_link`, keeps the session
+  and only shows its error, since step 8.5.
 - The CSRF token comes in the session and goes in `X-CSRF-Token` on every
   write: the API client remembers the token of the last session it read, from
   `/me` or signing in, sends it on every request that is not a `GET`, since

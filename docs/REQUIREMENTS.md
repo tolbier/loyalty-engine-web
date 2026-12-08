@@ -341,7 +341,7 @@ Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
 - [x] **8.4** Reset the managed partner's views when an operator changes
   partner, keying its section by the partner, so no form or secret of one
   partner shows or is saved for another.
-- [ ] **8.5** Keep a valid session when a sign-in link is invalid or
+- [x] **8.5** Keep a valid session when a sign-in link is invalid or
   expired, and when a `/me` sent before signing in answers after it.
 - [ ] **8.6** Split the JSON:API parsers by capability, ledger, identity,
   operator, and webhooks, over one module of shared helpers.
