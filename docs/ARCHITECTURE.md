@@ -190,6 +190,9 @@ open, until the user says it is stored, which goes back to the list. That
 page's state, not a cache, holds the secret, so a reload loses it. Since
 step 8.14 *How to call the API*, a link beside *Create key*, opens the same
 examples at `api-keys/help`, in `ApiKeysHelp`, with the key to fill in.
+Since step 8.16 the keys' page also links, in a new tab, to the partner API's
+reference and its OpenAPI document, which the API serves at `/api/docs` and
+`/api/openapi` (API D63).
 
 Revoking asks for a confirmation in the key's row, and a revoked key stays
 listed with its date, hidden until the user checks *Show revoked*. Since step
@@ -375,7 +378,7 @@ the cards, and the short tables:
 | A member | The transactions | The wallets, the points form |
 | The operator's *Members* | The members | *Filters*: the search by email |
 | *Audit log* | The partner filter, above the entries | — |
-| *API keys* | The keys, with *Create key* and *How to call the API* | — |
+| *API keys* | The keys, with *Create key*, *How to call the API*, and the API's reference | — |
 | *Users* | The users | The invitation |
 | *Webhooks* | What the demo receiver took, the events | The endpoint's form and its secret |
 | A partner, for the operator | *Transactions* | The *Members* card, a card per program |
