@@ -9,6 +9,8 @@ import type {
   AuditEntry,
   Collection,
   Member,
+  MemberAccount,
+  MemberMovement,
   OperatorMember,
   OperatorPartner,
   Page,
@@ -91,6 +93,18 @@ const partnerApi = (overrides: Partial<ApiClient> = {}) =>
 const noPages = { first: null, prev: null, next: null, last: null }
 const emptyCollection = <T,>(): Collection<T> => ({ items: [], total: 0, pages: noPages })
 const ada: Member = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
+
+/** A fake API whose session is a member's, who opens the Wallet section. */
+const memberApi = (overrides: Partial<ApiClient> = {}) =>
+  fakeApi({
+    getCurrentUser: () => Promise.resolve(sessionWith(['member'])),
+    listOwnAccounts: () =>
+      Promise.resolve<MemberAccount[]>([
+        { partnerName: 'Acme', programName: 'Acme Points', currency: 'ACME', balance: 40 },
+      ]),
+    listOwnMovements: () => Promise.resolve(emptyCollection<MemberMovement>()),
+    ...overrides,
+  })
 
 /** The members list, apart from the overview that also names members. */
 const membersList = () => screen.findByRole('region', { name: 'Members' })
@@ -635,6 +649,56 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Section not available' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Partner' })).not.toBeInTheDocument()
     expect(listMembers).not.toHaveBeenCalled()
+  })
+
+  it('opens the Wallet section to a member from the root URL, with their own balances and history', async () => {
+    const listOwnMovements = vi.fn(() => Promise.resolve(emptyCollection<MemberMovement>()))
+    const { container } = renderAt('/', memberApi({ listOwnMovements }))
+
+    expect(await screen.findByRole('heading', { name: 'Balances' })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Sections' })
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Wallet'])
+    expect(await screen.findByText('40 ACME')).toBeInTheDocument()
+    expect(await screen.findByText('No movements yet.')).toBeInTheDocument()
+    expect(within(await sideColumn(container)).getByRole('heading', { name: 'Balances' })).toBeInTheDocument()
+    expect(listOwnMovements).toHaveBeenCalledWith(undefined)
+  })
+
+  it("keeps the Wallet's history page in the URL", async () => {
+    const listOwnMovements = vi.fn(() => Promise.resolve(emptyCollection<MemberMovement>()))
+    renderAt('/wallet?page=2&size=5', memberApi({ listOwnMovements }))
+
+    await waitFor(() => expect(listOwnMovements).toHaveBeenCalledWith({ number: 2, size: 5 }))
+  })
+
+  it('keeps a user who is not a member out of the Wallet section, without loading anything of a member', async () => {
+    const listOwnAccounts = vi.fn(() => Promise.resolve<MemberAccount[]>([]))
+    const listOwnMovements = vi.fn(() => Promise.resolve(emptyCollection<MemberMovement>()))
+    renderAt('/wallet', partnerApi({ listOwnAccounts, listOwnMovements }))
+
+    expect(await screen.findByRole('heading', { name: 'Section not available' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Wallet' })).not.toBeInTheDocument()
+    expect(listOwnAccounts).not.toHaveBeenCalled()
+    expect(listOwnMovements).not.toHaveBeenCalled()
+  })
+
+  it('shows both sections to an operator who is also a member', async () => {
+    renderAt(
+      '/wallet',
+      memberApi({ getCurrentUser: () => Promise.resolve(sessionWith(['operator', 'member'])) }),
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Balances' })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Sections' })
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Operator', 'Wallet'])
   })
 
   it('tells a user without roles that no section is open to them', async () => {
@@ -1191,6 +1255,7 @@ describe('App', () => {
           listWebhookEvents: () => Promise.resolve(emptyCollection()),
         }),
     ],
+    ['/wallet', 'Balances', () => memberApi()],
     ['/sign-in', 'Sign in', () => fakeApi({ getCurrentUser: signedOut })],
   ]
 

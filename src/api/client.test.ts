@@ -1465,3 +1465,86 @@ describe('webhooks', () => {
     expect(new Headers(fetch.mock.calls[1]?.[1]?.headers).get('X-Partner-Id')).toBe('p-1')
   })
 })
+
+describe("the member's own wallet", () => {
+  it("requests the signed-in member's balances, naming no member, and parses them", async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: [
+          {
+            type: 'memberAccounts',
+            id: 'a-1',
+            attributes: { partnerName: 'Acme', programName: 'Acme Points', currency: 'ACME', balance: 40 },
+          },
+        ],
+        links: { self: '/api/v1/me/wallets' },
+      }),
+    )
+
+    expect(await api.listOwnAccounts()).toEqual([
+      { partnerName: 'Acme', programName: 'Acme Points', currency: 'ACME', balance: 40 },
+    ])
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/me/wallets')
+  })
+
+  it("requests a page of the signed-in member's movements and parses them", async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: [
+          {
+            type: 'memberMovements',
+            id: 't-2',
+            attributes: {
+              kind: 'reversal',
+              amount: 20,
+              partnerName: 'Acme',
+              programName: 'Acme Points',
+              currency: 'ACME',
+              reason: 'refund',
+              insertedAt: '2026-12-09T10:00:00Z',
+            },
+          },
+        ],
+        links: {
+          first: '/api/v1/me/transactions?page[number]=1&page[size]=1',
+          prev: null,
+          next: '/api/v1/me/transactions?page[number]=2&page[size]=1',
+          last: '/api/v1/me/transactions?page[number]=2&page[size]=1',
+        },
+        meta: { total: 2 },
+      }),
+    )
+
+    const page = await api.listOwnMovements({ number: 1, size: 1 })
+
+    expect(fetch.mock.calls[0]![0]).toBe(
+      'http://api.test/api/v1/me/transactions?page%5Bnumber%5D=1&page%5Bsize%5D=1',
+    )
+    expect(page.total).toBe(2)
+    expect(page.pages.next).toEqual({ number: 2, size: 1 })
+    expect(page.items).toEqual([
+      {
+        id: 't-2',
+        kind: 'reversal',
+        amount: 20,
+        partnerName: 'Acme',
+        programName: 'Acme Points',
+        currency: 'ACME',
+        reason: 'refund',
+        insertedAt: '2026-12-09T10:00:00Z',
+      },
+    ])
+  })
+
+  it('rejects a movement of an unknown kind', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: [{ type: 'memberMovements', id: 't-1', attributes: { kind: 'gift' } }],
+        links: {},
+        meta: { total: 1 },
+      }),
+    )
+
+    await expect(api.listOwnMovements()).rejects.toBeInstanceOf(ResponseFormatError)
+  })
+})
