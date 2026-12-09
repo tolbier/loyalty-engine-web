@@ -398,6 +398,9 @@ Starts after the API serves members (API section 9).
 - [x] **9.1** Add the Wallet section, `/wallet`, for members: their balances
   in every program and their history, a page at a time.
 - [x] **9.2** Test the wallet views and that a member sees only their own data.
+- [x] **9.3** Let a member add another email from the Wallet section and
+  verify it on `/verify-email`, to see the points a partner keeps under it
+  (API step 9.4).
 
 Acceptance: a signed-in member sees their balances and history in every
 program.

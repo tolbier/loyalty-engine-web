@@ -1548,3 +1548,30 @@ describe("the member's own wallet", () => {
     await expect(api.listOwnMovements()).rejects.toBeInstanceOf(ResponseFormatError)
   })
 })
+
+describe("the member's other emails", () => {
+  it('sends another email of the member to /me/emails', async () => {
+    const { api, fetch } = clientReturning(jsonApiResponse(202, { meta: { message: 'sent' } }))
+
+    await api.addOwnEmail('ada@work.example')
+
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/me/emails')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(String(init?.body))).toEqual({
+      data: { type: 'emails', attributes: { email: 'ada@work.example' } },
+    })
+  })
+
+  it("sends a verification link's token to /email-verifications", async () => {
+    const { api, fetch } = clientReturning(new Response(null, { status: 204 }))
+
+    await api.verifyEmail('secret-1')
+
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/email-verifications')
+    expect(JSON.parse(String(init?.body))).toEqual({
+      data: { type: 'emailVerifications', attributes: { token: 'secret-1' } },
+    })
+  })
+})
