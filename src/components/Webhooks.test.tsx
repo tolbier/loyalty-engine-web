@@ -19,6 +19,7 @@ const demoEndpoint: WebhookEndpoint = {
   url: 'http://api.test/api/demo/webhook-receiver/p-1',
   enabled: true,
   demoReceiver: true,
+  demoFailureRate: 0,
   insertedAt: '2026-12-08T10:00:00Z',
   updatedAt: '2026-12-08T10:00:00Z',
   secret: null,
@@ -28,6 +29,7 @@ const ownEndpoint: WebhookEndpoint = {
   ...demoEndpoint,
   url: 'https://shop.example/hooks',
   demoReceiver: false,
+  demoFailureRate: 0,
 }
 
 const failed: WebhookEvent = {
@@ -172,6 +174,32 @@ describe('Webhooks', () => {
 
     expect(screen.getByText('URL is required.')).toBeInTheDocument()
     expect(api.putWebhookEndpoint).not.toHaveBeenCalled()
+  })
+
+  it("sets the demo receiver's failure rate, shown only for it, from 0 to 100", async () => {
+    const { user, api } = setup({ endpoint: { ...demoEndpoint, demoFailureRate: 20 } })
+
+    const rate = await screen.findByLabelText('Failure rate (%)')
+    expect(rate).toHaveValue(20)
+
+    await user.clear(rate)
+    await user.type(rate, '101')
+    await user.click(screen.getByRole('button', { name: 'Save endpoint' }))
+    expect(screen.getByText('Enter a whole number from 0 to 100.')).toBeInTheDocument()
+    expect(rate).toHaveAttribute('aria-invalid', 'true')
+    expect(api.putWebhookEndpoint).not.toHaveBeenCalled()
+
+    await user.clear(rate)
+    await user.type(rate, '50')
+    await user.click(screen.getByRole('button', { name: 'Save endpoint' }))
+    expect(api.putWebhookEndpoint).toHaveBeenCalledWith({
+      enabled: true,
+      demoReceiver: true,
+      demoFailureRate: 50,
+    })
+
+    await user.click(screen.getByLabelText('Use the demo receiver'))
+    expect(screen.queryByLabelText('Failure rate (%)')).not.toBeInTheDocument()
   })
 
   it('disables the endpoint, and rotates the secret after a confirmation', async () => {

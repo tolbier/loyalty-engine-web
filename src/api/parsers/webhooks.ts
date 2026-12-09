@@ -34,6 +34,7 @@ function parseWebhookEndpointResource(value: unknown): WebhookEndpoint {
     url: string(attributes.url, 'webhook endpoint url'),
     enabled: boolean(attributes.enabled, 'webhook endpoint enabled'),
     demoReceiver: boolean(attributes.demoReceiver, 'webhook endpoint demoReceiver'),
+    demoFailureRate: integer(attributes.demoFailureRate, 'webhook endpoint demoFailureRate'),
     insertedAt: string(attributes.insertedAt, 'webhook endpoint insertedAt'),
     updatedAt: string(attributes.updatedAt, 'webhook endpoint updatedAt'),
     secret: attributes.secret === undefined ? null : string(attributes.secret, 'webhook endpoint secret'),

@@ -1341,6 +1341,7 @@ const endpointResource = {
     url: 'https://shop.example/hooks',
     enabled: true,
     demoReceiver: false,
+    demoFailureRate: 0,
     insertedAt: '2026-12-08T10:00:00Z',
     updatedAt: '2026-12-08T10:00:00Z',
   },

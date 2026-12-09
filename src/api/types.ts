@@ -317,13 +317,16 @@ export type Session = {
 /**
  * A partner's webhook endpoint (API D62), one per partner, whose id is the
  * partner's. Its secret comes only when it is rotated; `demoReceiver` tells
- * whether it is the demo receiver, every partner's default (API step 8.5).
+ * whether it is the demo receiver, every partner's default (API step 8.5),
+ * and `demoFailureRate` which percentage of the deliveries it fails at random,
+ * 0 for the partner's own URL (API step 8.25).
  */
 export type WebhookEndpoint = {
   id: string
   url: string
   enabled: boolean
   demoReceiver: boolean
+  demoFailureRate: number
   insertedAt: string
   updatedAt: string
   /** The `whsec_` secret, only in the answer to a rotation. */
@@ -331,7 +334,13 @@ export type WebhookEndpoint = {
 }
 
 /** The endpoint's changes a partner user sends; the API keeps what is left out. */
-export type WebhookEndpointChange = { url?: string; enabled?: boolean; demoReceiver?: boolean }
+export type WebhookEndpointChange = {
+  url?: string
+  enabled?: boolean
+  demoReceiver?: boolean
+  /** With `demoReceiver: true`, the percentage of deliveries it fails, from 0 to 100. */
+  demoFailureRate?: number
+}
 
 export const WEBHOOK_EVENT_STATUSES = ['pending', 'delivered', 'failed'] as const
 

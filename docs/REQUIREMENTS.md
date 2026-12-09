@@ -383,6 +383,9 @@ Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
   `docs/DEVELOPMENT.md`.
 - [x] **8.21** Go to the page at once with the page field's arrows and arrow
   keys again in Firefox, which marks their steps as `insertReplacementText`.
+- [x] **8.22** Set the demo receiver's failure rate in the endpoint form, so
+  it fails that share of the deliveries and the retries can be tried by hand
+  (API step 8.25).
 
 Acceptance: a partner user sets its endpoint, sees why a delivery failed, and
 redelivers it; no secret outlives its view, and no partner's data shows for

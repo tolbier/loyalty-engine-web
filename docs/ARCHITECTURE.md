@@ -228,9 +228,13 @@ for a partner user and an operator managing a partner (API D62):
 - The endpoint's form, from `GET /api/v1/webhook-endpoint`, sets it with a
   `PUT`: *Use the demo receiver*, checked while the endpoint is the API's demo
   receiver, every partner's default (API step 8.5), or the partner's own URL,
-  required before sending; and *Enabled*. Leaving the demo receiver for an own
-  URL also rotates the secret, since the demo receiver's was never shown, so
-  the partner gets one to verify its deliveries.
+  required before sending; and *Enabled*. Since step 8.22, while *Use the
+  demo receiver* is checked, *Failure rate (%)* shows the endpoint's
+  `demoFailureRate` and sends it, a whole number from 0 to 100 checked before
+  sending, so the receiver fails that share of the deliveries at random and
+  the retries can be tried by hand (API step 8.25). Leaving the demo receiver
+  for an own URL also rotates the secret, since the demo receiver's was never
+  shown, so the partner gets one to verify its deliveries.
 - *Rotate secret*, after a confirmation, shows the new secret as a new API
   key's, in `OneTimeSecret`, until the user says it is stored; the mutation
   keeps the endpoint without it, so no cache holds it.
@@ -781,7 +785,8 @@ table fits the page's width without scrolling.
 Since step 8.2 the webhook views are covered over fake API functions.
 `Webhooks.test.tsx` covers the demo receiver as the default endpoint and what
 it took; an own URL, required before sending, which rotates the secret and
-shows it once until *I have stored it*; disabling the endpoint and rotating
+shows it once until *I have stored it*; the demo receiver's failure rate,
+shown only for it, checked from 0 to 100 and sent; disabling the endpoint and rotating
 the secret after a confirmation; an event's attempts, with their status code
 or error; and the redelivery of a failed event, with its new status, or its
 error, leaving the event failed. `App.test.tsx` covers an operator managing
