@@ -83,18 +83,22 @@ describe('Pagination', () => {
     expect(onPage).toHaveBeenLastCalledWith(page(4))
   })
 
-  it('goes to each page its arrows step to, without Enter, but not to a number being typed', async () => {
+  it('goes to each page its arrows step to, in Chrome and Firefox, without Enter, but not to a number being typed', async () => {
     const user = userEvent.setup()
     const { onPage } = renderPagination({ next: page(2), last: page(6), total: 12 })
     const field = screen.getByRole('spinbutton', { name: 'Page' })
 
-    // The arrows change the value with no input type, unlike typing.
+    // Chrome's arrows change the value with no input type, unlike typing.
     fireEvent.change(field, { target: { value: '2' } })
     expect(onPage).toHaveBeenLastCalledWith(page(2))
 
+    // Firefox's arrows replace the value.
+    fireEvent.input(field, { target: { value: '3' }, inputType: 'insertReplacementText' })
+    expect(onPage).toHaveBeenLastCalledWith(page(3))
+
     await user.clear(field)
-    await user.type(field, '3')
-    expect(onPage).toHaveBeenCalledTimes(1)
+    await user.type(field, '4')
+    expect(onPage).toHaveBeenCalledTimes(2)
   })
 
   it('goes to the page typed with the Go button, enabled only for another valid page', async () => {
