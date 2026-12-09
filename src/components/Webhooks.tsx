@@ -80,9 +80,15 @@ type EndpointSettingsProps = {
   rotateWebhookSecret: Props['rotateWebhookSecret']
 }
 
+/** Whether a failure rate typed is a whole percentage, from 0 to 100. */
+function validFailureRate(text: string): boolean {
+  return /^\d{1,3}$/.test(text.trim()) && Number(text) <= 100
+}
+
 /**
- * Sets the endpoint: the demo receiver or the partner's own URL, enabled or
- * not. Leaving the demo receiver rotates the secret, which was never shown,
+ * Sets the endpoint: the demo receiver, with the percentage of deliveries it
+ * fails to try the retries (API step 8.25), or the partner's own URL, enabled
+ * or not. Leaving the demo receiver rotates the secret, which was never shown,
  * so the partner gets one to verify its deliveries.
  */
 function EndpointSettings({ endpoint, putWebhookEndpoint, rotateWebhookSecret }: EndpointSettingsProps) {
@@ -91,7 +97,9 @@ function EndpointSettings({ endpoint, putWebhookEndpoint, rotateWebhookSecret }:
   const [demoReceiver, setDemoReceiver] = useState(endpoint.demoReceiver)
   const [url, setUrl] = useState(endpoint.demoReceiver ? '' : endpoint.url)
   const [enabled, setEnabled] = useState(endpoint.enabled)
+  const [failureRate, setFailureRate] = useState(String(endpoint.demoFailureRate))
   const [urlError, setUrlError] = useState<string | null>(null)
+  const [rateError, setRateError] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [secret, setSecret] = useState<string | null>(null)
 
@@ -121,7 +129,11 @@ function EndpointSettings({ endpoint, putWebhookEndpoint, rotateWebhookSecret }:
     event.preventDefault()
     if (saving.isPending) return
     setSecret(null)
-    if (demoReceiver) return saving.mutate({ enabled, demoReceiver: true })
+    if (demoReceiver) {
+      if (!validFailureRate(failureRate)) return setRateError('Enter a whole number from 0 to 100.')
+      setRateError(null)
+      return saving.mutate({ enabled, demoReceiver: true, demoFailureRate: Number(failureRate) })
+    }
 
     const trimmed = url.trim()
     if (!trimmed) return setUrlError('URL is required.')
@@ -142,6 +154,31 @@ function EndpointSettings({ endpoint, putWebhookEndpoint, rotateWebhookSecret }:
             Use the demo receiver
           </label>
         </p>
+        {demoReceiver && (
+          <p>
+            <label htmlFor="webhook-failure-rate">Failure rate (%)</label>{' '}
+            <input
+              id="webhook-failure-rate"
+              type="number"
+              min={0}
+              max={100}
+              step={1}
+              value={failureRate}
+              onChange={(e) => setFailureRate(e.target.value)}
+              aria-invalid={rateError ? true : undefined}
+              aria-describedby={rateError ? 'webhook-failure-rate-error' : 'webhook-failure-rate-hint'}
+            />{' '}
+            {rateError ? (
+              <span className="field-error" id="webhook-failure-rate-error">
+                {rateError}
+              </span>
+            ) : (
+              <span className="muted" id="webhook-failure-rate-hint">
+                The demo receiver fails this share of the deliveries at random, to try the retries.
+              </span>
+            )}
+          </p>
+        )}
         <p>
           <label htmlFor="webhook-url">Endpoint URL</label>{' '}
           <input
