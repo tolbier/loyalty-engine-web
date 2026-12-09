@@ -94,8 +94,10 @@ function PageField({ current, last, onPage }: PageFieldProps) {
   const change = (event: ChangeEvent<HTMLInputElement>) => {
     const { value } = event.target
     setText(value)
-    // Typing gives an input type; the arrows and the arrow keys step with none.
-    const stepped = !(event.nativeEvent as InputEvent).inputType
+    // The arrows and the arrow keys step with no input type in Chrome, and
+    // with insertReplacementText in Firefox; typing gives another type.
+    const { inputType } = event.nativeEvent as InputEvent
+    const stepped = !inputType || inputType === 'insertReplacementText'
     if (stepped) go(value)
   }
 

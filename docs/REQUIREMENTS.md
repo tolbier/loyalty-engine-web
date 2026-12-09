@@ -381,6 +381,8 @@ Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
   features, its links, including the project board, and its documents,
   reference the API's README for the rest, and move the development guide to
   `docs/DEVELOPMENT.md`.
+- [x] **8.21** Go to the page at once with the page field's arrows and arrow
+  keys again in Firefox, which marks their steps as `insertReplacementText`.
 
 Acceptance: a partner user sets its endpoint, sees why a delivery failed, and
 redelivers it; no secret outlives its view, and no partner's data shows for

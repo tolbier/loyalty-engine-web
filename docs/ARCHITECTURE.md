@@ -412,8 +412,9 @@ first, previous, next, and last pages with *|<*, *<*, *>*, and *>|* buttons,
 named *First page*, *Previous page*, *Next page*, and *Last page* for screen
 readers and as tooltips, and disabled where they do not apply. The current
 page's number sits in a *Page* field. Its arrows, and the arrow keys, go to the
-page they step to at once: typing gives the change an input type and stepping
-none, so a number being typed, such as the 1 of 12, asks for nothing. A number
+page they step to at once: a step has no input type in Chrome and
+`insertReplacementText` in Firefox, while typing gives another, so a number
+being typed, such as the 1 of 12, asks for nothing. A number
 typed goes on Enter, on leaving the field, or with the *Go* button, enabled only
 for another page from 1 to the last; the page is asked for once, at the size of
 the pages, and any other number restores the current one. The row reads *Page
