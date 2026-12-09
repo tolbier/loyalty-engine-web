@@ -3,10 +3,11 @@ import type { ApiClient } from './api/client.ts'
 import { ApiStatus } from './components/ApiStatus.tsx'
 import { Logo } from './components/Logo.tsx'
 import { RepoLink } from './components/RepoLink.tsx'
-import { operatorSection, partnerSection, sectionsFor } from './sections/access.ts'
+import { operatorSection, partnerSection, sectionsFor, walletSection } from './sections/access.ts'
 import { OperatorSection } from './sections/OperatorSection.tsx'
 import { PartnerSection } from './sections/PartnerSection.tsx'
 import { SectionGuard, SessionGate } from './sections/SectionGuard.tsx'
+import { WalletSection } from './sections/WalletSection.tsx'
 import { SessionBar } from './session/SessionBar.tsx'
 import { SignInPage } from './session/SignInPage.tsx'
 import { useSession } from './session/useSession.ts'
@@ -23,8 +24,8 @@ type Props = {
  * one per role, with the session of the
  * API's cookie and the sign-in page of its magic links. Each section opens
  * only to the roles that `sections/access.ts` allows, and a visitor without a
- * session goes to the sign-in page. The Operator and Partner sections exist;
- * the Wallet section arrives with its API section.
+ * session goes to the sign-in page. The Operator and Partner sections serve
+ * the staff, and the Wallet section a member's own points (API D67).
  */
 export function App({ api }: Props) {
   return (
@@ -64,6 +65,14 @@ export function App({ api }: Props) {
             element={
               <SectionGuard api={api} section={partnerSection}>
                 <OwnPartnerSection api={api} />
+              </SectionGuard>
+            }
+          />
+          <Route
+            path="wallet"
+            element={
+              <SectionGuard api={api} section={walletSection}>
+                <WalletSection api={api} />
               </SectionGuard>
             }
           />
