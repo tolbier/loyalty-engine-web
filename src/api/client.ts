@@ -274,6 +274,20 @@ function createApiMethods(
     listOwnMovements: (page?: Page): Promise<Collection<MemberMovement>> =>
       request('/api/v1/me/transactions', parseMemberMovementCollection, { page }),
 
+    // Another email of the member, verified by the link the API sends to it (API D67).
+    addOwnEmail: (email: string): Promise<void> =>
+      request('/api/v1/me/emails', parseNothing, {
+        method: 'POST',
+        body: { data: { type: 'emails', attributes: { email } } },
+      }),
+
+    // Needs no session: the token of the emailed link names the user.
+    verifyEmail: (token: string): Promise<void> =>
+      request('/api/v1/email-verifications', parseNothing, {
+        method: 'POST',
+        body: { data: { type: 'emailVerifications', attributes: { token } } },
+      }),
+
     getActivity: (): Promise<Activity> => request('/api/v1/activity', parseActivityDocument),
 
     // Every transaction of the partner, newest first (API step 7.26).

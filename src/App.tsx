@@ -11,6 +11,7 @@ import { WalletSection } from './sections/WalletSection.tsx'
 import { SessionBar } from './session/SessionBar.tsx'
 import { SignInPage } from './session/SignInPage.tsx'
 import { useSession } from './session/useSession.ts'
+import { VerifyEmailPage } from './session/VerifyEmailPage.tsx'
 import { ThemeSelect } from './theme/ThemeSelect.tsx'
 
 type Props = {
@@ -77,6 +78,7 @@ export function App({ api }: Props) {
             }
           />
           <Route path="sign-in" element={<SignInPage api={api} />} />
+          <Route path="verify-email" element={<VerifyEmailPage api={api} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

@@ -43,6 +43,8 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     getAnyMember: unused,
     listOwnAccounts: unused,
     listOwnMovements: unused,
+    addOwnEmail: unused,
+    verifyEmail: unused,
     getActivity: () => Promise.resolve({ memberCount: 0, programs: [] }),
     listTransactions: () => Promise.resolve(emptyCollection()),
     getPlatformSummary: () => Promise.resolve({ partnerCount: 1, memberCount: 0, programs: [] }),
@@ -668,6 +670,26 @@ describe('App', () => {
     expect(listOwnMovements).toHaveBeenCalledWith(undefined)
   })
 
+  it('opens the email verification page without a session, outside every section', async () => {
+    const verifyEmail = vi.fn(() => Promise.resolve())
+    renderAt('/verify-email#token=secret-1', fakeApi({ getCurrentUser: signedOut, verifyEmail }))
+
+    expect(await screen.findByText(/Your email is verified\./)).toBeInTheDocument()
+    expect(verifyEmail).toHaveBeenCalledWith('secret-1')
+  })
+
+  it("adds another email from the member's wallet", async () => {
+    const user = userEvent.setup()
+    const addOwnEmail = vi.fn(() => Promise.resolve())
+    const { container } = renderAt('/wallet', memberApi({ addOwnEmail }))
+
+    const side = within(await sideColumn(container))
+    await user.type(await side.findByLabelText('Email'), 'ada@work.example')
+    await user.click(side.getByRole('button', { name: 'Send verification link' }))
+
+    expect(addOwnEmail).toHaveBeenCalledWith('ada@work.example')
+  })
+
   it("keeps the Wallet's history page in the URL", async () => {
     const listOwnMovements = vi.fn(() => Promise.resolve(emptyCollection<MemberMovement>()))
     renderAt('/wallet?page=2&size=5', memberApi({ listOwnMovements }))
@@ -1256,6 +1278,7 @@ describe('App', () => {
         }),
     ],
     ['/wallet', 'Balances', () => memberApi()],
+    ['/verify-email', 'Verify your email', () => fakeApi({ getCurrentUser: signedOut })],
     ['/sign-in', 'Sign in', () => fakeApi({ getCurrentUser: signedOut })],
   ]
 

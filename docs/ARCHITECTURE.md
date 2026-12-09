@@ -67,7 +67,10 @@ The app has one section per role, each under its own path (D12). The
 Operator section opens to operators, and the Partner section to partner users
 and operators, who land on the Operator section first (D20, D22). Since step
 9.1 the Wallet section opens to members (API D67); a user with several roles
-sees every section of their roles in one session.
+sees every section of their roles in one session. Since step 9.3 a member adds
+another email there, and the link the API sends to it opens `/verify-email`,
+outside every section and without a session, which sends the token once,
+drops it from the address, and refreshes the wallet's cache.
 
 | Path | Shows |
 | --- | --- |
@@ -89,9 +92,10 @@ sees every section of their roles in one session.
 | `/partner/users` | The partner's users, and a form that invites a colleague |
 | `/partner/api-keys/new` | A new API key's form, then its secret and curl examples |
 | `/partner/api-keys/help` | The curl examples of the partner's API, with the key to fill in |
-| `/wallet?page&size` | The member's balance in every program, and their history, newest first, a page at a time |
+| `/wallet?page&size` | The member's balance in every program, the form that adds another email, and their history, newest first, a page at a time |
 | `/sign-in` | The form that requests a sign-in link |
 | `/sign-in#token=…` | The page an emailed link opens: it signs in and goes to `/` |
+| `/verify-email#token=…` | The page an email verification link opens, without a session: it verifies the email and links to `/wallet` |
 | Any other path | A not-found page with a link to `/` |
 
 ```mermaid
@@ -123,6 +127,8 @@ flowchart TD
   Unknown["unknown path"] --> NotFound[not-found page]
   Email[emailed link] --> SignIn["/sign-in#token"]
   SignIn -->|signed in| Root
+  Verification[verification link] --> Verify["/verify-email#token"]
+  Verify -->|verified| Wallet
   SignIn -->|expired or used| Request["/sign-in: request a link"]
 ```
 
@@ -163,6 +169,7 @@ access on its endpoints, which until then still answer without a session.
 | `NewOperator` | The invitation of an operator by email on its own page, with errors on the field | `inviteOperator` |
 | `ApiKeysHelp` | How to call the partner's API with any key: its curl examples | — |
 | `OwnBalances` | The member's balance in every program, with its partner and currency (API D67) | `listOwnAccounts` |
+| `AddEmailForm` | *Add another email*: sends a verification link to it, says it was sent, and shows the API's errors on the field | `addOwnEmail` |
 | `OwnMovements` | The member's movements, newest first, a page at a time: date, kind, signed points, program and partner, and the reason of a reversal | `listOwnMovements` |
 | `NewApiKey` | The creation of a key on its own page, then its secret, shown once, with curl examples of the partner's API, until it is stored | `createApiKey` |
 | `Webhooks` | The partner's webhook endpoint, the demo receiver by default, and what that receiver took; the secret shown once on rotation; the events, newest first, a page at a time, each with its attempts, and a failed one with its redelivery | `getWebhookEndpoint`, `putWebhookEndpoint`, `rotateWebhookSecret`, `listWebhookEvents`, `getWebhookEvent`, `redeliverWebhookEvent`, `listDemoDeliveries` |
@@ -646,7 +653,9 @@ error states; the client's parsers of `memberAccounts` and `memberMovements`
 over a fake `fetch`, which also checks that the requests go to `/me` and name
 no member; and in `App.test.tsx`, that only a member opens the section, that
 it loads nothing for any other user, and that `/wallet` passes the axe
-checks.
+checks. Since step 9.3 `AddEmailForm.test.tsx` and `VerifyEmail.test.tsx`
+cover adding and verifying another email, and `/verify-email` passes the axe
+checks too.
 
 | Case | Points form | Reversal |
 | --- | --- | --- |
