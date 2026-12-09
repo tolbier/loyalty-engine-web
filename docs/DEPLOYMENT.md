@@ -61,8 +61,9 @@ the image's default.
 
 So the repository pins Node.js only in `.node-version`, read by both Workers
 Builds and asdf. asdf reads it when `legacy_version_file = yes` is set in
-`~/.asdfrc`; the README says so. There is no `.tool-versions`, and no
-`NODE_VERSION` build variable, so the version lives in one place.
+`~/.asdfrc`; [the development guide](DEVELOPMENT.md) says so. There is no
+`.tool-versions`, and no `NODE_VERSION` build variable, so the version lives
+in one place.
 
 ## Deployment from GitHub Actions
 

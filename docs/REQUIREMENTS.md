@@ -377,6 +377,10 @@ Starts after the API serves a partner's webhooks (API steps 8.2 and 8.3).
   and the audit log's labels of both actions.
 - [x] **8.19** Label the sign-ins with an operator's demo link in the audit
   log (API step 8.21), whose link the sign-in page already takes.
+- [x] **8.20** Simplify the README to what the web client does, its main
+  features, its links, including the project board, and its documents,
+  reference the API's README for the rest, and move the development guide to
+  `docs/DEVELOPMENT.md`.
 
 Acceptance: a partner user sets its endpoint, sees why a delivery failed, and
 redelivers it; no secret outlives its view, and no partner's data shows for
