@@ -640,6 +640,14 @@ views of each section and on the sign-in page, once each has loaded, and
 expects no violation (D26). jsdom computes no styles, so axe's contrast rule
 stays off there and `tokens.test.ts` checks the contrast instead.
 
+Since step 9.2 the Wallet section is tested the same way: `OwnBalances` and
+`OwnMovements` over fake API functions, with their pages and their empty and
+error states; the client's parsers of `memberAccounts` and `memberMovements`
+over a fake `fetch`, which also checks that the requests go to `/me` and name
+no member; and in `App.test.tsx`, that only a member opens the section, that
+it loads nothing for any other user, and that `/wallet` passes the axe
+checks.
+
 | Case | Points form | Reversal |
 | --- | --- | --- |
 | Success | `ledger.test.tsx`, `TransactionForm.test.tsx` | `TransactionHistory.test.tsx`, `App.test.tsx` |
