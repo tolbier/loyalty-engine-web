@@ -395,8 +395,8 @@ another.
 
 Starts after the API serves members (API section 9).
 
-- [ ] **9.1** Add the Wallet section: the member's balances in every program
-  and their history.
+- [x] **9.1** Add the Wallet section, `/wallet`, for members: their balances
+  in every program and their history, a page at a time.
 - [ ] **9.2** Test the wallet views and that a member sees only their own data.
 
 Acceptance: a signed-in member sees their balances and history in every

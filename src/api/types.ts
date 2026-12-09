@@ -380,3 +380,26 @@ export type DemoDelivery = {
   receivedAt: string
   payload: unknown
 }
+
+/** A member's own balance in one program, of GET /api/v1/me/wallets (API D67). */
+export type MemberAccount = {
+  partnerName: string
+  programName: string
+  currency: string
+  balance: number
+}
+
+/**
+ * A member's own movement, of GET /api/v1/me/transactions (API D67): the
+ * points it moved for them, signed, and where.
+ */
+export type MemberMovement = {
+  id: string
+  kind: Transaction['kind']
+  amount: number
+  partnerName: string
+  programName: string
+  currency: string
+  reason: string | null
+  insertedAt: string
+}

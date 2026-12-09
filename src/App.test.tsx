@@ -39,6 +39,8 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     onboardPartner: unused,
     listAllMembers: () => Promise.resolve(emptyCollection()),
     getAnyMember: unused,
+    listOwnAccounts: unused,
+    listOwnMovements: unused,
     getActivity: () => Promise.resolve({ memberCount: 0, programs: [] }),
     listTransactions: () => Promise.resolve(emptyCollection()),
     getPlatformSummary: () => Promise.resolve({ partnerCount: 1, memberCount: 0, programs: [] }),

@@ -27,6 +27,12 @@ export const queryKeys = {
     // The ledger's reconciliation, which an operator runs again on demand.
     reconciliation: ['operator', 'reconciliation'] as const,
   },
+  // The signed-in member's own balances and movements (API D67).
+  wallet: {
+    all: ['wallet'] as const,
+    accounts: ['wallet', 'accounts'] as const,
+    movements: (page: Page | undefined) => ['wallet', 'movements', page ?? null] as const,
+  },
 }
 
 /**

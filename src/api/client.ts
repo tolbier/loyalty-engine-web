@@ -30,6 +30,7 @@ import {
   parseReconciliationDocument,
 } from './parsers/operator.ts'
 import { FormatProblem, parseErrorDocument, parseHealthDocument, parseNothing } from './parsers/shared.ts'
+import { parseMemberAccountList, parseMemberMovementCollection } from './parsers/wallet.ts'
 import {
   parseDemoDeliveryList,
   parseDetailedWebhookEventDocument,
@@ -47,7 +48,9 @@ import type {
   DetailedWebhookEvent,
   Health,
   Member,
+  MemberAccount,
   MemberFilter,
+  MemberMovement,
   Movement,
   NewEnrolment,
   NewPartner,
@@ -264,6 +267,12 @@ function createApiMethods(
     // Checks every transaction and balance against the entries (API D55).
     getReconciliation: (): Promise<Reconciliation> =>
       request('/api/v1/operator/reconciliation', parseReconciliationDocument),
+
+    // The signed-in member's own balances and movements (API D67).
+    listOwnAccounts: (): Promise<MemberAccount[]> => request('/api/v1/me/wallets', parseMemberAccountList),
+
+    listOwnMovements: (page?: Page): Promise<Collection<MemberMovement>> =>
+      request('/api/v1/me/transactions', parseMemberMovementCollection, { page }),
 
     getActivity: (): Promise<Activity> => request('/api/v1/activity', parseActivityDocument),
 

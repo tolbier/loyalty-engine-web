@@ -23,8 +23,15 @@ export const partnerSection: Section = {
   roles: ['partner_user'],
 }
 
+/** The member's own section: their balances and history in every program (API D67). */
+export const walletSection: Section = {
+  path: '/wallet',
+  label: 'Wallet',
+  roles: ['member'],
+}
+
 /** Every section, in the navigation's order. */
-export const sections: readonly Section[] = [operatorSection, partnerSection]
+export const sections: readonly Section[] = [operatorSection, partnerSection, walletSection]
 
 /** The sections that any of the user's roles may open, in the navigation's order. */
 export function sectionsFor(roles: readonly string[]): Section[] {
