@@ -385,6 +385,23 @@ export type DemoDelivery = {
   payload: unknown
 }
 
+export const IMPORT_STATUSES = ['processing', 'completed'] as const
+
+/**
+ * A file of a partner's customers and operations (API D68), with how many of
+ * its rows are pending, applied, and failed. It is completed when none is
+ * pending, even if some failed.
+ */
+export type Import = {
+  id: string
+  status: (typeof IMPORT_STATUSES)[number]
+  totalRows: number
+  pendingRows: number
+  appliedRows: number
+  failedRows: number
+  insertedAt: string
+}
+
 /** A member's own balance in one program, of GET /api/v1/me/wallets (API D67). */
 export type MemberAccount = {
   partnerName: string

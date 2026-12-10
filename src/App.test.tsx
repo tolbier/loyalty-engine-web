@@ -8,6 +8,7 @@ import { ApiError } from './api/errors.ts'
 import type {
   AuditEntry,
   Collection,
+  Import,
   Member,
   MemberAccount,
   MemberMovement,
@@ -83,6 +84,8 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     getWebhookEvent: unused,
     redeliverWebhookEvent: unused,
     listDemoDeliveries: unused,
+    uploadImport: unused,
+    listImports: unused,
     ...overrides,
   }
   return client
@@ -1169,6 +1172,53 @@ describe('App', () => {
     expect(rotateWebhookSecret).toHaveBeenCalledOnce()
   })
 
+  it('lists a page of the imports from the URL, and the first one after an upload', async () => {
+    const user = userEvent.setup()
+    const uploaded = {
+      id: 'i-1',
+      status: 'processing' as const,
+      totalRows: 1,
+      pendingRows: 1,
+      appliedRows: 0,
+      failedRows: 0,
+      insertedAt: '2026-12-10T10:00:00Z',
+    }
+    const listImports = vi.fn((_page?: Page) => Promise.resolve(emptyCollection<Import>()))
+    renderAt(
+      '/partner/imports?page=3&size=5',
+      partnerApi({ listImports, uploadImport: () => Promise.resolve(uploaded) }),
+    )
+
+    await waitFor(() => expect(listImports).toHaveBeenLastCalledWith({ number: 3, size: 5 }))
+    await user.upload(screen.getByLabelText('File'), new File(['{}'], 'customers.jsonl'))
+    await user.click(screen.getByRole('button', { name: 'Upload' }))
+
+    expect(await screen.findByText(/Uploaded customers.jsonl, with 1 row/)).toBeInTheDocument()
+    await waitFor(() => expect(listImports).toHaveBeenLastCalledWith(undefined))
+  })
+
+  it('lets an operator import a file for the partner it acts for', async () => {
+    const user = userEvent.setup()
+    const acme = { id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }
+    const base = fakeApi({ getAnyPartner: () => Promise.resolve(acme) })
+    const listImports = vi.fn(() => Promise.resolve(emptyCollection<Import>()))
+    const scoped: ApiClient = {
+      ...base,
+      listMembers: () => Promise.resolve(emptyCollection()),
+      listImports,
+    }
+    const forPartner = vi.fn(() => scoped)
+    renderAt('/operator/partners/p-1', { ...base, forPartner })
+
+    await user.click(await screen.findByRole('button', { name: 'Manage as Acme' }))
+    await user.click(await screen.findByRole('link', { name: 'Imports' }))
+
+    expect(await screen.findByText('No imports yet.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Upload' })).toBeInTheDocument()
+    expect(forPartner).toHaveBeenCalledWith('p-1')
+    expect(listImports).toHaveBeenCalled()
+  })
+
   it("resets the managed partner's views when the operator goes straight to another partner", async () => {
     const user = userEvent.setup()
     const partners = { 'p-1': 'Acme', 'p-2': 'Globex' } as Record<string, string>
@@ -1276,6 +1326,11 @@ describe('App', () => {
           listDemoDeliveries: () => Promise.resolve([]),
           listWebhookEvents: () => Promise.resolve(emptyCollection()),
         }),
+    ],
+    [
+      '/partner/imports',
+      'Imports',
+      () => partnerApi({ listImports: () => Promise.resolve(emptyCollection()) }),
     ],
     ['/wallet', 'Balances', () => memberApi()],
     ['/verify-email', 'Verify your email', () => fakeApi({ getCurrentUser: signedOut })],

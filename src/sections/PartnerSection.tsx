@@ -6,6 +6,7 @@ import { ApiKeys } from '../components/ApiKeys.tsx'
 import { ApiKeysHelp } from '../components/ApiKeysHelp.tsx'
 import { Overview } from '../components/Dashboard.tsx'
 import { EnrolmentForm } from '../components/EnrolmentForm.tsx'
+import { Imports } from '../components/Imports.tsx'
 import { MemberDetails } from '../components/MemberDetails.tsx'
 import { MemberList } from '../components/MemberList.tsx'
 import { NewApiKey } from '../components/NewApiKey.tsx'
@@ -28,8 +29,8 @@ const BasePath = createContext('/partner')
 
 /**
  * The partner staff's section: the overview and the members, one member's
- * details, and the partner's API keys (API D47), users (API D59), and
- * webhooks (API D62).
+ * details, and the partner's imports (API D68), API keys (API D47), users (API
+ * D59), and webhooks (API D62).
  * A partner user works for their partner at `/partner`; an operator works for
  * a partner they choose under its path, with a client that names it (API D52,
  * D60).
@@ -41,6 +42,7 @@ export function PartnerSection({ api, basePath = '/partner' }: Props) {
         <NavLink to={basePath} end>
           Members
         </NavLink>{' '}
+        <NavLink to={`${basePath}/imports`}>Imports</NavLink>{' '}
         <NavLink to={`${basePath}/api-keys`}>API keys</NavLink>{' '}
         <NavLink to={`${basePath}/users`}>Users</NavLink>{' '}
         <NavLink to={`${basePath}/webhooks`}>Webhooks</NavLink>
@@ -48,6 +50,7 @@ export function PartnerSection({ api, basePath = '/partner' }: Props) {
       <Routes>
         <Route index element={<MembersRoute api={api} />} />
         <Route path="members/:memberId" element={<MemberRoute api={api} />} />
+        <Route path="imports" element={<ImportsRoute api={api} />} />
         <Route
           path="api-keys"
           element={
@@ -124,6 +127,21 @@ function MembersRoute({ api }: RouteProps) {
         onSelect={(id) => navigate(memberPath(id))}
       />
     </PageLayout>
+  )
+}
+
+function ImportsRoute({ api }: RouteProps) {
+  const [params, setParams] = useSearchParams()
+
+  return (
+    <Imports
+      uploadImport={api.uploadImport}
+      listImports={api.listImports}
+      listPrograms={api.listPrograms}
+      page={pageFrom(params)}
+      onPageChange={(next) => setParams(withPage(params, next))}
+      onUploaded={() => setParams({})}
+    />
   )
 }
 

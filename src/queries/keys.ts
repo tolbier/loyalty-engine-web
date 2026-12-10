@@ -56,6 +56,11 @@ export function partnerKeys(scope: string) {
       event: (id: string) => ['partner', scope, 'webhooks', 'event', id] as const,
       demoDeliveries: ['partner', scope, 'webhooks', 'demoDeliveries'] as const,
     },
+    // The partner's imports, which an upload adds to (API D68).
+    imports: {
+      all: ['partner', scope, 'imports'] as const,
+      page: (page: Page | undefined) => ['partner', scope, 'imports', 'page', page ?? null] as const,
+    },
     // The partner's programs, which a movement does not change.
     programs: ['partner', scope, 'programs'] as const,
     members: {

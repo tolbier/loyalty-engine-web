@@ -16,9 +16,10 @@ describes the whole project, its domain and features, and its documentation.
 - **Sign-in**: passwordless magic links, with sections that show only to the
   roles they allow, and an API status indicator in the header.
 - **Partner section**: the partner's members and their wallets and balances,
-  enrolling customers, earning, redeeming, and reversing points in its
-  programs, its API keys, its users and invitations, and its webhook endpoint
-  with each event's deliveries and redelivery.
+  enrolling customers, earning, redeeming, and reversing points in its programs,
+  importing files of customers and operations, its API keys, its users and
+  invitations, and its webhook endpoint with each event's deliveries and
+  redelivery.
 - **Operator section**: every partner and member of the platform with filters,
   the platform's totals and each partner's activity, partner onboarding,
   operator management, ledger reconciliation, and the audit log. An operator

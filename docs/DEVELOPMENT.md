@@ -75,7 +75,9 @@ its systems send to the API, at *Partner › API keys*, and lists the partner's
 users and invites a colleague by email at *Partner › Users*. At *Partner ›
 Webhooks* it sets the endpoint that receives the partner's events, the demo
 receiver by default, whose deliveries it lists, rotates the endpoint's secret,
-and sees each event's attempts and redelivers a failed one. An operator
+and sees each event's attempts and redelivers a failed one. At *Partner ›
+Imports* it uploads a JSON Lines file of customers and operations, with an
+example to download, and sees how many of its rows were applied. An operator
 works for any partner with *Manage as* in its details, under a notice of whom
 they act for. To work as a partner user, create a partner and a user of it
 from the Operator section, or with `mix loyalty_engine.create_partner Acme
