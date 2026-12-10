@@ -146,6 +146,8 @@ function parseAuditDetails(details: Json): AuditDetails {
       email: string(member.email, 'audit entry details.member.email'),
     }
   }
+  if (details.totalRows !== undefined)
+    parsed.totalRows = integer(details.totalRows, 'audit entry details.totalRows')
   if (details.amount !== undefined) parsed.amount = integer(details.amount, 'audit entry details.amount')
   for (const key of [
     'currency',

@@ -1145,6 +1145,34 @@ describe('listAuditEntries', () => {
     ])
   })
 
+  it("parses an import's upload and its rows", async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: [
+          {
+            ...entry,
+            attributes: {
+              ...entry.attributes,
+              action: 'import_created',
+              subject: { type: 'imports', id: 'i-1' },
+              details: { totalRows: 12 },
+            },
+          },
+        ],
+        links: { first: null, prev: null, next: null, last: null },
+        meta: { total: 1 },
+      }),
+    )
+
+    const page = await api.listAuditEntries({ number: 1, size: 20 }, undefined)
+
+    expect(page.items[0]).toMatchObject({
+      action: 'import_created',
+      subject: { type: 'imports', id: 'i-1' },
+      details: { totalRows: 12 },
+    })
+  })
+
   it('parses a page of entries, sending the page and the partner filter', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {

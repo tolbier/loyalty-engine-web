@@ -176,6 +176,14 @@ describe('AuditLog', () => {
                 ...at('e-12', 'signed_in_with_demo_link', { email: 'demo@example.com' }),
                 subject: { type: 'users', id: 'x-3' },
               },
+              {
+                ...at('e-13', 'import_created', { totalRows: 1200 }),
+                subject: { type: 'imports', id: 'i-1' },
+              },
+              {
+                ...at('e-14', 'import_created', { totalRows: 1 }),
+                subject: { type: 'imports', id: 'i-2' },
+              },
             ]),
           )
         }
@@ -196,6 +204,8 @@ describe('AuditLog', () => {
       'grace@example.com',
       'grace@example.com',
       'demo@example.com',
+      '1,200 rows',
+      '1 row',
     ])
     expect(rowsOf(table)[4]!.slice(3, 5)).toEqual(['Invited a user', 'User u-2'])
     const [subject, details] = Array.from(table.querySelectorAll('tbody tr:first-child td')).slice(4)
@@ -213,6 +223,8 @@ describe('AuditLog', () => {
       ['Invited an operator', 'User x-1'],
       ['Revoked an operator', 'User x-2'],
       ['Signed in with a demo link', 'User x-3'],
+      ['Uploaded an import', 'Import i-1'],
+      ['Uploaded an import', 'Import i-2'],
     ])
 
     await user.click(screen.getByRole('button', { name: 'bob@example.com' }))
