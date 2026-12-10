@@ -171,7 +171,7 @@ reach the site, its previews included. It hides the interface; it does not
 protect the API, which any HTTP client still reaches.
 
 **Consequences.** The API's section 7 adds sign-in and authorization (its
-D42), and Access stays until the public demo of the web client's step 11.1.
+D42), and Access stays until the public demo of the web client's step 12.1.
 A custom domain needs its own Access application (step 5.1).
 
 ## D11. Follow the project's engineering principles in a React client
