@@ -187,6 +187,7 @@ export const AUDIT_ACTIONS = [
   'webhook_endpoint_set',
   'webhook_secret_rotated',
   'webhook_event_redelivered',
+  'import_created',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -202,6 +203,7 @@ export const AUDIT_SUBJECT_TYPES = [
   'users',
   'webhookEndpoints',
   'webhookEvents',
+  'imports',
 ] as const
 
 /**
@@ -244,6 +246,8 @@ export type AuditDetails = {
   enabled?: boolean
   /** A redelivered webhook event's id. */
   eventId?: string
+  /** The number of rows of an uploaded import (API D68). */
+  totalRows?: number
 }
 
 /** The kinds of discrepancy the reconciliation finds (API D55). */

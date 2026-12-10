@@ -40,6 +40,7 @@ const actionLabels: Record<AuditAction, string> = {
   webhook_endpoint_set: 'Set the webhook endpoint',
   webhook_secret_rotated: 'Rotated the webhook secret',
   webhook_event_redelivered: 'Redelivered a webhook event',
+  import_created: 'Uploaded an import',
 }
 
 const subjectLabels: Record<AuditEntry['subject']['type'], string> = {
@@ -51,6 +52,7 @@ const subjectLabels: Record<AuditEntry['subject']['type'], string> = {
   users: 'User',
   webhookEndpoints: 'Webhook endpoint',
   webhookEvents: 'Webhook event',
+  imports: 'Import',
 }
 
 const actorOf = ({ actor }: AuditEntry) =>
@@ -149,8 +151,8 @@ function PartnerCell({
 /**
  * What an entry's action changed: a movement's amount, program, and member,
  * an enrolment's member, a key's or token's name, an invited user's email,
- * an onboarding's partner and program, a webhook endpoint's URL, or a
- * redelivered event; a dash when the entry has none.
+ * an onboarding's partner and program, a webhook endpoint's URL, a
+ * redelivered event, or an import's rows; a dash when the entry has none.
  */
 function DetailsCell({ details, onMember }: { details: AuditDetails; onMember: (memberId: string) => void }) {
   const { member } = details
@@ -171,6 +173,8 @@ function DetailsCell({ details, onMember }: { details: AuditDetails; onMember: (
   if (details.url) parts.push(details.url)
   if (details.enabled === false) parts.push('disabled')
   if (details.eventId) parts.push(`event ${details.eventId}`)
+  if (details.totalRows !== undefined)
+    parts.push(`${formatNumber(details.totalRows)} ${details.totalRows === 1 ? 'row' : 'rows'}`)
   if (parts.length === 0) return '—'
   return parts.flatMap((part, index) => (index === 0 ? [part] : [' · ', part]))
 }

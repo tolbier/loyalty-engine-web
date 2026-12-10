@@ -418,13 +418,14 @@ Starts after the API accepts and shows imports (API steps 10.2 to 10.5).
   with an example to download and the reason when the API rejects the file,
   and list the imports, newest first a page at a time.
 - [ ] **10.2** Show an import on its own page: its progress, refreshed until it
-  ends, its totals, and its failed rows with their line and reason, which can
-  be downloaded.
+  ends, its totals, and its rows, filtered by their status, with the line,
+  customer, operation, and the reason or the transaction of each. It opens on
+  the failed rows when there are any, which can be downloaded.
 - [ ] **10.3** Show the `import.completed` events among the webhooks (API step
   10.6), and the upload of a file among the curl examples.
 
-Acceptance: a partner user uploads a file, follows its progress, and sees why
-each failed row failed.
+Acceptance: a partner user uploads a file, follows its progress, and sees
+what each row did or why it failed.
 
 ### 11. Real-time updates
 
