@@ -9,6 +9,8 @@ import type {
   AuditEntry,
   Collection,
   Import,
+  ImportRow,
+  ImportRowStatus,
   Member,
   MemberAccount,
   MemberMovement,
@@ -86,6 +88,8 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     listDemoDeliveries: unused,
     uploadImport: unused,
     listImports: unused,
+    getImport: unused,
+    listImportRows: unused,
     ...overrides,
   }
   return client
@@ -1197,6 +1201,67 @@ describe('App', () => {
     await waitFor(() => expect(listImports).toHaveBeenLastCalledWith(undefined))
   })
 
+  it('opens an import from the list, keeps its rows in the URL, and goes back to the list page', async () => {
+    const user = userEvent.setup()
+    const done: Import = {
+      id: 'i-1',
+      status: 'completed',
+      totalRows: 1,
+      pendingRows: 0,
+      appliedRows: 1,
+      failedRows: 0,
+      insertedAt: '2026-12-10T10:00:00Z',
+    }
+    const listImports = vi.fn((_page?: Page) => Promise.resolve({ items: [done], total: 1, pages: noPages }))
+    const listImportRows = vi.fn((_id: string, _status?: ImportRowStatus, _page?: Page) =>
+      Promise.resolve(emptyCollection<ImportRow>()),
+    )
+    renderAt(
+      '/partner/imports?page=2&size=5',
+      partnerApi({ listImports, getImport: () => Promise.resolve(done), listImportRows }),
+    )
+
+    const table = await screen.findByRole('table', { name: 'Imports' })
+    await user.click(within(table).getByRole('link'))
+
+    expect(await screen.findByText('Completed.')).toBeInTheDocument()
+    await user.selectOptions(await screen.findByLabelText('Status'), 'Failed')
+    await waitFor(() => expect(listImportRows).toHaveBeenLastCalledWith('i-1', 'failed', undefined))
+
+    // Choosing rows leaves no step behind, so going back leaves the import.
+    await user.click(screen.getByRole('button', { name: 'Back to imports' }))
+    expect(await screen.findByRole('table', { name: 'Imports' })).toBeInTheDocument()
+    expect(listImports).toHaveBeenLastCalledWith({ number: 2, size: 5 })
+  })
+
+  it("opens an import's rows by their URL, and goes back to the imports", async () => {
+    const user = userEvent.setup()
+    const listImports = vi.fn((_page?: Page) => Promise.resolve(emptyCollection<Import>()))
+    const done: Import = {
+      id: 'i-1',
+      status: 'completed',
+      totalRows: 9,
+      pendingRows: 0,
+      appliedRows: 0,
+      failedRows: 9,
+      insertedAt: '2026-12-10T10:00:00Z',
+    }
+    const listImportRows = vi.fn((_id: string, _status?: ImportRowStatus, _page?: Page) =>
+      Promise.resolve(emptyCollection<ImportRow>()),
+    )
+    renderAt(
+      '/partner/imports/i-1?status=all&page=2&size=5',
+      partnerApi({ getImport: () => Promise.resolve(done), listImportRows, listImports }),
+    )
+
+    await waitFor(() =>
+      expect(listImportRows).toHaveBeenLastCalledWith('i-1', undefined, { number: 2, size: 5 }),
+    )
+    await user.selectOptions(await screen.findByLabelText('Status'), 'Failed')
+    await user.click(screen.getByRole('button', { name: 'Back to imports' }))
+    expect(await screen.findByText('No imports yet.')).toBeInTheDocument()
+  })
+
   it('lets an operator import a file for the partner it acts for', async () => {
     const user = userEvent.setup()
     const acme = { id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }
@@ -1331,6 +1396,40 @@ describe('App', () => {
       '/partner/imports',
       'Imports',
       () => partnerApi({ listImports: () => Promise.resolve(emptyCollection()) }),
+    ],
+    [
+      '/partner/imports/i-1',
+      'Rows',
+      () =>
+        partnerApi({
+          getImport: () =>
+            Promise.resolve({
+              id: 'i-1',
+              status: 'completed' as const,
+              totalRows: 1,
+              pendingRows: 0,
+              appliedRows: 0,
+              failedRows: 1,
+              insertedAt: '2026-12-10T10:00:00Z',
+            }),
+          listImportRows: () =>
+            Promise.resolve({
+              items: [
+                {
+                  id: 'i-1:1',
+                  line: 1,
+                  record: 'customer' as const,
+                  customerReference: 'C-1',
+                  data: { name: null, email: null },
+                  status: 'failed' as const,
+                  reason: 'name_required',
+                  transactionId: null,
+                },
+              ],
+              total: 1,
+              pages: noPages,
+            }),
+        }),
     ],
     ['/wallet', 'Balances', () => memberApi()],
     ['/verify-email', 'Verify your email', () => fakeApi({ getCurrentUser: signedOut })],

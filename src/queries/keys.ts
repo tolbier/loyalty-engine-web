@@ -1,4 +1,4 @@
-import type { MemberFilter, Page } from '../api/types.ts'
+import type { ImportRowStatus, MemberFilter, Page } from '../api/types.ts'
 
 /**
  * The cache keys of the API's resources. A key's prefix covers everything
@@ -60,6 +60,11 @@ export function partnerKeys(scope: string) {
     imports: {
       all: ['partner', scope, 'imports'] as const,
       page: (page: Page | undefined) => ['partner', scope, 'imports', 'page', page ?? null] as const,
+      one: (id: string) => ['partner', scope, 'imports', 'one', id] as const,
+      // Every page of an import's rows, which change as it advances.
+      allRows: (id: string) => ['partner', scope, 'imports', 'rows', id] as const,
+      rows: (id: string, status: ImportRowStatus | undefined, page: Page | undefined) =>
+        ['partner', scope, 'imports', 'rows', id, status ?? null, page ?? null] as const,
     },
     // The partner's programs, which a movement does not change.
     programs: ['partner', scope, 'programs'] as const,

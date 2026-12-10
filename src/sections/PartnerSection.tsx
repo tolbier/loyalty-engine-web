@@ -1,11 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { createContext, useContext, useMemo } from 'react'
+import { createContext, useContext, useMemo, useState } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { ApiMethods } from '../api/client.ts'
+import { IMPORT_ROW_STATUSES } from '../api/types.ts'
 import { ApiKeys } from '../components/ApiKeys.tsx'
 import { ApiKeysHelp } from '../components/ApiKeysHelp.tsx'
 import { Overview } from '../components/Dashboard.tsx'
 import { EnrolmentForm } from '../components/EnrolmentForm.tsx'
+import { ImportDetails, type RowFilter } from '../components/ImportDetails.tsx'
 import { Imports } from '../components/Imports.tsx'
 import { MemberDetails } from '../components/MemberDetails.tsx'
 import { MemberList } from '../components/MemberList.tsx'
@@ -51,6 +53,7 @@ export function PartnerSection({ api, basePath = '/partner' }: Props) {
         <Route index element={<MembersRoute api={api} />} />
         <Route path="members/:memberId" element={<MemberRoute api={api} />} />
         <Route path="imports" element={<ImportsRoute api={api} />} />
+        <Route path="imports/:importId" element={<ImportRoute api={api} />} />
         <Route
           path="api-keys"
           element={
@@ -143,6 +146,41 @@ function ImportsRoute({ api }: RouteProps) {
       onUploaded={() => setParams({})}
     />
   )
+}
+
+function ImportRoute({ api }: RouteProps) {
+  const { importId = '' } = useParams()
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const basePath = useContext(BasePath)
+
+  // The rows chosen replace the URL, so going back leaves the import; one
+  // opened by its URL goes to the first page of the imports. It is noted at
+  // first, since replacing the URL changes the location's key.
+  const [openedByUrl] = useState(location.key === 'default')
+  const back = () => (openedByUrl ? navigate(`${basePath}/imports`) : navigate(-1))
+
+  return (
+    <ImportDetails
+      importId={importId}
+      getImport={api.getImport}
+      listImportRows={api.listImportRows}
+      filter={rowFilterFrom(params)}
+      page={pageFrom(params)}
+      onChange={(filter, page) => {
+        const next = new URLSearchParams({ status: filter })
+        setParams(page ? withPage(next, page) : next, { replace: true })
+      }}
+      onBack={back}
+    />
+  )
+}
+
+/** Reads `?status=failed`, or `all`; any other value lets the view choose. */
+function rowFilterFrom(params: URLSearchParams): RowFilter | undefined {
+  const filters: RowFilter[] = ['all', ...IMPORT_ROW_STATUSES]
+  return filters.find((filter) => filter === params.get('status'))
 }
 
 function MemberRoute({ api }: RouteProps) {

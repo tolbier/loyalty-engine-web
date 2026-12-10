@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ChangeEvent, type FormEvent, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { ApiError } from '../api/errors.ts'
 import type { Collection, Import, Page, Program } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
@@ -32,7 +33,7 @@ const MAX_BYTES = 10_000_000
 /**
  * The partner's imports (API D68): the upload of a JSON Lines file of its
  * customers and operations, which the API applies in the background, and the
- * files uploaded, newest first, with their progress.
+ * files uploaded, newest first, with their progress, each opening its own page.
  */
 export function Imports({ uploadImport, listImports, listPrograms, page, onPageChange, onUploaded }: Props) {
   return (
@@ -133,7 +134,7 @@ function UploadForm({ uploadImport, onUploaded }: UploadFormProps) {
       {upload.isSuccess && (
         <p role="status">
           Uploaded {upload.variables.name}, with {rowCount(upload.data.totalRows)}. They are applied in the
-          background.
+          background. <Link to={upload.data.id}>See its progress</Link>
         </p>
       )}
     </section>
@@ -214,7 +215,9 @@ function ImportList({ listImports, page, onPageChange }: ImportListProps) {
                 <tbody>
                   {imports.data.items.map((item) => (
                     <tr key={item.id}>
-                      <td>{formatTime(item.insertedAt)}</td>
+                      <td>
+                        <Link to={item.id}>{formatTime(item.insertedAt)}</Link>
+                      </td>
                       <td>{STATUS_LABELS[item.status]}</td>
                       <td className="num">{formatNumber(item.totalRows)}</td>
                       <td className="num">{formatNumber(item.appliedRows)}</td>
