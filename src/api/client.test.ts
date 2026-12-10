@@ -1603,3 +1603,62 @@ describe("the member's other emails", () => {
     })
   })
 })
+
+describe('imports', () => {
+  const importResource = {
+    type: 'imports',
+    id: 'i-1',
+    attributes: {
+      status: 'processing',
+      totalRows: 2,
+      pendingRows: 1,
+      appliedRows: 1,
+      failedRows: 0,
+      insertedAt: '2026-12-10T10:00:00Z',
+    },
+  }
+  const parsed = { id: 'i-1', ...importResource.attributes }
+
+  it('uploads a file as it is, as JSON Lines, for the partner an operator acts for', async () => {
+    const { api, fetch } = clientReturning(jsonApiResponse(202, { data: importResource }))
+    const file = new File(['{"record":"customer"}'], 'customers.jsonl')
+
+    await expect(api.forPartner('p-1').uploadImport(file)).resolves.toEqual(parsed)
+
+    const [url, init] = fetch.mock.calls[0]!
+    const headers = new Headers(init?.headers)
+    expect(url).toBe('http://api.test/api/v1/imports')
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBe(file)
+    expect(headers.get('Content-Type')).toBe('application/jsonl')
+    expect(headers.get('Accept')).toBe(JSON_API)
+    expect(headers.get('X-Partner-Id')).toBe('p-1')
+  })
+
+  it('lists a page of imports', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: [importResource],
+        links: { first: null, prev: null, next: null, last: null },
+        meta: { total: 1 },
+      }),
+    )
+
+    const page = await api.listImports({ number: 2, size: 10 })
+
+    expect(page).toMatchObject({ items: [parsed], total: 1 })
+    expect(decodeURIComponent(fetch.mock.calls[0]![0] as string)).toBe(
+      'http://api.test/api/v1/imports?page[number]=2&page[size]=10',
+    )
+  })
+
+  it('rejects an import of an unknown status', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(202, {
+        data: { ...importResource, attributes: { ...importResource.attributes, status: 'lost' } },
+      }),
+    )
+
+    await expect(api.uploadImport(new File([''], 'x.jsonl'))).rejects.toBeInstanceOf(ResponseFormatError)
+  })
+})

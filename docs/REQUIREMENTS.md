@@ -413,7 +413,7 @@ program.
 
 Starts after the API accepts and shows imports (API steps 10.2 to 10.5).
 
-- [ ] **10.1** Add *Imports* to the Partner section, also for an operator
+- [x] **10.1** Add *Imports* to the Partner section, also for an operator
   managing a partner: upload a JSON Lines file of customers and operations,
   with an example to download and the reason when the API rejects the file,
   and list the imports, newest first a page at a time.

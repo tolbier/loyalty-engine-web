@@ -8,6 +8,7 @@ import {
   parsePartnerUserList,
   parseSessionDocument,
 } from './parsers/identity.ts'
+import { parseImportCollection, parseImportDocument } from './parsers/imports.ts'
 import {
   parseActivityDocument,
   parseMemberCollection,
@@ -47,6 +48,7 @@ import type {
   DemoDelivery,
   DetailedWebhookEvent,
   Health,
+  Import,
   Member,
   MemberAccount,
   MemberFilter,
@@ -73,6 +75,7 @@ import type {
 } from './types.ts'
 
 const JSON_API = 'application/vnd.api+json'
+const JSON_LINES = 'application/jsonl'
 
 export type ApiClientOptions = {
   baseUrl: string
@@ -115,6 +118,8 @@ function createApiMethods(
     init: {
       method?: string
       body?: unknown
+      /** A JSON Lines file to send as it is, instead of a document (API D68). */
+      file?: Blob
       page?: Page
       /** JSON:API filters, such as `{ email: 'ada' }`, sent as `filter[email]`. */
       filter?: Record<string, string>
@@ -131,7 +136,8 @@ function createApiMethods(
       url.searchParams.set(`filter[${name}]`, value)
 
     const headers: Record<string, string> = { Accept: JSON_API }
-    if (init.body !== undefined) headers['Content-Type'] = JSON_API
+    if (init.file) headers['Content-Type'] = JSON_LINES
+    else if (init.body !== undefined) headers['Content-Type'] = JSON_API
     if (init.idempotencyKey !== undefined) headers['Idempotency-Key'] = init.idempotencyKey
     const method = init.method ?? 'GET'
     const csrfToken = init.csrfToken ?? (method === 'GET' ? null : sessionState.csrfToken)
@@ -145,7 +151,7 @@ function createApiMethods(
         headers,
         // The session cookie lives on the API's host, on the same site as the app (API D42).
         credentials: 'include',
-        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+        body: init.file ?? (init.body === undefined ? undefined : JSON.stringify(init.body)),
       })
     } catch (cause) {
       throw new NetworkError({ cause })
@@ -359,6 +365,13 @@ function createApiMethods(
     // partner reads (API step 8.8).
     listDemoDeliveries: (): Promise<DemoDelivery[]> =>
       request('/api/v1/demo-receiver/deliveries', parseDemoDeliveryList),
+
+    // A file of customers and operations, which the API applies in the background (API D68).
+    uploadImport: (file: File): Promise<Import> =>
+      request('/api/v1/imports', parseImportDocument, { method: 'POST', file }),
+
+    listImports: (page?: Page): Promise<Collection<Import>> =>
+      request('/api/v1/imports', parseImportCollection, { page }),
 
     // Sign-in with magic links (API D42): the session lives in the API's cookie.
     requestSignInLink: (email: string): Promise<void> =>
