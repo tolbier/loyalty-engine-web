@@ -39,8 +39,9 @@ type Move = (walletId: string, movement: Movement, idempotencyKey: string) => Pr
 
 /**
  * One member, from GET /api/v1/members/:id, and their wallets, from their own
- * endpoint once the member is found, with the form that moves their points
- * in the partner's programs and each wallet's transaction history.
+ * endpoint once the member is found, above each wallet's transaction
+ * history, with the form that moves their points in the partner's
+ * programs.
  */
 export function MemberDetails({
   memberId,
@@ -73,19 +74,23 @@ export function MemberDetails({
           <h2>{member.data.name}</h2>
           <p>{member.data.email}</p>
           <PageLayout
+            lead={
+              <WalletList
+                memberId={memberId}
+                listMemberWallets={listMemberWallets}
+                listPrograms={listPrograms}
+              />
+            }
             side={
-              <>
-                <WalletList memberId={memberId} listMemberWallets={listMemberWallets} />
-                {member.data.wallets.length > 0 && (
-                  <Points
-                    wallets={member.data.wallets}
-                    listPrograms={listPrograms}
-                    earnPoints={earnPoints}
-                    redeemPoints={redeemPoints}
-                    onMoved={onMoved}
-                  />
-                )}
-              </>
+              member.data.wallets.length > 0 && (
+                <Points
+                  wallets={member.data.wallets}
+                  listPrograms={listPrograms}
+                  earnPoints={earnPoints}
+                  redeemPoints={redeemPoints}
+                  onMoved={onMoved}
+                />
+              )
             }
           >
             {member.data.wallets.map((wallet) => (

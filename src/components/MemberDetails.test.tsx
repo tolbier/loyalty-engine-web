@@ -112,6 +112,16 @@ describe('MemberDetails', () => {
     expect(screen.queryByRole('heading', { name: 'Earn or redeem points' })).not.toBeInTheDocument()
   })
 
+  it('shows the wallets above the transactions, apart from the points form', async () => {
+    const { container } = renderDetails({
+      getMember: () => Promise.resolve({ ...ada, wallets: adaWallets.items }),
+    })
+
+    const wallets = await screen.findByRole('table', { name: 'Wallets' })
+    expect(container.querySelector('.page__lead')).toContainElement(wallets)
+    expect(container.querySelector('.page__side')).not.toContainElement(wallets)
+  })
+
   it("offers the partner's programs in the points form", async () => {
     renderDetails({ getMember: () => Promise.resolve({ ...ada, wallets: adaWallets.items }) })
 

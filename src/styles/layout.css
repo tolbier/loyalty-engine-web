@@ -195,6 +195,7 @@
   grid-row: 1;
 }
 
+.page__lead,
 .page__body,
 .page__side {
   min-width: 0;
@@ -215,6 +216,27 @@
 .page__side form select,
 .page__side form textarea {
   width: 100%;
+}
+
+/* A lead takes the body's first row, and the side column runs beside both. */
+@media (min-width: 64.01rem) {
+  .page:has(> .page__lead) {
+    grid-template-rows: auto 1fr;
+    row-gap: 0;
+  }
+
+  .page__lead {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .page__lead ~ .page__side {
+    grid-row: 1 / span 2;
+  }
+
+  .page__lead ~ .page__body {
+    grid-row: 2;
+  }
 }
 
 @media (max-width: 64rem) {

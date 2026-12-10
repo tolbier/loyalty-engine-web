@@ -160,7 +160,7 @@ access on its endpoints, which until then still answer without a session.
 | `MemberList` | A page of members with their points, and navigation | `listMembers` |
 | `Pagination` | Previous and next, from the collection's links | None |
 | `MemberDetails` | A member, their wallets, and balances, or not found, and the points form in the partner's programs | `getMember`, `listMemberWallets`, `listPrograms` |
-| `WalletList` | Each wallet's balances per currency | None |
+| `WalletList` | Each wallet's balances by program | `listMemberWallets`, `listPrograms` |
 | `TransactionForm` | The form to earn or redeem points in a wallet, in a program of the partner | `earnPoints`, `redeemPoints` |
 | `TransactionHistory` | A page of a wallet's transactions, and the reversal form | `listWalletTransactions`, `reverseTransaction` |
 | `PartnerUsers` | The partner's users, oldest first, by email; a form that invites a colleague by email, says they will get an email to sign in, and reloads the list; a taken or invalid email shown on its field | `listPartnerUsers`, `inviteUser` |
@@ -393,14 +393,16 @@ a side column, which is absent from pages without widgets. Since step 8.9
 the column comes first in the document and the grid puts it on the right;
 under `64rem`, where the body has no room beside it, it stacks above the
 body. The body holds the lists and the column the forms,
-the cards, and the short tables:
+the cards, and the short tables. Since step 7.18 a page may have a lead, a
+member's wallets, above the body, which under `64rem` stays first, above the
+column:
 
 | Page | Body | Side column |
 | --- | --- | --- |
 | *Platform* | *Programs* | The totals |
 | *Partners* | The partners | *Onboard a partner* |
 | The partner's *Members* | *Transactions*, the members | *Overview*, *Enrol a customer* |
-| A member | The transactions | The wallets, the points form |
+| A member | The wallets, the transactions | The points form |
 | The operator's *Members* | The members | *Filters*: the search by email |
 | *Audit log* | The partner filter, above the entries | — |
 | *API keys* | The keys, with *Create key*, *How to call the API*, and the API's reference | — |
@@ -538,15 +540,15 @@ it from `useIntentKey`, reuses it on the user's retries, and renews it once
 the intent is settled.
 
 `TransactionForm`, on a member's page when the member has wallets, earns or
-redeems points in one of them. It accepts only positive whole amounts, offers
-the partner's programs by name and currency, the first chosen, which
-`MemberDetails` loads first and replaces by a message when there are none,
-disables itself while a request is pending, and renews the key after a success
-or any change of the movement, so a retry after a failure reuses it. A `422`
-shows next to its field by `source.pointer`, such as `too_large` or
-`unknown_currency`, and `insufficient_balance` as a message of the form. After a
-movement the Partner section invalidates every key under `['members']`, so the
-balances refetch.
+redeems points in one of them, asking which only when there are several. It
+accepts only positive whole amounts, offers the partner's programs by name and
+currency, the first chosen, which `MemberDetails` loads first and replaces by
+a message when there are none, disables itself while a request is pending, and
+renews the key after a success or any change of the movement, so a retry after
+a failure reuses it. A `422` shows next to its field by `source.pointer`, such
+as `too_large` or `unknown_currency`, and `insufficient_balance` as a message
+of the form. After a movement the Partner section invalidates every key under
+`['members']`, so the balances refetch.
 
 `TransactionHistory`, one per wallet on a member's page, lists the wallet's
 transactions newest first, a page at a time, with the points each one put

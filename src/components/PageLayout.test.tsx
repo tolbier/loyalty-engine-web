@@ -13,6 +13,28 @@ describe('PageLayout', () => {
     expect(side?.nextElementSibling).toBe(body)
   })
 
+  it('puts the lead before the side column and the body', () => {
+    const { container } = render(
+      <PageLayout lead={<p>Lead</p>} side={<p>Widget</p>}>
+        Body
+      </PageLayout>,
+    )
+
+    const lead = container.querySelector('.page__lead')
+    expect(lead).toHaveTextContent('Lead')
+    expect(lead?.nextElementSibling).toHaveClass('page__side')
+  })
+
+  it('keeps the lead before the body without widgets', () => {
+    const { container } = render(
+      <PageLayout lead={<p>Lead</p>} side={null}>
+        Body
+      </PageLayout>,
+    )
+
+    expect(container).toHaveTextContent('LeadBody')
+  })
+
   it('has no side column without widgets', () => {
     const { container } = render(<PageLayout side={null}>Body</PageLayout>)
 
