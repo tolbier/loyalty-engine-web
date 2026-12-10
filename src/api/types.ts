@@ -348,12 +348,13 @@ export type WebhookEndpointChange = {
 
 export const WEBHOOK_EVENT_STATUSES = ['pending', 'delivered', 'failed'] as const
 
-/** An event of a movement, sent to the partner's endpoint (API D62). */
+/** An event of a movement, or of the end of an import, sent to the partner's endpoint (API D62). */
 export type WebhookEvent = {
   id: string
   eventType: string
   status: (typeof WEBHOOK_EVENT_STATUSES)[number]
-  transactionId: string
+  /** The movement's; null for the end of an import (API D68). */
+  transactionId: string | null
   insertedAt: string
   updatedAt: string
 }
