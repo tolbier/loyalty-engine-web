@@ -172,7 +172,7 @@ access on its endpoints, which until then still answer without a session.
 | `AddEmailForm` | *Add another email*: sends a verification link to it, says it was sent, and shows the API's errors on the field | `addOwnEmail` |
 | `OwnMovements` | The member's movements, newest first, a page at a time: date, kind, signed points, program and partner, and the reason of a reversal | `listOwnMovements` |
 | `NewApiKey` | The creation of a key on its own page, then its secret, shown once, with curl examples of the partner's API, until it is stored | `createApiKey` |
-| `Webhooks` | The partner's webhook endpoint, the demo receiver by default, and what that receiver took; the secret shown once on rotation; the events, newest first, a page at a time, each with its attempts, and a failed one with its redelivery | `getWebhookEndpoint`, `putWebhookEndpoint`, `rotateWebhookSecret`, `listWebhookEvents`, `getWebhookEvent`, `redeliverWebhookEvent`, `listDemoDeliveries` |
+| `Webhooks` | The partner's webhook endpoint, the demo receiver by default, and what that receiver took; the secret shown once on rotation; the events, newest first, a page at a time, each with its attempts, a failed one with its redelivery, and an import's with a link to it | `getWebhookEndpoint`, `putWebhookEndpoint`, `rotateWebhookSecret`, `listWebhookEvents`, `getWebhookEvent`, `redeliverWebhookEvent`, `listDemoDeliveries` |
 | `Imports` | The upload of a JSON Lines file of customers and operations, with an example to download and why a file was rejected; and the imports, newest first, a page at a time, with their progress | `uploadImport`, `listImports`, `listPrograms` |
 | `ImportDetails` | An import's totals, refreshed until it ends; its rows, of a status or all, a page at a time, each with what it did; and the download of the failed ones | `getImport`, `listImportRows` |
 | `SessionBar` | Who is signed in and *Sign out*, or a *Sign in* link | `getCurrentUser`, `signOut` |
@@ -210,6 +210,9 @@ open, until the user says it is stored, which goes back to the list. That
 page's state, not a cache, holds the secret, so a reload loses it. Since
 step 8.14 *How to call the API*, a link beside *Create key*, opens the same
 examples at `api-keys/help`, in `ApiKeysHelp`, with the key to fill in.
+Since step 10.3 they include the imports: one command writes an example file,
+the one the *Imports* view offers, in the currency of `CURRENCY`, and uploads
+it, and others list the imports and the failed rows of one.
 Since step 8.16 the keys' page also links, in a new tab, to the partner API's
 reference and its OpenAPI document, which the API serves at `/api/docs` and
 `/api/openapi` (API D63).
@@ -262,7 +265,8 @@ for a partner user and an operator managing a partner (API D62):
   their status. *Show* opens one's attempts, each with its endpoint's status
   code or the error that left it without one; a failed event offers
   *Redeliver*, which refreshes the webhooks' queries, so the list shows its
-  new status.
+  new status. Since step 10.3 the event of an import's end, `import.completed`
+  (API step 10.6), links to the import's page, by its `importId`.
 
 Since step 10.1 the same navigation opens *Imports* at `/partner/imports`, for
 a partner user and an operator managing a partner (API D68):
@@ -853,7 +857,8 @@ shows it once until *I have stored it*; the demo receiver's failure rate,
 shown only for it, checked from 0 to 100 and sent; disabling the endpoint and rotating
 the secret after a confirmation; an event's attempts, with their status code
 or error; and the redelivery of a failed event, with its new status, or its
-error, leaving the event failed. `App.test.tsx` covers an operator managing
+error, leaving the event failed. Since step 10.3 it also covers the link of an
+import's event to its page. `App.test.tsx` covers an operator managing
 the webhooks of the partner it acts for, through `api.forPartner(id)`, and a
 rotated secret gone after leaving the view and coming back, since the cache
 never holds it; its axe checks include the *Webhooks* view. The client's

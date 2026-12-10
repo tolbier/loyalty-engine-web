@@ -63,6 +63,7 @@ describe('NewApiKey', () => {
       'Programs and members',
       'Points',
       'Transactions and activity',
+      'Imports',
       'Webhooks',
     ])
     expect(
@@ -82,6 +83,10 @@ describe('NewApiKey', () => {
       'Fetch a transaction',
       "List a wallet's transactions",
       'Summarize your activity',
+      'Upload a file of customers and operations',
+      'List your imports',
+      'Show an import',
+      "List an import's failed rows",
       'List your webhook events',
       'Show a webhook event with its attempts',
       'Redeliver a failed webhook event',
@@ -90,6 +95,13 @@ describe('NewApiKey', () => {
       'curl -X POST "$LOYALTY_API/api/v1/wallets/$WALLET_ID/earn" -H "Authorization: Bearer $LOYALTY_API_KEY"',
     )
     expect(examples).toHaveTextContent('-H "Idempotency-Key: $(uuidgen)"')
+    // The file's currency is the shell's, as the other examples'.
+    expect(examples).toHaveTextContent('cat > import.jsonl <<END')
+    expect(examples).toHaveTextContent('"currency":"$CURRENCY"')
+    expect(examples).toHaveTextContent(
+      'curl -X POST "$LOYALTY_API/api/v1/imports" -H "Authorization: Bearer $LOYALTY_API_KEY" \\ ' +
+        '-H "Content-Type: application/jsonl" \\ --data-binary @import.jsonl',
+    )
   })
 
   it('goes back to the keys once the key is stored', async () => {

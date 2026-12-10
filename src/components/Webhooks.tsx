@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
+import { Link } from 'react-router'
 import type {
   Collection,
   DemoDelivery,
@@ -40,7 +41,7 @@ const STATUS_LABELS: Record<WebhookEvent['status'], string> = {
  * The partner's webhooks (API D62): its endpoint, the demo receiver by
  * default, with the deliveries it took; the endpoint's secret, shown only
  * when it is rotated; and its events, newest first, each with its attempts,
- * and a failed one with its redelivery.
+ * a failed one with its redelivery, and an import's with a link to it.
  */
 export function Webhooks(props: Props) {
   const keys = usePartnerKeys().webhooks
@@ -49,7 +50,10 @@ export function Webhooks(props: Props) {
   return (
     <section aria-labelledby="webhooks-heading">
       <h2 id="webhooks-heading">Webhooks</h2>
-      <p>Each earn, redemption, and reversal is sent, signed, to your endpoint.</p>
+      <p>
+        Each earn, redemption, and reversal is sent, signed, to your endpoint, and so is the end of each
+        import, in place of its operations.
+      </p>
       {endpoint.isPending && <p>Loading the endpoint…</p>}
       {endpoint.isError && <p role="alert">Could not load the endpoint: {describeError(endpoint.error)}.</p>}
       {endpoint.isSuccess && (
@@ -325,7 +329,17 @@ function EventList({ listWebhookEvents, getWebhookEvent, redeliverWebhookEvent }
                   {events.data.items.map((event) => (
                     <tr key={event.id}>
                       <td>{formatTime(event.insertedAt)}</td>
-                      <td>{event.eventType}</td>
+                      <td>
+                        {event.eventType}
+                        {event.importId !== null && (
+                          <>
+                            {' '}
+                            <Link to={`../imports/${event.importId}`} relative="path">
+                              See the import
+                            </Link>
+                          </>
+                        )}
+                      </td>
                       <td>{STATUS_LABELS[event.status]}</td>
                       <td>
                         <button
