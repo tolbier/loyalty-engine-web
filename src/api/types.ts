@@ -355,6 +355,8 @@ export type WebhookEvent = {
   status: (typeof WEBHOOK_EVENT_STATUSES)[number]
   /** The movement's; null for the end of an import (API D68). */
   transactionId: string | null
+  /** The import's, for the end of one; otherwise null. */
+  importId: string | null
   insertedAt: string
   updatedAt: string
 }

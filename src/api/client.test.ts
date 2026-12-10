@@ -1382,6 +1382,7 @@ const eventResource = {
     eventType: 'transaction.earned',
     status: 'failed',
     transactionId: 't-1',
+    importId: null,
     insertedAt: '2026-12-08T10:00:00Z',
     updatedAt: '2026-12-08T11:00:00Z',
   },
@@ -1426,8 +1427,13 @@ describe('webhooks', () => {
     expect(endpoint.secret).toBe('whsec_new')
   })
 
-  it('reads an event without a transaction, as the end of an import has', async () => {
-    const attributes = { ...eventResource.attributes, eventType: 'import.completed', transactionId: null }
+  it('reads the event of the end of an import, without a transaction', async () => {
+    const attributes = {
+      ...eventResource.attributes,
+      eventType: 'import.completed',
+      transactionId: null,
+      importId: 'i-1',
+    }
     const { api } = clientReturning(jsonApiResponse(202, { data: { ...eventResource, attributes } }))
 
     expect(await api.redeliverWebhookEvent('evt_1')).toEqual({ ...attributes, id: 'evt_1' })

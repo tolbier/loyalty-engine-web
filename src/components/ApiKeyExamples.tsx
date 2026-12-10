@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { apiBaseUrl } from '../config.ts'
+import { importExample } from './importExample.ts'
 
 /** A task of the partner's API, with its curl command. */
 type Example = { title: string; command: string }
@@ -29,6 +30,13 @@ function post(title: string, path: string, options: { body?: object; idempotent?
   if (options.body) lines.push(`  -d '${shellJson(options.body)}'`)
   return { title, command: lines.join(' \\\n') }
 }
+
+/** Writes a file to import, in the currency of `CURRENCY`, and uploads it. */
+const uploadCommand = `cat > import.jsonl <<END
+${importExample('$CURRENCY')}END
+curl -X POST "$LOYALTY_API/api/v1/imports" ${auth} \\
+  -H "Content-Type: application/jsonl" \\
+  --data-binary @import.jsonl`
 
 const movement = { data: { type: 'transactions', attributes: { amount: 100, currency: '$CURRENCY' } } }
 
@@ -69,6 +77,16 @@ const GROUPS: { title: string; examples: Example[] }[] = [
       get('Fetch a transaction', '/api/v1/transactions/$TRANSACTION_ID'),
       get("List a wallet's transactions", '/api/v1/wallets/$WALLET_ID/transactions'),
       get('Summarize your activity', '/api/v1/activity'),
+    ],
+  },
+  {
+    title: 'Imports',
+    examples: [
+      { title: 'Upload a file of customers and operations', command: uploadCommand },
+      get('List your imports', '/api/v1/imports'),
+      get('Show an import', '/api/v1/imports/$IMPORT_ID'),
+      // The brackets encoded, which curl would expand.
+      get("List an import's failed rows", '/api/v1/imports/$IMPORT_ID/rows?filter%5Bstatus%5D=failed'),
     ],
   },
   {

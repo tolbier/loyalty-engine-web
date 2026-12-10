@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/errors.ts'
 import type {
@@ -37,6 +38,7 @@ const failed: WebhookEvent = {
   eventType: 'transaction.earned',
   status: 'failed',
   transactionId: 't-1',
+  importId: null,
   insertedAt: '2026-12-08T10:00:00Z',
   updatedAt: '2026-12-08T11:00:00Z',
 }
@@ -46,6 +48,14 @@ const delivered: WebhookEvent = {
   id: 'evt_2',
   status: 'delivered',
   eventType: 'transaction.redeemed',
+}
+
+const importEnded: WebhookEvent = {
+  ...delivered,
+  id: 'evt_3',
+  eventType: 'import.completed',
+  transactionId: null,
+  importId: 'i-1',
 }
 
 const failedDetails: DetailedWebhookEvent = {
@@ -125,7 +135,13 @@ function setup({
     }),
     listDemoDeliveries: vi.fn(() => Promise.resolve([receipt])),
   }
-  const { client } = renderWithQueries(<Webhooks {...api} />)
+  const { client } = renderWithQueries(
+    <MemoryRouter initialEntries={['/partner/webhooks']}>
+      <Routes>
+        <Route path="/partner/webhooks" element={<Webhooks {...api} />} />
+      </Routes>
+    </MemoryRouter>,
+  )
   return { user, api, client }
 }
 
@@ -233,6 +249,18 @@ describe('Webhooks', () => {
     expect(first).toHaveTextContent('HTTP 503')
     expect(second).toHaveTextContent('timeout')
     expect(screen.queryByRole('button', { name: 'Redeliver evt_2' })).not.toBeInTheDocument()
+  })
+
+  it('links the event of an import, and only of an import, to its page', async () => {
+    setup({ events: [importEnded, failed] })
+
+    const [, importRow, movementRow] = within(await eventsTable()).getAllByRole('row') as HTMLElement[]
+    expect(importRow).toHaveTextContent('import.completed')
+    expect(within(importRow as HTMLElement).getByRole('link', { name: 'See the import' })).toHaveAttribute(
+      'href',
+      '/partner/imports/i-1',
+    )
+    expect(within(movementRow as HTMLElement).queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('redelivers a failed event and shows its new status', async () => {

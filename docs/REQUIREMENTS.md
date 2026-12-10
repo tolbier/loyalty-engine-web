@@ -421,7 +421,7 @@ Starts after the API accepts and shows imports (API steps 10.2 to 10.5).
   ends, its totals, and its rows, filtered by their status, with the line,
   customer, operation, and the reason or the transaction of each. It opens on
   the failed rows when there are any, which can be downloaded.
-- [ ] **10.3** Show the `import.completed` events among the webhooks (API step
+- [x] **10.3** Show the `import.completed` events among the webhooks (API step
   10.6), and the upload of a file among the curl examples.
 
 Acceptance: a partner user uploads a file, follows its progress, and sees

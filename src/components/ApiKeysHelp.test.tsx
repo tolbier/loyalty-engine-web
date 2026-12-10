@@ -26,7 +26,7 @@ describe('ApiKeysHelp', () => {
     expect(examples).toHaveTextContent('export LOYALTY_API_KEY=your-api-key')
     expect(examples).toHaveTextContent('export LOYALTY_API=http://api.test')
     expect(examples).toHaveTextContent('curl -X POST "$LOYALTY_API/api/v1/wallets/$WALLET_ID/earn"')
-    expect(examples.querySelectorAll('summary')).toHaveLength(4)
+    expect(examples.querySelectorAll('summary')).toHaveLength(5)
   })
 
   it('goes back to the keys', async () => {
