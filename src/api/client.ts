@@ -8,7 +8,7 @@ import {
   parsePartnerUserList,
   parseSessionDocument,
 } from './parsers/identity.ts'
-import { parseImportCollection, parseImportDocument } from './parsers/imports.ts'
+import { parseImportCollection, parseImportDocument, parseImportRowCollection } from './parsers/imports.ts'
 import {
   parseActivityDocument,
   parseMemberCollection,
@@ -49,6 +49,8 @@ import type {
   DetailedWebhookEvent,
   Health,
   Import,
+  ImportRow,
+  ImportRowStatus,
   Member,
   MemberAccount,
   MemberFilter,
@@ -372,6 +374,16 @@ function createApiMethods(
 
     listImports: (page?: Page): Promise<Collection<Import>> =>
       request('/api/v1/imports', parseImportCollection, { page }),
+
+    getImport: (id: string): Promise<Import> =>
+      request(`/api/v1/imports/${encodeURIComponent(id)}`, parseImportDocument),
+
+    // With a status, only the rows of it.
+    listImportRows: (id: string, status?: ImportRowStatus, page?: Page): Promise<Collection<ImportRow>> =>
+      request(`/api/v1/imports/${encodeURIComponent(id)}/rows`, parseImportRowCollection, {
+        page,
+        filter: status && { status },
+      }),
 
     // Sign-in with magic links (API D42): the session lives in the API's cookie.
     requestSignInLink: (email: string): Promise<void> =>

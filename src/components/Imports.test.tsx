@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NetworkError } from '../api/errors.ts'
 import type { Collection, Import, Page, Program } from '../api/types.ts'
@@ -52,14 +53,16 @@ function setup({
   const onPageChange = vi.fn()
   const onUploaded = vi.fn()
   renderWithQueries(
-    <Imports
-      uploadImport={uploadImport}
-      listImports={listImports}
-      listPrograms={() => Promise.resolve({ items: programs, total: programs.length, pages: noPages })}
-      page={undefined}
-      onPageChange={onPageChange}
-      onUploaded={onUploaded}
-    />,
+    <MemoryRouter>
+      <Imports
+        uploadImport={uploadImport}
+        listImports={listImports}
+        listPrograms={() => Promise.resolve({ items: programs, total: programs.length, pages: noPages })}
+        page={undefined}
+        onPageChange={onPageChange}
+        onUploaded={onUploaded}
+      />
+    </MemoryRouter>,
   )
   return { user: userEvent.setup(), uploadImport, listImports, onPageChange, onUploaded }
 }
@@ -85,6 +88,13 @@ describe('Imports', () => {
       .getAllByRole('cell')
       .map((cell) => cell.textContent)
     expect(cells.slice(1)).toEqual(['Processing', '4', '2', '1', '1'])
+  })
+
+  it('opens an import', async () => {
+    setup()
+
+    const [row] = await dataRows()
+    expect(within(row as HTMLElement).getByRole('link')).toHaveAttribute('href', '/i-1')
   })
 
   it('says when there are no imports', async () => {
@@ -114,14 +124,16 @@ describe('Imports', () => {
 
   it('says why the imports could not be loaded', async () => {
     renderWithQueries(
-      <Imports
-        uploadImport={vi.fn()}
-        listImports={() => Promise.reject(new NetworkError())}
-        listPrograms={() => Promise.reject(new NetworkError())}
-        page={undefined}
-        onPageChange={vi.fn()}
-        onUploaded={vi.fn()}
-      />,
+      <MemoryRouter>
+        <Imports
+          uploadImport={vi.fn()}
+          listImports={() => Promise.reject(new NetworkError())}
+          listPrograms={() => Promise.reject(new NetworkError())}
+          page={undefined}
+          onPageChange={vi.fn()}
+          onUploaded={vi.fn()}
+        />
+      </MemoryRouter>,
     )
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -137,6 +149,7 @@ describe('Imports', () => {
 
     expect(uploadImport).toHaveBeenCalledExactlyOnceWith(file)
     expect(await screen.findByRole('status')).toHaveTextContent('Uploaded customers.jsonl, with 7 rows')
+    expect(screen.getByRole('link', { name: 'See its progress' })).toHaveAttribute('href', '/i-2')
     expect(onUploaded).toHaveBeenCalledOnce()
     await waitFor(async () => expect(await dataRows()).toHaveLength(2))
 

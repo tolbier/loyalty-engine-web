@@ -31,7 +31,7 @@ src/
     parsers/      parsers from JSON:API documents to the client's types, one
                   module per capability, ledger, identity, operator,
                   webhooks, imports, and wallet, over shared.ts, the helpers they share
-    types.ts      Member, Wallet, Account, Activity, Import, OperatorPartner, OperatorMember, MemberAccount, MemberMovement, Collection, Page, Health, Session
+    types.ts      Member, Wallet, Account, Activity, Import, ImportRow, OperatorPartner, OperatorMember, MemberAccount, MemberMovement, Collection, Page, Health, Session
     errors.ts     ApiError, NetworkError, ResponseFormatError
   queries/        the query client's policy and the cache keys of the API's data
   sections/       the sections, the roles that open them, their guard, OperatorSection, PartnerSection, and WalletSection
@@ -174,6 +174,7 @@ access on its endpoints, which until then still answer without a session.
 | `NewApiKey` | The creation of a key on its own page, then its secret, shown once, with curl examples of the partner's API, until it is stored | `createApiKey` |
 | `Webhooks` | The partner's webhook endpoint, the demo receiver by default, and what that receiver took; the secret shown once on rotation; the events, newest first, a page at a time, each with its attempts, and a failed one with its redelivery | `getWebhookEndpoint`, `putWebhookEndpoint`, `rotateWebhookSecret`, `listWebhookEvents`, `getWebhookEvent`, `redeliverWebhookEvent`, `listDemoDeliveries` |
 | `Imports` | The upload of a JSON Lines file of customers and operations, with an example to download and why a file was rejected; and the imports, newest first, a page at a time, with their progress | `uploadImport`, `listImports`, `listPrograms` |
+| `ImportDetails` | An import's totals, refreshed until it ends; its rows, of a status or all, a page at a time, each with what it did; and the download of the failed ones | `getImport`, `listImportRows` |
 | `SessionBar` | Who is signed in and *Sign out*, or a *Sign in* link | `getCurrentUser`, `signOut` |
 | `SignInPage` | The link request form, or the sign-in of an opened link | `requestSignInLink`, `signIn` |
 
@@ -277,7 +278,25 @@ a partner user and an operator managing a partner (API D68):
 - *Uploaded files* lists the imports, newest first, from `GET /api/v1/imports`,
   with their status and how many of their rows were applied, failed, or are
   pending. Its page lives in the URL as `?page=&size=`. An upload reloads the
-  list at its first page, and *Refresh* reads the progress again.
+  list at its first page, and *Refresh* reads the progress again. Each opens its
+  own page.
+
+Since step 10.2 an import has its own page, `/partner/imports/:id`, which
+`ImportDetails` shows:
+
+- Its totals, from `GET /api/v1/imports/:id`, read again every 2 seconds while
+  it is `processing`, and never after.
+- Its rows, from `GET /api/v1/imports/:id/rows`, a page at a time, read again
+  whenever the totals change: the line, the customer, the operation, its points
+  or the customer's name and email, the status, and the reason it failed or the
+  transaction of an applied operation. *Status* chooses which: the failed ones
+  at first when there are any, and otherwise all. The choice and the page live
+  in the URL as `?status=&page=&size=`, replacing it, so going back leaves the
+  import.
+- *Download failed rows*, once the import is completed, reads them all, 100 at a
+  time, and saves them as a JSON Lines file, each as the uploaded file had it
+  with the `reason` it failed, which the API ignores, so it can be corrected and
+  uploaded again.
 
 Since step 5.7 the overview reads the partner's activity summary, `GET
 /api/v1/activity` (API steps 7.11 and 7.16, API D50), in one request: the
@@ -515,6 +534,7 @@ already has the key, and refetches when the key is invalidated.
 | `['partner', scope, 'webhooks', 'events', page]`, `['partner', scope, 'webhooks', 'event', id]` | A page of the webhook events, and one with its attempts, which a redelivery refreshes | `listWebhookEvents`, `getWebhookEvent` |
 | `['partner', scope, 'webhooks', 'demoDeliveries']` | What the demo receiver took | `listDemoDeliveries` |
 | `['partner', scope, 'imports', 'page', page]` | A page of the partner's imports, which an upload refreshes | `listImports` |
+| `['partner', scope, 'imports', 'one', id]`, `['partner', scope, 'imports', 'rows', id, status, page]` | An import, read again until it ends, and a page of its rows, which its progress refreshes | `getImport`, `listImportRows` |
 | `['partner', scope, 'programs']` | The partner's programs, up to 100 | `listPrograms` |
 | `['partner', scope, 'members', 'wallet', id, 'transactions', page]` | A page of a wallet's transactions | `listWalletTransactions` |
 
@@ -844,6 +864,11 @@ upload, which shows its import; a file missing or too large, which is not sent;
 the API's rejection and any other failure; and the example. `App.test.tsx`
 covers the page in the URL and an operator importing for a partner, and its axe
 checks include the *Imports* view.
+
+Since step 10.2 `ImportDetails.test.tsx` covers the totals; the rows it opens
+on, their filter, and their page; the refresh until the import ends, with fake
+timers; the download of every failed row; and the errors. `App.test.tsx` covers
+the rows in the URL and going back, and its axe checks include the page.
 
 ## Code quality
 

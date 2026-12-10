@@ -417,7 +417,7 @@ Starts after the API accepts and shows imports (API steps 10.2 to 10.5).
   managing a partner: upload a JSON Lines file of customers and operations,
   with an example to download and the reason when the API rejects the file,
   and list the imports, newest first a page at a time.
-- [ ] **10.2** Show an import on its own page: its progress, refreshed until it
+- [x] **10.2** Show an import on its own page: its progress, refreshed until it
   ends, its totals, and its rows, filtered by their status, with the line,
   customer, operation, and the reason or the transaction of each. It opens on
   the failed rows when there are any, which can be downloaded.

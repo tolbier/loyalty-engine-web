@@ -1652,6 +1652,54 @@ describe('imports', () => {
     )
   })
 
+  it('shows an import', async () => {
+    const { api, fetch } = clientReturning(jsonApiResponse(200, { data: importResource }))
+
+    await expect(api.getImport('i/1')).resolves.toEqual(parsed)
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/imports/i%2F1')
+  })
+
+  it("lists a page of an import's rows, of a status", async () => {
+    const customer = {
+      line: 1,
+      record: 'customer',
+      customerReference: 'C-1',
+      data: { name: 'Ada', email: null },
+      status: 'failed',
+      reason: 'email_required',
+      transactionId: null,
+    }
+    const operation = {
+      line: 2,
+      record: 'operation',
+      customerReference: 'C-1',
+      data: { operationId: 'op-1', type: 'earn', currency: 'ACME', amount: 50, externalReference: null },
+      status: 'applied',
+      reason: null,
+      transactionId: 't-1',
+    }
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: [
+          { type: 'importRows', id: 'i-1:1', attributes: customer },
+          { type: 'importRows', id: 'i-1:2', attributes: operation },
+        ],
+        links: { first: null, prev: null, next: null, last: null },
+        meta: { total: 2 },
+      }),
+    )
+
+    const page = await api.listImportRows('i-1', 'failed', { number: 2, size: 10 })
+
+    expect(page.items).toEqual([
+      { id: 'i-1:1', ...customer },
+      { id: 'i-1:2', ...operation },
+    ])
+    expect(decodeURIComponent(fetch.mock.calls[0]![0] as string)).toBe(
+      'http://api.test/api/v1/imports/i-1/rows?page[number]=2&page[size]=10&filter[status]=failed',
+    )
+  })
+
   it('rejects an import of an unknown status', async () => {
     const { api } = clientReturning(
       jsonApiResponse(202, {

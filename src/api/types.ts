@@ -402,6 +402,36 @@ export type Import = {
   insertedAt: string
 }
 
+export const IMPORT_ROW_STATUSES = ['pending', 'applied', 'failed'] as const
+
+export type ImportRowStatus = (typeof IMPORT_ROW_STATUSES)[number]
+
+/**
+ * A row of an import (API D68): a customer or an operation on one, as its file
+ * had it, and what it did. The reason is the API's code of why it failed, and
+ * the transaction the one of an applied operation.
+ */
+export type ImportRow = {
+  id: string
+  line: number
+  customerReference: string
+  status: ImportRowStatus
+  reason: string | null
+  transactionId: string | null
+} & (
+  | { record: 'customer'; data: { name: string | null; email: string | null } }
+  | {
+      record: 'operation'
+      data: {
+        operationId: string
+        type: 'earn' | 'redeem'
+        currency: string
+        amount: number
+        externalReference: string | null
+      }
+    }
+)
+
 /** A member's own balance in one program, of GET /api/v1/me/wallets (API D67). */
 export type MemberAccount = {
   partnerName: string

@@ -127,6 +127,11 @@ td.audit-details {
   max-width: 24rem;
 }
 
+/* What an imported row did, a reason or a transaction's id, keeps a readable width. */
+td.import-result {
+  min-width: 12rem;
+}
+
 /* Secondary text beside a value, such as a member's name beside their reference. */
 .muted {
   color: var(--color-text-muted);
