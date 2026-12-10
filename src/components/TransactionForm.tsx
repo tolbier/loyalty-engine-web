@@ -157,20 +157,22 @@ export function TransactionForm({ wallets, programs, earnPoints, redeemPoints, o
     <section aria-labelledby="transaction-heading">
       <h3 id="transaction-heading">Earn or redeem points</h3>
       <form onSubmit={submit} noValidate>
-        <p>
-          <label htmlFor="transaction-wallet">Wallet</label>{' '}
-          <select
-            id="transaction-wallet"
-            value={values.walletId}
-            onChange={(e) => change({ walletId: e.target.value })}
-          >
-            {wallets.map((wallet) => (
-              <option key={wallet.id} value={wallet.id}>
-                {wallet.id}
-              </option>
-            ))}
-          </select>
-        </p>
+        {wallets.length > 1 && (
+          <p>
+            <label htmlFor="transaction-wallet">Wallet</label>{' '}
+            <select
+              id="transaction-wallet"
+              value={values.walletId}
+              onChange={(e) => change({ walletId: e.target.value })}
+            >
+              {wallets.map((wallet) => (
+                <option key={wallet.id} value={wallet.id}>
+                  {wallet.id}
+                </option>
+              ))}
+            </select>
+          </p>
+        )}
         <fieldset>
           <legend>Action</legend>
           {(Object.keys(ACTIONS) as Action[]).map((action) => (

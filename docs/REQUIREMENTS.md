@@ -319,6 +319,10 @@ semantic HTML the views already have.
 - [x] **7.17** Show each transaction's member in *Transactions* as two
   columns under one *Member* header: the customer reference, a link to the
   member, and their name.
+- [x] **7.18** Show a member's wallets above their transactions instead of in
+  the side column, which cut off the balances: each program's name and
+  balance, with the wallet's id as secondary text, and no pagination of a
+  single page nor choice of a single wallet.
 
 Acceptance: every view has a consistent, responsive layout, every text meets
 WCAG AA contrast, and the app is usable with the keyboard alone and passes

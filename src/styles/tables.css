@@ -67,6 +67,12 @@ td.num {
   font-variant-numeric: tabular-nums;
 }
 
+/* A figure that is its page's main one, such as a member's balance. */
+td.num--main {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
 /* A button that opens a page reads as a link. */
 button.link-button {
   min-height: 0;

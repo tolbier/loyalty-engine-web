@@ -73,8 +73,7 @@ export function TransactionHistory({
         <p className="empty-state">No transactions yet.</p>
       ) : (
         <TableScroll label="Transactions">
-          <table>
-            <caption>Transactions</caption>
+          <table aria-label="Transactions">
             <thead>
               <tr>
                 <th scope="col">Date</th>

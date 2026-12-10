@@ -35,9 +35,11 @@ function domainError(code: string, pointer?: string, detail?: string) {
 }
 
 function setup({
+  memberWallets = wallets,
   earnPoints = () => Promise.resolve(earned),
   redeemPoints = () => Promise.resolve({ ...earned, kind: 'redeem' }),
 }: {
+  memberWallets?: Wallet[]
   earnPoints?: Move
   redeemPoints?: Move
 } = {}) {
@@ -47,7 +49,7 @@ function setup({
   const onMoved = vi.fn()
   renderWithQueries(
     <TransactionForm
-      wallets={wallets}
+      wallets={memberWallets}
       programs={programs}
       earnPoints={earn}
       redeemPoints={redeem}
@@ -94,6 +96,16 @@ describe('TransactionForm', () => {
     const { user, earn, amount, submit } = setup()
 
     await user.selectOptions(screen.getByLabelText('Wallet'), 'w-2')
+    await amount('5')
+    await submit()
+
+    expect(earn).toHaveBeenCalledWith('w-2', { currency: 'DEMO', amount: 5 }, expect.any(String))
+  })
+
+  it('offers no choice of a single wallet, and posts to it', async () => {
+    const { earn, amount, submit } = setup({ memberWallets: wallets.slice(1) })
+
+    expect(screen.queryByLabelText('Wallet')).not.toBeInTheDocument()
     await amount('5')
     await submit()
 
