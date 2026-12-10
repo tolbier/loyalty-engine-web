@@ -54,7 +54,7 @@ function parseWebhookEventResource(value: unknown): { event: WebhookEvent; attri
       id: string(data.id, 'webhook event id'),
       eventType: string(attributes.eventType, 'webhook event eventType'),
       status: oneOf(WEBHOOK_EVENT_STATUSES, attributes.status, 'webhook event status'),
-      transactionId: string(attributes.transactionId, 'webhook event transactionId'),
+      transactionId: nullableString(attributes.transactionId, 'webhook event transactionId'),
       insertedAt: string(attributes.insertedAt, 'webhook event insertedAt'),
       updatedAt: string(attributes.updatedAt, 'webhook event updatedAt'),
     },

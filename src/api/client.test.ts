@@ -1426,6 +1426,13 @@ describe('webhooks', () => {
     expect(endpoint.secret).toBe('whsec_new')
   })
 
+  it('reads an event without a transaction, as the end of an import has', async () => {
+    const attributes = { ...eventResource.attributes, eventType: 'import.completed', transactionId: null }
+    const { api } = clientReturning(jsonApiResponse(202, { data: { ...eventResource, attributes } }))
+
+    expect(await api.redeliverWebhookEvent('evt_1')).toEqual({ ...attributes, id: 'evt_1' })
+  })
+
   it('lists the events a page at a time', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
