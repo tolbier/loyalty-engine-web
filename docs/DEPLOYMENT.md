@@ -149,7 +149,7 @@ Access guards only the web client. The API on Fly.io stays reachable by any
 HTTP client, as it was before the site existed: CORS limits browsers, not
 `curl`. So Access hides the interface; it does not protect the data. The
 API's section 7 adds sign-in and authorization, and making the demo public is
-roadmap step 12.1 (D10).
+roadmap step 13.1 (D10).
 
 ## CORS
 

@@ -67,8 +67,9 @@ Contract details that affect the frontend:
 
 Section 1 is the minimal application: it shows what the API exposes today and
 creates members. Section 2 deploys it to production. Section 3 hardens the
-foundation. Sections 4 to 6 and 8 to 12 follow the API roadmap, section 7
-gives the app its visual design, and all are refined before they start. The
+foundation. Sections 4 to 6, 8 to 10, 12, and 13 follow the API roadmap,
+section 7 gives the app its visual design, section 11 reviews the whole
+application, and all are refined before they start. The
 GitHub Project's backlog orders the tickets of this repository and of the API
 together.
 
@@ -427,28 +428,36 @@ Starts after the API accepts and shows imports (API steps 10.2 to 10.5).
 Acceptance: a partner user uploads a file, follows its progress, and sees
 what each row did or why it failed.
 
-### 11. Real-time updates
+### 11. Review of the application
 
-Starts after API roadmap section 13 defines topics and payloads.
+A general review of the application, alongside the API's (API section 11). It
+grows with a step for each improvement that the review finds in the web client,
+and has none yet.
 
-- [ ] **11.1** Add a Phoenix Channels client and decide where the socket lives
+Acceptance: every improvement that the review accepted is delivered.
+
+### 12. Real-time updates
+
+Starts after API roadmap section 14 defines topics and payloads.
+
+- [ ] **12.1** Add a Phoenix Channels client and decide where the socket lives
   in the component tree.
-- [ ] **11.2** Subscribe to the relevant wallet or member topic and update the
+- [ ] **12.2** Subscribe to the relevant wallet or member topic and update the
   view when a confirmed transaction event arrives.
-- [ ] **11.3** Handle disconnect and reconnect, refetching to recover missed
+- [ ] **12.3** Handle disconnect and reconnect, refetching to recover missed
   events.
-- [ ] **11.4** Test subscription, event handling, and reconnection.
+- [ ] **12.4** Test subscription, event handling, and reconnection.
 
 Acceptance: a movement made in one browser appears in another without a
 refresh.
 
-### 12. Portfolio milestone
+### 13. Portfolio milestone
 
-- [ ] **12.1** Make the demo public: with the API (its section 14), apply rate
+- [ ] **13.1** Make the demo public: with the API (its section 15), apply rate
   limiting and the reset or isolation of the demo data; show a notice that the
   data is public and fictitious; then remove Cloudflare Access, which sign-in
   replaces.
-- [ ] **12.2** Publish the architecture documentation and a demo walkthrough.
+- [ ] **13.2** Publish the architecture documentation and a demo walkthrough.
 
 Acceptance: visitors of the public demo cannot alter each other's data, and
 the project is documented for readers of the portfolio.
