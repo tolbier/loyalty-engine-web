@@ -80,7 +80,8 @@ export function AddEmailForm({ addOwnEmail }: Props) {
       {formError && <p role="alert">{formError}</p>}
       {sentTo && (
         <p role="status">
-          We sent a link to {sentTo}. Open it within 15 minutes to add its points to your wallet.
+          We sent a link to {sentTo}. Open it to add its points to your wallet. It works once, for a limited
+          time.
         </p>
       )}
     </section>

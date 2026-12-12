@@ -24,7 +24,7 @@ describe('AddEmailForm', () => {
     await add(user, ' ada@work.example ')
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'We sent a link to ada@work.example. Open it within 15 minutes to add its points to your wallet.',
+      'We sent a link to ada@work.example. Open it to add its points to your wallet. It works once, for a limited time.',
     )
     expect(addOwnEmail).toHaveBeenCalledWith('ada@work.example')
     expect(screen.getByLabelText('Email')).toHaveValue('')

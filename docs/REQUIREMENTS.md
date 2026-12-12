@@ -445,7 +445,7 @@ grows with a step for each improvement that the review finds in the web client.
   configuration, with a default and a `VITE_` environment variable: their
   module, value, meaning, and whether to move them, in a document for the user
   to choose from.
-- [ ] **11.4** Read the repository's link from `VITE_REPO_URL` in
+- [x] **11.4** Read the repository's link from `VITE_REPO_URL` in
   `src/config.ts`, with its current value as the default, validated, and
   documented in the `.env` files, and state the validity of the emailed links
   without a number, since the API configures it. Record the decision.

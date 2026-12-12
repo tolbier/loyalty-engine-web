@@ -670,3 +670,32 @@ would add a dependency for one small helper.
 - A new main view adds its path to the axe checks in `App.test.tsx`.
 - axe does not replace a review with the keyboard and a screen reader, which
   stays manual.
+
+## D27. Read the repository link from the build, and keep the API's values out
+
+**Status.** Accepted and implemented in step 11.4.
+
+**Context.** Step 11.3 listed the constants of the code in
+[the configuration](CONFIGURATION.md). The header's link to the repository
+names this deployment's source, which a fork changes. The messages after a
+sign-in or verification link said that it works within 15 minutes, a value
+that the API configures since its step 11.9 (API D70).
+
+**Decision.**
+
+- `VITE_REPO_URL` sets the link, read and validated in `config.ts` as
+  `VITE_API_BASE_URL` is: an `https` URL, or the project's repository when
+  unset or empty. The `.env` files leave it unset.
+- The messages say that the link works once, for a limited time, without a
+  number; the email states the value in force.
+- The rest of the constants stay in the code. Those that mirror the API's
+  limits follow it from `GET /api/v1/settings` in step 11.5.
+
+**Reason.** A `VITE_` variable suits what changes per build, such as the
+deployment's source. A value that the API decides would drift if the client
+configured it too, so the client states no number it cannot know.
+
+**Consequences.**
+
+- A fork links its repository with one variable and a build.
+- A wrong `VITE_REPO_URL` stops the page on load, like a wrong API URL.

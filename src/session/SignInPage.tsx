@@ -119,8 +119,8 @@ function RequestLinkForm({ api }: Props) {
       </button>
       {request.isSuccess && (
         <p role="status">
-          If {request.variables} belongs to a user, we sent a sign-in link to it. It works once, within 15
-          minutes.
+          If {request.variables} belongs to a user, we sent a sign-in link to it. It works once, for a limited
+          time.
         </p>
       )}
       {request.isError && <p role="alert">{requestErrorFrom(request.error)}</p>}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readApiBaseUrl } from './config.ts'
+import { DEFAULT_REPO_URL, readApiBaseUrl, readRepoUrl } from './config.ts'
 
 describe('readApiBaseUrl', () => {
   it('reads the base URL from VITE_API_BASE_URL', () => {
@@ -20,6 +20,29 @@ describe('readApiBaseUrl', () => {
       expect(() => readApiBaseUrl({ VITE_API_BASE_URL: value })).toThrow(
         'VITE_API_BASE_URL must be an http(s) URL',
       )
+    },
+  )
+})
+
+describe('readRepoUrl', () => {
+  it.each([undefined, '', '   '])(
+    'links the project repository when VITE_REPO_URL is unset (%j)',
+    (value) => {
+      expect(readRepoUrl({ VITE_REPO_URL: value })).toBe('https://github.com/tolbier/loyalty-engine-api')
+      expect(DEFAULT_REPO_URL).toBe('https://github.com/tolbier/loyalty-engine-api')
+    },
+  )
+
+  it('reads a fork repository from VITE_REPO_URL', () => {
+    expect(readRepoUrl({ VITE_REPO_URL: ' https://github.com/someone/loyalty-engine-api ' })).toBe(
+      'https://github.com/someone/loyalty-engine-api',
+    )
+  })
+
+  it.each(['github.com/someone/repo', 'http://github.com/someone/repo', 'javascript:alert(1)'])(
+    'rejects a value that is not an https URL (%j)',
+    (value) => {
+      expect(() => readRepoUrl({ VITE_REPO_URL: value })).toThrow('VITE_REPO_URL must be an https URL')
     },
   )
 })

@@ -24,7 +24,7 @@ directly. Cloudflare Access guards the site, not the API (D10).
 ```text
 src/
   main.tsx        renders App with the API client, the query client, and the router
-  config.ts       reads and validates VITE_API_BASE_URL
+  config.ts       reads and validates VITE_API_BASE_URL and VITE_REPO_URL
   App.tsx         the layout, the sections' navigation, and their routes
   api/
     client.ts     URLs, headers, and the request flow
@@ -683,7 +683,11 @@ sequenceDiagram
 
 `VITE_API_BASE_URL` comes from `.env.development` or `.env.production`, both
 committed, and Vite embeds it at build time. `config.ts` fails on load when it
-is missing or not an http(s) URL (D3).
+is missing or not an http(s) URL (D3). Since step 11.4 `VITE_REPO_URL` sets
+the repository that `RepoLink` shows, the project's when unset, and fails on
+load when it is not an `https` URL (D27). The messages after sending a
+sign-in or verification link say that it works for a limited time, without a
+number, since the API configures it.
 
 ## Tests
 
