@@ -442,7 +442,7 @@ endpoint of reasons that the form reads instead.
 
 ## D19. Keep the session in the API's cookie and its user in the query cache
 
-**Status.** Accepted in step 5.2.
+**Status.** Accepted in step 5.2; amended in step 11.1.
 
 **Context.** The API signs people in with magic links and keeps the session
 in an `HttpOnly` cookie on `api.loyalty-engine.tolbier.com`, with a CSRF token
@@ -457,8 +457,13 @@ who is signed in, send the cookie, and send the CSRF token.
   under `queryKeys.session`, read from `GET /api/v1/me`, where a `401` means
   signed out. Signing in and out write that entry directly.
 - `/sign-in` serves both the request form and the emailed link. The link's
-  token is read once from the fragment and removed from the address before it
-  is sent, and a ref keeps StrictMode from sending it twice.
+  token is read from the fragment and removed from the address before it is
+  sent, and a ref keeps StrictMode from sending it twice. Until step 11.1 it
+  was read only when the page mounted, so a link pasted into the address bar
+  of the open page, which changes only the fragment and reloads nothing, did
+  nothing. Since then `useLinkToken` reads it whenever the fragment changes,
+  and its ref keeps the token last sent, so each token is sent once; the
+  email verification page uses it too.
 
 **Reason.** An `HttpOnly` cookie keeps the session out of reach of scripts,
 and keeping the user with the rest of the server state needs no second store.

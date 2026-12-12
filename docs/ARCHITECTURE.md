@@ -35,7 +35,7 @@ src/
     errors.ts     ApiError, NetworkError, ResponseFormatError
   queries/        the query client's policy, the cache keys of the API's data, and the API's settings
   sections/       the sections, the roles that open them, their guard, OperatorSection, PartnerSection, and WalletSection
-  session/        the session of the API's cookie, its bar, and the sign-in page
+  session/        the session of the API's cookie, its bar, the sign-in and email verification pages, and useLinkToken, which sends their links' tokens
   components/     the views and their pure helpers, and the Logo
   styles/         tokens.css, the design tokens of both palettes, base.css, layout.css, forms.css, tables.css, and feedback.css
   theme/          the user's theme preference and ThemeSelect
@@ -645,8 +645,8 @@ sequenceDiagram
   User->>App: email on /sign-in
   App->>API: requestSignInLink, POST /sign-in-links
   API-->>App: 202, the same for any email
-  User->>App: opens /sign-in#token=…
-  App->>App: reads the token once and removes it from the address
+  User->>App: opens or pastes /sign-in#token=…
+  App->>App: reads each new token and removes it from the address
   App->>API: signIn, POST /sessions, with credentials
   API-->>App: 201 user and csrfToken, Set-Cookie le_session
   App->>Cache: drops every other query, stores the session
@@ -675,10 +675,14 @@ sequenceDiagram
   `/me` or signing in, sends it on every request that is not a `GET`, since
   the API checks it on cookie writes (API D45), and forgets it when signing
   out. It lives only in memory, and a reload reads it again from `/me`.
-- The page reads the token from the fragment once and replaces the address
-  without it, so it stays in neither the history nor a bookmark. A ref sends
-  it once, even when StrictMode mounts the page twice, since a link works
-  once.
+- The page reads the token from the fragment and replaces the address
+  without it, so it stays in neither the history nor a bookmark. Since step
+  11.1 `useLinkToken` reads it whenever the fragment changes, not only when
+  the page mounts: a link pasted into the address bar of the open page, such
+  as an operator's demo link after signing out, changes only the fragment,
+  and the browser does not reload. A ref keeps the token last sent, so each
+  token is sent once, even when StrictMode runs the effect twice, since a
+  link works once. `VerifyEmailPage` uses the same hook.
 - An expired or used link shows its message above the request form; too many
   requests show a `429` message.
 
@@ -741,7 +745,9 @@ checks too.
 
 `src/session/SignIn.test.tsx` covers the sign-in flow inside StrictMode, as
 the app runs: the link request and its errors, a link opened once and removed
-from the address, an expired or used link, and the session kept and ended
+from the address, a link pasted into the address of the open page, sent once
+since step 11.1, as `VerifyEmail.test.tsx` checks for its page too, an
+expired or used link, and the session kept and ended
 with its CSRF token, dropping the previous user's data when signing in or
 out. The client's tests check credentials, the CSRF header, and the empty
 `204`. `App.test.tsx` covers the role-based navigation, the partner's own

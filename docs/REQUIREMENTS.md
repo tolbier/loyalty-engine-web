@@ -433,7 +433,7 @@ what each row did or why it failed.
 A general review of the application, alongside the API's (API section 11). It
 grows with a step for each improvement that the review finds in the web client.
 
-- [ ] **11.1** Sign in with a link pasted into the address bar while the sign-in
+- [x] **11.1** Sign in with a link pasted into the address bar while the sign-in
   page is open, such as an operator's demo link after signing out: read the
   token whenever the fragment changes, not only when the page mounts, and send
   each token once. Do the same for the email verification page.
@@ -454,6 +454,11 @@ grows with a step for each improvement that the review finds in the web client.
   before uploading, and the largest page of the lists read whole, the
   filters' partners, the programs, and the failed rows to download. Starts
   after API step 11.12. Record the decision.
+- [ ] **11.6** Stabilize `ledger.test.tsx`, which failed once in a full
+  `npm run quality` and passed alone: its `findBy` queries wait 1 second, the
+  default, while the whole suite loads the machine. Find what it waits for,
+  and make the wait fit, for that test or for every test, without hiding a
+  slow view.
 
 Acceptance: every improvement that the review accepted is delivered.
 
