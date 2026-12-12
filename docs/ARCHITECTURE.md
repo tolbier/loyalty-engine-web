@@ -164,7 +164,7 @@ access on its endpoints, which until then still answer without a session.
 | `TransactionForm` | The form to earn or redeem points in a wallet, in a program of the partner | `earnPoints`, `redeemPoints` |
 | `TransactionHistory` | A page of a wallet's transactions, and the reversal form | `listWalletTransactions`, `reverseTransaction` |
 | `PartnerUsers` | The partner's users, oldest first, by email; a form that invites a colleague by email, says they will get an email to sign in, and reloads the list; a taken or invalid email shown on its field | `listPartnerUsers`, `inviteUser` |
-| `ApiKeys` | The partner's API keys with their prefix, last use, and status; a link to create one; revocation after a confirmation; revoked keys hidden until *Show revoked*, then marked and deleted for good after a confirmation | `listApiKeys`, `revokeApiKey`, `archiveApiKey` |
+| `ApiKeys` | The partner's API keys with their prefix, last use, addresses, and status; a link to create one; the addresses of an active key edited in its row; revocation after a confirmation; revoked keys hidden until *Show revoked*, then marked and deleted for good after a confirmation | `listApiKeys`, `revokeApiKey`, `archiveApiKey`, `setApiKeyAllowedIps` |
 | `Operators` | The operators, oldest first, with their status, last sign-in, and when added; *Invite operator*; revocation after a confirmation, except of the signed-in operator, marked *You* | `listOperators`, `revokeOperator` |
 | `NewOperator` | The invitation of an operator by email on its own page, with errors on the field | `inviteOperator` |
 | `ApiKeysHelp` | How to call the partner's API with any key: its curl examples | — |
@@ -224,6 +224,17 @@ confirm before archiving the marked keys, one at a time, with
 `POST /api/v1/api-keys/:id/archival` (API step 8.17): they leave the list for
 good, a failure leaves the rest marked, and the list reloads either way. The
 audit log shows each as *Deleted an API key*.
+
+Since step 11.2 each key shows the addresses it is accepted from, its IPv4 or
+IPv6 ranges in canonical form, or *Any address* when it has none (API step
+11.3). `NewApiKey` takes them in an optional *Allowed addresses* field, and an
+active key's *Edit* opens them in its row, where *Save addresses* replaces them
+with `PATCH /api/v1/api-keys/:id` and an empty field accepts the key from any
+address again. The ranges are typed one per line or separated by commas, as
+the hint under each field shows with examples, and the API checks each: a
+rejected range shows on its field, and a key revoked meanwhile says so. The
+audit log shows the change as *Changed an API key's addresses*, with the key's
+name and its ranges.
 
 Since step 6.9 the Partner section at `/partner` opens to partner users only
 (D24, API D60): the API answers an operator `400` `partner_required` without a

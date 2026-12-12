@@ -16,10 +16,14 @@ const created: CreatedApiKey = {
   insertedAt: '2026-12-05T10:00:00Z',
   lastUsedAt: null,
   revokedAt: null,
+  allowedIps: [],
   key: 'le_live_def_s3cr3t',
 }
 
-function setup(createApiKey: (name: string) => Promise<CreatedApiKey> = () => Promise.resolve(created)) {
+function setup(
+  createApiKey: (name: string, allowedIps: string[]) => Promise<CreatedApiKey> = () =>
+    Promise.resolve(created),
+) {
   const user = userEvent.setup()
   const create = vi.fn(createApiKey)
   const { client } = renderWithQueries(
@@ -41,7 +45,7 @@ describe('NewApiKey', () => {
     await user.type(screen.getByLabelText('Name'), ' Till ')
     await user.click(screen.getByRole('button', { name: 'Create key' }))
 
-    expect(create).toHaveBeenCalledWith('Till')
+    expect(create).toHaveBeenCalledWith('Till', [])
     const shown = await screen.findByRole('status')
     expect(shown).toHaveTextContent('le_live_def_s3cr3t')
     expect(shown).toHaveTextContent('Copy it now: it will not be shown again.')
@@ -153,5 +157,45 @@ describe('NewApiKey', () => {
     await user.click(screen.getByRole('button', { name: 'Create key' }))
 
     expect(await screen.findByText('name is longer than 100 characters')).toBeInTheDocument()
+  })
+
+  it('creates a key limited to the addresses given, one per line or separated by commas', async () => {
+    const { user, create } = setup()
+
+    expect(screen.getByLabelText('Allowed addresses')).toHaveAccessibleDescription(
+      'Optional. One per line or separated by commas: a single address, such as 203.0.113.7 or 2001:db8::1, ' +
+        'or a CIDR range, such as 203.0.113.0/24 or 2001:db8::/32. Leave it empty to accept the key from any address.',
+    )
+    await user.type(screen.getByLabelText('Name'), 'Till')
+    await user.type(screen.getByLabelText('Allowed addresses'), '203.0.113.7{enter}2001:db8::/32, ')
+    await user.click(screen.getByRole('button', { name: 'Create key' }))
+
+    expect(create).toHaveBeenCalledWith('Till', ['203.0.113.7', '2001:db8::/32'])
+  })
+
+  it('shows addresses the API rejects on their field', async () => {
+    const { user } = setup(() =>
+      Promise.reject(
+        new ApiError(422, [
+          {
+            status: 422,
+            code: 'invalid_format',
+            title: 'Invalid attribute',
+            detail: 'allowedIps must be a list of IPv4 or IPv6 addresses or CIDR ranges',
+            pointer: '/data/attributes/allowedIps',
+          },
+        ]),
+      ),
+    )
+
+    await user.type(screen.getByLabelText('Name'), 'Till')
+    await user.type(screen.getByLabelText('Allowed addresses'), 'localhost')
+    await user.click(screen.getByRole('button', { name: 'Create key' }))
+
+    await vi.waitFor(() =>
+      expect(screen.getByLabelText('Allowed addresses')).toHaveAccessibleDescription(
+        'allowedIps must be a list of IPv4 or IPv6 addresses or CIDR ranges',
+      ),
+    )
   })
 })

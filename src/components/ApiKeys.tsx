@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../api/errors.ts'
 import type { ApiKey } from '../api/types.ts'
 import { apiBaseUrl } from '../config.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
+import { ALLOWED_IPS_HINT, allowedIpsErrorFrom, describeAllowedIps, parseAllowedIps } from './allowedIps.ts'
 import { describeError } from './describeError.ts'
 import { TableScroll } from './TableScroll.tsx'
 import { formatTime } from './time.ts'
@@ -13,6 +14,7 @@ type Props = {
   listApiKeys: () => Promise<ApiKey[]>
   revokeApiKey: (id: string) => Promise<ApiKey>
   archiveApiKey: (id: string) => Promise<void>
+  setApiKeyAllowedIps: (id: string, allowedIps: string[]) => Promise<ApiKey>
 }
 
 /** Why the keys could not be loaded, saying so plainly for a user of no partner. */
@@ -25,13 +27,15 @@ function loadError(error: unknown): string {
 
 /**
  * The partner's API keys, for its systems (API D47): the list, without
- * secrets, with the revocation of a key after a confirmation, the deletion
- * for good of the revoked keys the user marks, after another, and links to
+ * secrets, with the addresses each active key is accepted from, which the
+ * user may change (API step 11.3), the revocation of a key after a
+ * confirmation, the deletion for good of the revoked keys the user marks,
+ * after another, and links to
  * create one on its own page, `NewApiKey`, to `ApiKeysHelp`, how to call
  * the API with any key, and to the partner API's reference and OpenAPI
  * document, which the API serves.
  */
-export function ApiKeys({ listApiKeys, revokeApiKey, archiveApiKey }: Props) {
+export function ApiKeys({ listApiKeys, revokeApiKey, archiveApiKey, setApiKeyAllowedIps }: Props) {
   const queryClient = useQueryClient()
   const cacheKeys = usePartnerKeys()
   const apiKeys = useQuery({ queryKey: cacheKeys.apiKeys, queryFn: listApiKeys })
@@ -58,6 +62,7 @@ export function ApiKeys({ listApiKeys, revokeApiKey, archiveApiKey }: Props) {
           apiKeys={apiKeys.data}
           revokeApiKey={revokeApiKey}
           archiveApiKey={archiveApiKey}
+          setApiKeyAllowedIps={setApiKeyAllowedIps}
           onChanged={refresh}
         />
       )}
@@ -69,7 +74,8 @@ type ApiKeyTableProps = {
   apiKeys: ApiKey[]
   revokeApiKey: Props['revokeApiKey']
   archiveApiKey: Props['archiveApiKey']
-  /** Reloads the keys after a revocation or a deletion. */
+  setApiKeyAllowedIps: Props['setApiKeyAllowedIps']
+  /** Reloads the keys after a revocation, a deletion, or a change of addresses. */
   onChanged: () => void
 }
 
@@ -78,8 +84,15 @@ type ApiKeyTableProps = {
  * stay hidden until the user asks to show them, each then with a mark, and
  * the marked ones are deleted for good after a confirmation (API step 8.17).
  */
-function ApiKeyTable({ apiKeys, revokeApiKey, archiveApiKey, onChanged }: ApiKeyTableProps) {
+function ApiKeyTable({
+  apiKeys,
+  revokeApiKey,
+  archiveApiKey,
+  setApiKeyAllowedIps,
+  onChanged,
+}: ApiKeyTableProps) {
   const [confirming, setConfirming] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
   const [showRevoked, setShowRevoked] = useState(false)
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set())
   const [confirmingDeletion, setConfirmingDeletion] = useState(false)
@@ -150,6 +163,7 @@ function ApiKeyTable({ apiKeys, revokeApiKey, archiveApiKey, onChanged }: ApiKey
                 <th scope="col">Key</th>
                 <th scope="col">Created</th>
                 <th scope="col">Last used</th>
+                <th scope="col">Addresses</th>
                 <th scope="col">Status</th>
                 <th scope="col">Actions</th>
               </tr>
@@ -163,6 +177,32 @@ function ApiKeyTable({ apiKeys, revokeApiKey, archiveApiKey, onChanged }: ApiKey
                   </td>
                   <td>{formatTime(apiKey.insertedAt)}</td>
                   <td>{apiKey.lastUsedAt ? formatTime(apiKey.lastUsedAt) : 'Never'}</td>
+                  <td className="wrap">
+                    {editing === apiKey.id ? (
+                      <AllowedIpsEditor
+                        apiKey={apiKey}
+                        setApiKeyAllowedIps={setApiKeyAllowedIps}
+                        onDone={() => setEditing(null)}
+                        onChanged={onChanged}
+                      />
+                    ) : (
+                      <>
+                        {describeAllowedIps(apiKey.allowedIps)}
+                        {!apiKey.revokedAt && (
+                          <>
+                            {' '}
+                            <button
+                              type="button"
+                              aria-label={`Edit addresses of ${apiKey.name}`}
+                              onClick={() => setEditing(apiKey.id)}
+                            >
+                              Edit
+                            </button>
+                          </>
+                        )}
+                      </>
+                    )}
+                  </td>
                   <td>{apiKey.revokedAt ? `Revoked ${formatTime(apiKey.revokedAt)}` : 'Active'}</td>
                   <td>
                     {apiKey.revokedAt && (
@@ -213,6 +253,79 @@ function ApiKeyTable({ apiKeys, revokeApiKey, archiveApiKey, onChanged }: ApiKey
       )}
     </>
   )
+}
+
+type AllowedIpsEditorProps = {
+  apiKey: ApiKey
+  setApiKeyAllowedIps: Props['setApiKeyAllowedIps']
+  /** Closes the editor, saved or cancelled. */
+  onDone: () => void
+  onChanged: () => void
+}
+
+/**
+ * Replaces an active key's address ranges, one per line or separated by
+ * commas; an empty field accepts the key from any address. The API checks each
+ * range, and a key revoked meanwhile can no longer be changed.
+ */
+function AllowedIpsEditor({ apiKey, setApiKeyAllowedIps, onDone, onChanged }: AllowedIpsEditorProps) {
+  const [text, setText] = useState(apiKey.allowedIps.join('\n'))
+  const [fieldError, setFieldError] = useState<string | null>(null)
+  const save = useMutation({
+    mutationFn: (allowedIps: string[]) => setApiKeyAllowedIps(apiKey.id, allowedIps),
+    onSuccess: () => {
+      onDone()
+      onChanged()
+    },
+    onError: (error) => setFieldError(allowedIpsErrorFrom(error)),
+  })
+  const fieldId = `api-key-${apiKey.id}-allowed-ips`
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (save.isPending) return
+    setFieldError(null)
+    save.mutate(parseAllowedIps(text))
+  }
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <textarea
+        id={fieldId}
+        aria-label={`Addresses of ${apiKey.name}`}
+        rows={3}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        aria-invalid={fieldError ? true : undefined}
+        aria-describedby={fieldError ? `${fieldId}-error` : `${fieldId}-hint`}
+      />
+      {fieldError ? (
+        <span className="field-error" id={`${fieldId}-error`}>
+          {fieldError}
+        </span>
+      ) : (
+        <span className="field-hint" id={`${fieldId}-hint`}>
+          {ALLOWED_IPS_HINT}
+        </span>
+      )}
+      <p>
+        <button type="submit" disabled={save.isPending}>
+          Save addresses
+        </button>{' '}
+        <button type="button" onClick={onDone}>
+          Cancel
+        </button>
+      </p>
+      {save.isError && !fieldError && <p role="alert">{saveError(save.error)}</p>}
+    </form>
+  )
+}
+
+function saveError(error: unknown): string {
+  if (error instanceof ApiError && error.errors.some((e) => e.code === 'api_key_revoked')) {
+    return 'Could not change the addresses: the key was revoked meanwhile.'
+  }
+  return `Could not change the addresses: ${describeError(error)}.`
 }
 
 /** The set without the id, as a new set, so React sees the change. */

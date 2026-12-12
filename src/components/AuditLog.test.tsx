@@ -230,4 +230,30 @@ describe('AuditLog', () => {
     await user.click(screen.getByRole('button', { name: 'bob@example.com' }))
     expect(onMember).toHaveBeenCalledWith('m-2')
   })
+
+  it("labels the change of an API key's addresses, and shows them, any address when none", async () => {
+    const changed = (id: string, allowedIps: string[]): AuditEntry => ({
+      ...tokenCreated,
+      id,
+      action: 'api_key_allowed_ips_set',
+      subject: { type: 'apiKeys', id: 'k-1' },
+      details: { name: 'Shop', allowedIps },
+    })
+    renderWithQueries(
+      <AuditLog
+        {...props}
+        listAuditEntries={() =>
+          Promise.resolve(
+            collection([changed('e-1', ['203.0.113.0/24', '2001:db8::1/128']), changed('e-2', [])]),
+          )
+        }
+      />,
+    )
+
+    const table = await screen.findByRole('table', { name: 'Audit log' })
+    expect(rowsOf(table).map((row) => row.slice(3))).toEqual([
+      ["Changed an API key's addresses", 'API key k-1', 'Shop · 203.0.113.0/24, 2001:db8::1/128'],
+      ["Changed an API key's addresses", 'API key k-1', 'Shop · any address'],
+    ])
+  })
 })

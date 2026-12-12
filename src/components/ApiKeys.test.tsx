@@ -14,6 +14,7 @@ const shop: ApiKey = {
   insertedAt: '2026-12-05T10:00:00Z',
   lastUsedAt: '2026-12-05T11:30:00Z',
   revokedAt: null,
+  allowedIps: [],
 }
 
 const till: ApiKey = { ...shop, id: 'k-2', name: 'Till', prefix: 'le_live_def', lastUsedAt: null }
@@ -22,28 +23,38 @@ function setup({
   listApiKeys = () => Promise.resolve([shop]),
   revokeApiKey = (id: string) => Promise.resolve({ ...shop, id, revokedAt: '2026-12-05T12:00:00Z' }),
   archiveApiKey = () => Promise.resolve(),
+  setApiKeyAllowedIps = (id: string, allowedIps: string[]) => Promise.resolve({ ...shop, id, allowedIps }),
 }: {
   listApiKeys?: () => Promise<ApiKey[]>
   revokeApiKey?: (id: string) => Promise<ApiKey>
   archiveApiKey?: (id: string) => Promise<void>
+  setApiKeyAllowedIps?: (id: string, allowedIps: string[]) => Promise<ApiKey>
 } = {}) {
   const user = userEvent.setup()
   const list = vi.fn(listApiKeys)
   const revoke = vi.fn(revokeApiKey)
   const archive = vi.fn(archiveApiKey)
+  const setAllowedIps = vi.fn(setApiKeyAllowedIps)
   const { client } = renderWithQueries(
     <MemoryRouter initialEntries={['/api-keys']}>
       <Routes>
         <Route
           path="/api-keys"
-          element={<ApiKeys listApiKeys={list} revokeApiKey={revoke} archiveApiKey={archive} />}
+          element={
+            <ApiKeys
+              listApiKeys={list}
+              revokeApiKey={revoke}
+              archiveApiKey={archive}
+              setApiKeyAllowedIps={setAllowedIps}
+            />
+          }
         />
         <Route path="/api-keys/new" element={<p>The new key page</p>} />
         <Route path="/api-keys/help" element={<p>The help page</p>} />
       </Routes>
     </MemoryRouter>,
   )
-  return { user, list, revoke, archive, client }
+  return { user, list, revoke, archive, setAllowedIps, client }
 }
 
 const keysTable = () => screen.findByRole('table', { name: 'API keys' })
@@ -212,5 +223,109 @@ describe('ApiKeys', () => {
 
     expect(archive).not.toHaveBeenCalled()
     expect(screen.getByLabelText('Mark Till for deletion')).toBeChecked()
+  })
+
+  it('shows the addresses each key is accepted from, any address when it has no ranges', async () => {
+    setup({
+      listApiKeys: () =>
+        Promise.resolve([shop, { ...till, allowedIps: ['203.0.113.0/24', '2001:db8::1/128'] }]),
+    })
+
+    const table = await keysTable()
+    const [shopRow, tillRow] = within(table).getAllByRole('row').slice(1)
+    expect(shopRow).toHaveTextContent('Any address')
+    expect(tillRow).toHaveTextContent('203.0.113.0/24, 2001:db8::1/128')
+  })
+
+  it("replaces an active key's addresses, one per line or separated by commas, and reloads the list", async () => {
+    const { user, setAllowedIps, list } = setup({
+      listApiKeys: () => Promise.resolve([{ ...shop, allowedIps: ['198.51.100.1/32'] }]),
+    })
+    const table = await keysTable()
+
+    await user.click(within(table).getByRole('button', { name: 'Edit addresses of Shop' }))
+    const field = screen.getByLabelText('Addresses of Shop')
+    expect(field).toHaveValue('198.51.100.1/32')
+    expect(field).toHaveAccessibleDescription(
+      'One per line or separated by commas: a single address, such as 203.0.113.7 or 2001:db8::1, or a CIDR ' +
+        'range, such as 203.0.113.0/24 or 2001:db8::/32. Leave it empty to accept the key from any address.',
+    )
+    await user.clear(field)
+    await user.type(field, '203.0.113.0/24,{enter} 2001:db8::1 ')
+    await user.click(screen.getByRole('button', { name: 'Save addresses' }))
+
+    expect(setAllowedIps).toHaveBeenCalledWith('k-1', ['203.0.113.0/24', '2001:db8::1'])
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
+    expect(screen.queryByLabelText('Addresses of Shop')).not.toBeInTheDocument()
+  })
+
+  it('accepts a key from any address again when its addresses are emptied', async () => {
+    const { user, setAllowedIps } = setup({
+      listApiKeys: () => Promise.resolve([{ ...shop, allowedIps: ['198.51.100.1/32'] }]),
+    })
+    const table = await keysTable()
+
+    await user.click(within(table).getByRole('button', { name: 'Edit addresses of Shop' }))
+    await user.clear(screen.getByLabelText('Addresses of Shop'))
+    await user.click(screen.getByRole('button', { name: 'Save addresses' }))
+
+    expect(setAllowedIps).toHaveBeenCalledWith('k-1', [])
+  })
+
+  it('keeps the addresses when the edit is cancelled', async () => {
+    const { user, setAllowedIps } = setup()
+    const table = await keysTable()
+
+    await user.click(within(table).getByRole('button', { name: 'Edit addresses of Shop' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(setAllowedIps).not.toHaveBeenCalled()
+    expect(screen.queryByLabelText('Addresses of Shop')).not.toBeInTheDocument()
+  })
+
+  it('shows an address the API rejects on its field, and a key revoked meanwhile', async () => {
+    const invalid = new ApiError(422, [
+      {
+        status: 422,
+        code: 'invalid_format',
+        title: 'Invalid attribute',
+        detail: 'allowedIps must be a list of IPv4 or IPv6 addresses or CIDR ranges',
+        pointer: '/data/attributes/allowedIps',
+      },
+    ])
+    const revoked = new ApiError(409, [
+      {
+        status: 409,
+        code: 'api_key_revoked',
+        title: 'Conflict',
+        detail: 'a revoked key is no longer limited',
+      },
+    ])
+    const answers = [invalid, revoked]
+    const { user } = setup({ setApiKeyAllowedIps: () => Promise.reject(answers.shift()) })
+    const table = await keysTable()
+
+    await user.click(within(table).getByRole('button', { name: 'Edit addresses of Shop' }))
+    await user.type(screen.getByLabelText('Addresses of Shop'), '203.0.113.7/24')
+    await user.click(screen.getByRole('button', { name: 'Save addresses' }))
+
+    expect(await screen.findByLabelText('Addresses of Shop')).toHaveAccessibleDescription(
+      'allowedIps must be a list of IPv4 or IPv6 addresses or CIDR ranges',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Save addresses' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not change the addresses: the key was revoked meanwhile.',
+    )
+  })
+
+  it('offers no address edit for a revoked key', async () => {
+    const { user } = setup({
+      listApiKeys: () => Promise.resolve([{ ...till, revokedAt: '2026-12-05T12:00:00Z' }]),
+    })
+    await user.click(await screen.findByLabelText('Show revoked (1)'))
+
+    expect(screen.queryByRole('button', { name: 'Edit addresses of Till' })).not.toBeInTheDocument()
   })
 })

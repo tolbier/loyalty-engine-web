@@ -28,6 +28,13 @@ label {
   font-size: var(--font-size-sm);
 }
 
+/* What a field expects, under it, until an error takes its place. */
+.field-hint {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 button {
   min-height: 2.25rem;
   padding: var(--space-1) var(--space-3);

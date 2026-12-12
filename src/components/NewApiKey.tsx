@@ -5,11 +5,12 @@ import { ApiError } from '../api/errors.ts'
 import type { ApiKey, CreatedApiKey } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { ApiKeyExamples } from './ApiKeyExamples.tsx'
+import { ALLOWED_IPS_HINT, allowedIpsErrorFrom, parseAllowedIps } from './allowedIps.ts'
 import { describeError } from './describeError.ts'
 import { OneTimeSecret } from './OneTimeSecret.tsx'
 
 type Props = {
-  createApiKey: (name: string) => Promise<CreatedApiKey>
+  createApiKey: (name: string, allowedIps: string[]) => Promise<CreatedApiKey>
 }
 
 // Mirrors the API's rule for a quicker answer; the API still decides.
@@ -66,22 +67,30 @@ export function NewApiKey({ createApiKey }: Props) {
 
 type FormProps = Props & { onCreated: (created: CreatedApiKey) => void }
 
-/** The new key's name, checked here first and then by the API. */
+/**
+ * The new key's name, checked here first and then by the API, and the
+ * optional address ranges it is accepted from (API step 11.3), which only the
+ * API checks.
+ */
 function NewApiKeyForm({ createApiKey, onCreated }: FormProps) {
   const [name, setName] = useState('')
+  const [allowedIps, setAllowedIps] = useState('')
   const [nameError, setNameError] = useState<string | null>(null)
+  const [allowedIpsError, setAllowedIpsError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const creation = useMutation({
-    mutationFn: async (name: string): Promise<ApiKey> => {
-      const created = await createApiKey(name)
+    mutationFn: async ({ name, allowedIps }: { name: string; allowedIps: string[] }): Promise<ApiKey> => {
+      const created = await createApiKey(name, allowedIps)
       onCreated(created)
       const { key: _secret, ...apiKey } = created
       return apiKey
     },
     onError: (error) => {
       const onName = nameErrorFrom(error)
+      const onRanges = allowedIpsErrorFrom(error)
       if (onName) setNameError(onName)
-      else setFormError(`Could not create the key: ${describeError(error)}.`)
+      if (onRanges) setAllowedIpsError(onRanges)
+      if (!onName && !onRanges) setFormError(`Could not create the key: ${describeError(error)}.`)
     },
   })
   const pending = creation.isPending
@@ -96,7 +105,8 @@ function NewApiKeyForm({ createApiKey, onCreated }: FormProps) {
     if ([...trimmed].length > MAX_NAME_LENGTH)
       return setNameError(`Name must be at most ${MAX_NAME_LENGTH} characters.`)
     setNameError(null)
-    creation.mutate(trimmed)
+    setAllowedIpsError(null)
+    creation.mutate({ name: trimmed, allowedIps: parseAllowedIps(allowedIps) })
   }
 
   return (
@@ -115,6 +125,26 @@ function NewApiKeyForm({ createApiKey, onCreated }: FormProps) {
           {nameError && (
             <span className="field-error" id="api-key-name-error">
               {nameError}
+            </span>
+          )}
+        </p>
+        <p>
+          <label htmlFor="api-key-allowed-ips">Allowed addresses</label>{' '}
+          <textarea
+            id="api-key-allowed-ips"
+            rows={3}
+            value={allowedIps}
+            onChange={(e) => setAllowedIps(e.target.value)}
+            aria-invalid={allowedIpsError ? true : undefined}
+            aria-describedby={allowedIpsError ? 'api-key-allowed-ips-error' : 'api-key-allowed-ips-hint'}
+          />{' '}
+          {allowedIpsError ? (
+            <span className="field-error" id="api-key-allowed-ips-error">
+              {allowedIpsError}
+            </span>
+          ) : (
+            <span className="field-hint" id="api-key-allowed-ips-hint">
+              Optional. {ALLOWED_IPS_HINT}
             </span>
           )}
         </p>

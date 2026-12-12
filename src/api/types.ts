@@ -40,6 +40,8 @@ export type ApiKey = {
   insertedAt: string
   lastUsedAt: string | null
   revokedAt: string | null
+  /** The IPv4 or IPv6 ranges the key is accepted from, in canonical CIDR form; empty for any address (API step 11.3). */
+  allowedIps: string[]
 }
 
 /** A new API key with its secret, which the API shows only once. */
@@ -178,6 +180,7 @@ export const AUDIT_ACTIONS = [
   'api_key_created',
   'api_key_revoked',
   'api_key_archived',
+  'api_key_allowed_ips_set',
   'operator_invited',
   'operator_revoked',
   'signed_in_with_demo_link',
@@ -237,6 +240,8 @@ export type AuditDetails = {
   customerReference?: string
   /** An API key's or a personal token's name. */
   name?: string
+  /** An API key's address ranges, empty for any address (API step 11.3). */
+  allowedIps?: string[]
   /** An invited colleague's or operator's email (API D59, D64). */
   email?: string
   /** An onboarded partner's name, with its program and currency. */
