@@ -46,3 +46,5 @@ describes the whole project, its domain and features, and its documentation.
 - [Development](docs/DEVELOPMENT.md): prerequisites, configuration, running,
   commands, and the code's structure.
 - [The deployment](docs/DEPLOYMENT.md): how the site is served on Cloudflare.
+- [The configuration](docs/CONFIGURATION.md): the build's settings and the
+  constants that could become settings.
