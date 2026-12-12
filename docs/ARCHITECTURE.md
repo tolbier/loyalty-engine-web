@@ -231,9 +231,10 @@ IPv6 ranges in canonical form, or *Any address* when it has none (API step
 active key's *Edit* opens them in its row, where *Save addresses* replaces them
 with `PATCH /api/v1/api-keys/:id` and an empty field accepts the key from any
 address again. The ranges are typed one per line or separated by commas, as
-the hint under each field shows with examples, and the API checks each: a rejected range shows on its field, and a key revoked
-meanwhile says so. The audit log shows the change as *Changed an API key's
-addresses*, with the key's name and its ranges.
+the hint under each field shows with examples, and the API checks each: a
+rejected range shows on its field, and a key revoked meanwhile says so. The
+audit log shows the change as *Changed an API key's addresses*, with the key's
+name and its ranges.
 
 Since step 6.9 the Partner section at `/partner` opens to partner users only
 (D24, API D60): the API answers an operator `400` `partner_required` without a
