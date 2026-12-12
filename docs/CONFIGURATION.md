@@ -9,7 +9,8 @@ and the user chose what steps 11.4 and 11.5 change.
 
 | Variable | Controls | Default | Validation |
 | --- | --- | --- | --- |
-| [`VITE_API_BASE_URL`](../src/config.ts#L17) | The API's base URL, without `/api` | `.env.development` and `.env.production` set it | An `http` or `https` URL; the build stops otherwise |
+| [`VITE_API_BASE_URL`](../src/config.ts#L37) | The API's base URL, without `/api` | `.env.development` and `.env.production` set it | An `http` or `https` URL; the build stops otherwise |
+| [`VITE_REPO_URL`](../src/config.ts#L25) | The repository linked from every page's header | `https://github.com/tolbier/loyalty-engine-api` | An `https` URL; the page stops on load otherwise |
 
 Vite writes a `VITE_` variable into the JavaScript when it builds the app. A
 different value therefore needs a new build and a new deployment, and it is
@@ -54,8 +55,8 @@ changes one, the client is wrong until it is rebuilt with a new number.
 | --- | --- | --- | --- |
 | [`Imports` `MAX_BYTES`](../src/components/Imports.tsx#L31) | 10,000,000 bytes | Rejects a larger file before uploading it | **Follow the API**: `IMPORT_MAX_BYTES` sets it there; read `imports.maxBytes` from `settings` after API step 11.12. The API rejects a larger file with `413` anyway |
 | [`Imports` hint](../src/components/Imports.tsx#L125) | "up to 10 MB and 50,000 lines" | The text under the file field | **Follow the API**: write it from `settings` after API step 11.12 |
-| [`SignInPage` message](../src/session/SignInPage.tsx#L122) | "within 15 minutes" | How long the emailed sign-in link works | **Follow the API**: `SIGN_IN_LINK_VALIDITY_MINUTES` sets it there, and the email states it; say "the link in the email works once, for a limited time" |
-| [`AddEmailForm` message](../src/components/AddEmailForm.tsx#L83) | "within 15 minutes" | How long the email verification link works | **Follow the API**: `EMAIL_VERIFICATION_VALIDITY_MINUTES` sets it there; word it as the sign-in message |
+| [`SignInPage` message](../src/session/SignInPage.tsx#L122) | "within 15 minutes" until step 11.4 | How long the emailed sign-in link works | **Follow the API**: `SIGN_IN_LINK_VALIDITY_MINUTES` sets it there, and the email states it; say "the link in the email works once, for a limited time" |
+| [`AddEmailForm` message](../src/components/AddEmailForm.tsx#L83) | "within 15 minutes" until step 11.4 | How long the email verification link works | **Follow the API**: `EMAIL_VERIFICATION_VALIDITY_MINUTES` sets it there; word it as the sign-in message |
 | [`Filters` `PARTNERS_PAGE`](../src/components/Filters.tsx#L7), [`listPrograms`](../src/api/client.ts#L306), [`ImportDetails` `DOWNLOAD_PAGE`](../src/components/ImportDetails.tsx#L32) | 100 | The page size of lists read whole: the partners of a filter, the programs, and the failed rows to download | **Follow the API**: `PAGE_MAX_SIZE` sets the largest page, and a smaller one makes these requests fail; read `pagination.maxSize` from `settings` after API step 11.12, or define the size once |
 
 ### Choices of the interface
@@ -84,7 +85,7 @@ them first only to show the error sooner.
 
 | Constant | Value | Controls | Recommendation |
 | --- | --- | --- | --- |
-| [`RepoLink` `REPO_URL`](../src/components/RepoLink.tsx#L2) | `https://github.com/tolbier/loyalty-engine-api` | The repository linked from every page's header | **Move**: it names this deployment's source, which a fork changes; `VITE_REPO_URL`, an `https` URL, with this default |
+| `RepoLink` `REPO_URL` | `https://github.com/tolbier/loyalty-engine-api` | The repository linked from every page's header | **Moved** in step 11.4 to `VITE_REPO_URL` (D27) |
 | [`theme` `STORAGE_KEY`](../src/theme/theme.ts#L7) | `theme` | Where the chosen theme is stored in the browser | **Keep**: internal |
 | [`client` media types](../src/api/client.ts#L79) | `application/vnd.api+json`, `application/jsonl` | The documents the API exchanges | **Keep**: the protocol |
 

@@ -57,7 +57,7 @@ describe('requesting a sign-in link', () => {
     await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'If ada@example.com belongs to a user, we sent a sign-in link to it. It works once, within 15 minutes.',
+      'If ada@example.com belongs to a user, we sent a sign-in link to it. It works once, for a limited time.',
     )
     expect(requestSignInLink).toHaveBeenCalledExactlyOnceWith('ada@example.com')
   })

@@ -16,6 +16,7 @@ starts the API and this client together from scratch.
 | Variable | Purpose | Value |
 | --- | --- | --- |
 | `VITE_API_BASE_URL` | Base URL of the API, without `/api` | See below |
+| `VITE_REPO_URL` | Repository linked from every page's header, an `https` URL | `https://github.com/tolbier/loyalty-engine-api` when unset |
 
 Vite loads it from files in the repository, so no setup is needed:
 
@@ -28,6 +29,10 @@ Both are public URLs, not secrets. To point at another API on your machine,
 set the variable in an ignored `.env.local`, or in the environment, which
 takes precedence. Vite embeds the value at build time. If the value is missing
 or is not an http(s) URL, the page fails on load with an error that says so.
+A fork sets `VITE_REPO_URL` the same way to link its own repository; a value
+that is not an `https` URL fails on load too.
+[The configuration](CONFIGURATION.md) lists the constants that stay in the
+code.
 
 ## Start the API
 
@@ -124,7 +129,7 @@ configuration.
 
 ```text
 src/
-  config.ts       reads and validates VITE_API_BASE_URL
+  config.ts       reads and validates VITE_API_BASE_URL and VITE_REPO_URL
   api/            the only code that knows the API's URLs and JSON:API
   components/     the views: API status, members, details, forms
   queries/        TanStack Query's client, the cache keys, and the intent key

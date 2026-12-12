@@ -100,6 +100,12 @@ Until step 3.4 each push to `main` built and deployed production this way; the
 Worker's Deployments tab still lists every deployment, including those from
 GitHub Actions.
 
+## Repository link
+
+The deployed app links the project's repository, the default of
+`VITE_REPO_URL`. A fork sets it in `.env.production`, or in the environment
+of its build, to link its own.
+
 ## API base URL
 
 `.env.production` sets `VITE_API_BASE_URL=https://api.loyalty-engine.tolbier.com`,
