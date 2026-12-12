@@ -441,6 +441,14 @@ grows with a step for each improvement that the review finds in the web client.
   optional when a key is created, replaced on an active key, and "any address"
   when empty, with the errors of an invalid range and of a revoked key. Label
   the audit action `api_key_allowed_ips_set`. Starts after API step 11.3.
+- [ ] **11.3** Inventory the constants in the code that could move to the
+  configuration, with a default and a `VITE_` environment variable: their
+  module, value, meaning, and whether to move them, in a document for the user
+  to choose from.
+- [ ] **11.4** Move the constants that the user chose in step 11.3 to
+  `src/config.ts`, read from `VITE_` variables at build time with their
+  current values as defaults, validated, and documented in the `.env` files.
+  Record the decision.
 
 Acceptance: every improvement that the review accepted is delivered.
 
