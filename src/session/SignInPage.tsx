@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { type FormEvent, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { ApiError } from '../api/errors.ts'
 import type { Session } from '../api/types.ts'
 import { describeError } from '../components/describeError.ts'
 import { replaceSession } from './sessionCache.ts'
+import { useLinkToken } from './useLinkToken.ts'
 
 export type SignInApi = {
   getCurrentUser: () => Promise<Session>
@@ -17,22 +18,13 @@ type Props = {
   api: SignInApi
 }
 
-/** The token of an emailed link, which the API puts in the fragment (API D44). */
-function tokenFrom(hash: string): string | null {
-  return new URLSearchParams(hash.replace(/^#/, '')).get('token')
-}
-
 /**
  * Signs in with magic links (API D42): asks for a link by email, and, opened
  * from the link, exchanges its token for the session cookie and opens the app.
  */
 export function SignInPage({ api }: Props) {
-  const location = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  // Read once: the token leaves the address right away.
-  const [token] = useState(() => tokenFrom(location.hash))
-  const started = useRef(false)
 
   const signIn = useMutation({
     mutationFn: (token: string) => api.signIn(token),
@@ -42,13 +34,7 @@ export function SignInPage({ api }: Props) {
     },
   })
 
-  useEffect(() => {
-    if (!token || started.current) return
-    // A link works once, so a remount, as StrictMode does, must not send it again.
-    started.current = true
-    navigate(location.pathname, { replace: true })
-    signIn.mutate(token)
-  }, [token, navigate, location.pathname, signIn])
+  useLinkToken(signIn.mutate)
 
   return (
     <section aria-labelledby="sign-in-heading">

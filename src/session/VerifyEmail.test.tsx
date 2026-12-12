@@ -1,6 +1,6 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import { StrictMode } from 'react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/errors.ts'
 import { queryKeys } from '../queries/keys.ts'
@@ -14,6 +14,15 @@ function Where() {
   return <p data-testid="where">{location.pathname + location.hash}</p>
 }
 
+// Goes to an address as the address bar does, without remounting the page.
+let goTo: (path: string) => void = () => {}
+
+function AddressBar() {
+  const navigate = useNavigate()
+  goTo = (path) => navigate(path)
+  return null
+}
+
 function renderAt(path: string, verifyEmail: (token: string) => Promise<void>) {
   return renderWithQueries(
     <StrictMode>
@@ -22,6 +31,7 @@ function renderAt(path: string, verifyEmail: (token: string) => Promise<void>) {
           <Route path="verify-email" element={<VerifyEmailPage api={{ verifyEmail }} />} />
         </Routes>
         <Where />
+        <AddressBar />
       </MemoryRouter>
     </StrictMode>,
   )
@@ -63,5 +73,18 @@ describe('verifying another email', () => {
       'This page needs the link from the verification email.',
     )
     expect(verifyEmail).not.toHaveBeenCalled()
+  })
+
+  it('verifies with a link pasted into the address bar of the open page, sending its token once', async () => {
+    const verifyEmail = vi.fn(() => Promise.resolve())
+    renderAt('/verify-email', verifyEmail)
+    expect(await screen.findByRole('alert')).toHaveTextContent('This page needs the link')
+
+    act(() => goTo('/verify-email#token=secret-2'))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Your email is verified.')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(verifyEmail).toHaveBeenCalledExactlyOnceWith('secret-2')
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/verify-email$/)
   })
 })

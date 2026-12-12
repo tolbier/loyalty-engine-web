@@ -1,7 +1,7 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../api/errors.ts'
 import type { Session } from '../api/types.ts'
@@ -31,6 +31,15 @@ function Where() {
   return <p data-testid="where">{location.pathname + location.hash}</p>
 }
 
+// Goes to an address as the address bar does, without remounting the page.
+let goTo: (path: string) => void = () => {}
+
+function AddressBar() {
+  const navigate = useNavigate()
+  goTo = (path) => navigate(path)
+  return null
+}
+
 function renderAt(path: string, api: SignInApi) {
   return renderWithQueries(
     <StrictMode>
@@ -42,6 +51,7 @@ function renderAt(path: string, api: SignInApi) {
           <Route path="partner" element={<h2>Partner</h2>} />
         </Routes>
         <Where />
+        <AddressBar />
       </MemoryRouter>
     </StrictMode>,
   )
@@ -111,6 +121,22 @@ describe('opening a sign-in link', () => {
     )
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/sign-in$/)
     expect(screen.getByRole('button', { name: 'Send sign-in link' })).toBeInTheDocument()
+  })
+
+  it('signs in with a link pasted into the address bar of the open page, sending each token once', async () => {
+    const signIn = vi.fn((token: string) =>
+      token === 'used' ? Promise.reject(apiError(401, 'invalid_sign_in_link')) : Promise.resolve(ada),
+    )
+    renderAt('/sign-in', fakeApi({ signIn }))
+    expect(await screen.findByRole('button', { name: 'Send sign-in link' })).toBeInTheDocument()
+
+    act(() => goTo('/sign-in#token=used'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('This sign-in link has expired')
+    act(() => goTo('/sign-in#token=used'))
+    act(() => goTo('/sign-in#token=demo-link'))
+
+    expect(await screen.findByRole('heading', { name: 'Start' })).toBeInTheDocument()
+    expect(signIn.mock.calls).toEqual([['used'], ['demo-link']])
   })
 })
 
