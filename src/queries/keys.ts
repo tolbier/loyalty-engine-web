@@ -6,6 +6,8 @@ import type { ImportRowStatus, MemberFilter, Page } from '../api/types.ts'
  */
 export const queryKeys = {
   health: ['health'] as const,
+  // The API's limits in force, which only a new configuration changes (API D71).
+  settings: ['settings'] as const,
   // Who is signed in; null when nobody is.
   session: ['session'] as const,
   // The operator's views of every partner and member (API D49).

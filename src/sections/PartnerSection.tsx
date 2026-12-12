@@ -17,6 +17,7 @@ import { PartnerUsers } from '../components/PartnerUsers.tsx'
 import { Transactions } from '../components/Transactions.tsx'
 import { Webhooks } from '../components/Webhooks.tsx'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
+import { useWholeList } from '../queries/settings.ts'
 import { pageFrom, TRANSACTIONS_PAGE, withPage } from './pageFrom.ts'
 
 type Props = {
@@ -136,12 +137,14 @@ function MembersRoute({ api }: RouteProps) {
 
 function ImportsRoute({ api }: RouteProps) {
   const [params, setParams] = useSearchParams()
+  const listPrograms = useWholeList(api.getSettings, api.listPrograms)
 
   return (
     <Imports
       uploadImport={api.uploadImport}
       listImports={api.listImports}
-      listPrograms={api.listPrograms}
+      listPrograms={listPrograms}
+      getSettings={api.getSettings}
       page={pageFrom(params)}
       onPageChange={(next) => setParams(withPage(params, next))}
       onUploaded={() => setParams({})}
@@ -167,6 +170,7 @@ function ImportRoute({ api }: RouteProps) {
       importId={importId}
       getImport={api.getImport}
       listImportRows={api.listImportRows}
+      getSettings={api.getSettings}
       filter={rowFilterFrom(params)}
       page={pageFrom(params)}
       onChange={(filter, page) => {
@@ -191,6 +195,7 @@ function MemberRoute({ api }: RouteProps) {
   const queryClient = useQueryClient()
   const keys = usePartnerKeys()
   const basePath = useContext(BasePath)
+  const listPrograms = useWholeList(api.getSettings, api.listPrograms)
 
   // Going back keeps the members page the user came from; a member opened
   // by its URL has no such page, so it goes to the first one.
@@ -201,7 +206,7 @@ function MemberRoute({ api }: RouteProps) {
       memberId={memberId}
       getMember={api.getMember}
       listMemberWallets={api.listMemberWallets}
-      listPrograms={api.listPrograms}
+      listPrograms={listPrograms}
       earnPoints={api.earnPoints}
       redeemPoints={api.redeemPoints}
       listWalletTransactions={api.listWalletTransactions}

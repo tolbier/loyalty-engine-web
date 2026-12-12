@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { ApiError } from '../api/errors.ts'
 import type { Collection, Import, Page, Program } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
+import { type GetSettings, useSettings } from '../queries/settings.ts'
 import { describeError } from './describeError.ts'
 import { importExample } from './importExample.ts'
 import { formatNumber } from './numbers.ts'
@@ -16,6 +17,8 @@ type Props = {
   uploadImport: (file: File) => Promise<Import>
   listImports: (page?: Page) => Promise<Collection<Import>>
   listPrograms: () => Promise<Collection<Program>>
+  /** The API's limits, which a file must keep to (API D71). */
+  getSettings: GetSettings
   page: Page | undefined
   onPageChange: (page: Page) => void
   /** A file was accepted, so its import is the first of the first page. */
@@ -27,15 +30,14 @@ const STATUS_LABELS: Record<Import['status'], string> = {
   completed: 'Completed',
 }
 
-/** The largest file the API takes (API D68). */
-const MAX_BYTES = 10_000_000
-
 /**
  * The partner's imports (API D68): the upload of a JSON Lines file of its
  * customers and operations, which the API applies in the background, and the
  * files uploaded, newest first, with their progress, each opening its own page.
  */
-export function Imports({ uploadImport, listImports, listPrograms, page, onPageChange, onUploaded }: Props) {
+export function Imports(props: Props) {
+  const { uploadImport, listImports, listPrograms, getSettings, page, onPageChange, onUploaded } = props
+
   return (
     <section aria-labelledby="imports-heading">
       <h2 id="imports-heading">Imports</h2>
@@ -43,7 +45,7 @@ export function Imports({ uploadImport, listImports, listPrograms, page, onPageC
       <PageLayout
         side={
           <>
-            <UploadForm uploadImport={uploadImport} onUploaded={onUploaded} />
+            <UploadForm uploadImport={uploadImport} getSettings={getSettings} onUploaded={onUploaded} />
             <FileHelp listPrograms={listPrograms} />
           </>
         }
@@ -62,10 +64,20 @@ function uploadError(error: unknown): string {
 
 const rowCount = (n: number) => `${formatNumber(n)} ${n === 1 ? 'row' : 'rows'}`
 
-type UploadFormProps = Pick<Props, 'uploadImport' | 'onUploaded'>
+/** A size in bytes as the hint writes it: in MB when whole, such as "10 MB". */
+function formatBytes(bytes: number): string {
+  return bytes % 1_000_000 === 0 ? `${formatNumber(bytes / 1_000_000)} MB` : `${formatNumber(bytes)} bytes`
+}
 
-/** Sends a file, which the API accepts or rejects whole; uploading one again applies nothing twice. */
-function UploadForm({ uploadImport, onUploaded }: UploadFormProps) {
+type UploadFormProps = Pick<Props, 'uploadImport' | 'getSettings' | 'onUploaded'>
+
+/**
+ * Sends a file, which the API accepts or rejects whole; uploading one again
+ * applies nothing twice. A file over the API's size is rejected before it is
+ * sent; until the limits load, or if they fail, the API checks it alone.
+ */
+function UploadForm({ uploadImport, getSettings, onUploaded }: UploadFormProps) {
+  const limits = useSettings(getSettings).data?.imports
   const queryClient = useQueryClient()
   const keys = usePartnerKeys()
   const input = useRef<HTMLInputElement>(null)
@@ -95,7 +107,8 @@ function UploadForm({ uploadImport, onUploaded }: UploadFormProps) {
     event.preventDefault()
     if (upload.isPending) return
     if (!file) return setFileError('Choose a file.')
-    if (file.size > MAX_BYTES) return setFileError('The file is over 10 MB.')
+    if (limits && file.size > limits.maxBytes)
+      return setFileError(`The file is over ${formatBytes(limits.maxBytes)}.`)
     setFileError(null)
     upload.mutate(file)
   }
@@ -122,7 +135,9 @@ function UploadForm({ uploadImport, onUploaded }: UploadFormProps) {
             </span>
           ) : (
             <span className="muted" id="import-file-hint">
-              JSON Lines, up to 10 MB and 50,000 lines.
+              {limits
+                ? `JSON Lines, up to ${formatBytes(limits.maxBytes)} and ${formatNumber(limits.maxLines)} lines.`
+                : 'JSON Lines.'}
             </span>
           )}
         </p>

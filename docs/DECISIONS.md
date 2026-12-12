@@ -699,3 +699,42 @@ configured it too, so the client states no number it cannot know.
 
 - A fork links its repository with one variable and a build.
 - A wrong `VITE_REPO_URL` stops the page on load, like a wrong API URL.
+
+## D28. Follow the API's limits from its settings
+
+**Status.** Accepted and implemented in step 11.5.
+
+**Context.** The client repeated three limits of the API: an import file's
+size, stated with its lines under the file field, and the largest page, used
+to read the partners of a filter, the programs, and the failed rows of an
+import whole. Since API step 11.9 the API configures them, and since API step
+11.12 it publishes them in `GET /api/v1/settings` for any authenticated caller
+(API D71). A configured value made the client reject files that the API took,
+or fail the requests of the lists read whole.
+
+**Decision.**
+
+- `getSettings` reads the resource and keeps only the limits that the client
+  follows: `imports.maxBytes`, `imports.maxLines`, and `pagination.maxSize`.
+- The query `['settings']` holds them, never stale: they change only with the
+  API's configuration, so a reload reads them again.
+- The import form checks the size and writes its hint from them. Until they
+  load, or if they fail, it states no limit and leaves the checks to the API,
+  which makes them anyway.
+- A list read whole asks for the first page of `pagination.maxSize`:
+  `largestPage` gives it to the filters' partners and to the download of the
+  failed rows, and `useWholeList` to `listPrograms`, which now takes the page
+  as the other lists do.
+
+**Reason.** The API decides these values; reading them where it publishes them
+keeps one source and needs no new build when the API changes one. Leaving the
+check to the API when they are unknown keeps the form usable, since the
+client's check only spares an upload.
+
+**Consequences.**
+
+- A signed-in page makes one more request, once.
+- The lists read whole wait for the settings, which come before their first
+  page.
+- The views take `getSettings` as a prop, as they take the other API
+  functions, and their tests give the limits that they check.

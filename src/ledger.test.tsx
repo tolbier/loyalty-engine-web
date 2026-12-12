@@ -79,6 +79,10 @@ function ledgerApi({ balance = 120 } = {}) {
 
   function answer(method: string, path: string, key: string | null, body: string | undefined) {
     if (path === '/api/health') return { status: 200, body: { meta: { status: 'ok' } } }
+    if (path === '/api/v1/settings') {
+      const attributes = { imports: { maxBytes: 10_000_000, maxLines: 50_000 }, pagination: { maxSize: 100 } }
+      return { status: 200, body: { data: { type: 'settings', id: 'current', attributes } } }
+    }
     if (path === '/api/v1/me') {
       const user = {
         type: 'users',

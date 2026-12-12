@@ -48,16 +48,18 @@ Each constant gets one recommendation:
 
 ### Values that mirror the API's configuration
 
-These repeat values that the API now reads from its environment. If the API
-changes one, the client is wrong until it is rebuilt with a new number.
+These repeated values that the API now reads from its environment. If the API
+changed one, the client was wrong until it was rebuilt with a new number.
+Steps 11.4 and 11.5 followed every recommendation, so none of them is left in
+the code.
 
 | Constant | Value | Controls | Recommendation |
 | --- | --- | --- | --- |
-| [`Imports` `MAX_BYTES`](../src/components/Imports.tsx#L31) | 10,000,000 bytes | Rejects a larger file before uploading it | **Follow the API**: `IMPORT_MAX_BYTES` sets it there; read `imports.maxBytes` from `settings` after API step 11.12. The API rejects a larger file with `413` anyway |
-| [`Imports` hint](../src/components/Imports.tsx#L125) | "up to 10 MB and 50,000 lines" | The text under the file field | **Follow the API**: write it from `settings` after API step 11.12 |
+| [`Imports` `MAX_BYTES`](../src/components/Imports.tsx#L111) until step 11.5 | 10,000,000 bytes | Rejects a larger file before uploading it | **Follow the API**: `IMPORT_MAX_BYTES` sets it there; read `imports.maxBytes` from `settings` after API step 11.12. The API rejects a larger file with `413` anyway |
+| [`Imports` hint](../src/components/Imports.tsx#L139) until step 11.5 | "up to 10 MB and 50,000 lines" | The text under the file field | **Follow the API**: write it from `settings` after API step 11.12 |
 | [`SignInPage` message](../src/session/SignInPage.tsx#L122) | "within 15 minutes" until step 11.4 | How long the emailed sign-in link works | **Follow the API**: `SIGN_IN_LINK_VALIDITY_MINUTES` sets it there, and the email states it; say "the link in the email works once, for a limited time" |
 | [`AddEmailForm` message](../src/components/AddEmailForm.tsx#L83) | "within 15 minutes" until step 11.4 | How long the email verification link works | **Follow the API**: `EMAIL_VERIFICATION_VALIDITY_MINUTES` sets it there; word it as the sign-in message |
-| [`Filters` `PARTNERS_PAGE`](../src/components/Filters.tsx#L7), [`listPrograms`](../src/api/client.ts#L306), [`ImportDetails` `DOWNLOAD_PAGE`](../src/components/ImportDetails.tsx#L32) | 100 | The page size of lists read whole: the partners of a filter, the programs, and the failed rows to download | **Follow the API**: `PAGE_MAX_SIZE` sets the largest page, and a smaller one makes these requests fail; read `pagination.maxSize` from `settings` after API step 11.12, or define the size once |
+| [`Filters` `PARTNERS_PAGE`](../src/components/Filters.tsx#L35), [`listPrograms`](../src/sections/PartnerSection.tsx#L140), [`ImportDetails` `DOWNLOAD_PAGE`](../src/components/ImportDetails.tsx#L202) until step 11.5 | 100 | The page size of lists read whole: the partners of a filter, the programs, and the failed rows to download | **Follow the API**: `PAGE_MAX_SIZE` sets the largest page, and a smaller one makes these requests fail; read `pagination.maxSize` from `settings` after API step 11.12, or define the size once |
 
 ### Choices of the interface
 
@@ -111,3 +113,20 @@ The user accepted the recommendations:
   page from `GET /api/v1/settings`, for the check and the hint of the import
   form and for the lists read whole.
 - The rest stays in the code.
+
+## Limits followed from the API
+
+Since step 11.5 the client reads `GET /api/v1/settings` once per page load,
+through [`queries/settings.ts`](../src/queries/settings.ts), and keeps it for
+the session; a new value of the API applies after a reload, without a new
+build (D28):
+
+| Setting | Used for |
+| --- | --- |
+| `imports.maxBytes` | The import form rejects a larger file before sending it, and its hint states the size |
+| `imports.maxLines` | The import form's hint states the number of lines; the API checks them |
+| `pagination.maxSize` | The page size of the lists read whole: the partners of the operator's filters, the partner's programs, and the failed rows of an import to download |
+
+Until the settings load, or if they cannot be read, the import form states no
+limit and sends any file, which the API checks anyway, and the lists read
+whole wait for the size. The client ignores the other settings.

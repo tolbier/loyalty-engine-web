@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, NetworkError } from '../api/errors.ts'
 import type { Collection, Import, ImportRow, ImportRowStatus, Page } from '../api/types.ts'
+import type { GetSettings } from '../queries/settings.ts'
 import { renderWithQueries } from '../test/renderWithQueries.tsx'
+import { defaultSettings, settingsOf } from '../test/settings.ts'
 import { ImportDetails, type RowFilter } from './ImportDetails.tsx'
 import { saveFile } from './saveFile.ts'
 
@@ -73,6 +75,7 @@ const listAll: ListRows = (_id, status) => {
 type HarnessProps = {
   getImport: () => Promise<Import>
   listImportRows: ListRows
+  getSettings: GetSettings
   initialFilter: RowFilter | undefined
   onBack: () => void
 }
@@ -98,17 +101,25 @@ function Harness({ initialFilter, ...props }: HarnessProps) {
 function setup({
   getImport = () => Promise.resolve(completed),
   listImportRows = listAll,
+  getSettings = settingsOf(),
   initialFilter,
 }: {
   getImport?: () => Promise<Import>
   listImportRows?: ListRows
+  getSettings?: GetSettings
   initialFilter?: RowFilter
 } = {}) {
   const listRows = vi.fn(listImportRows)
   const onBack = vi.fn()
 
   renderWithQueries(
-    <Harness getImport={getImport} listImportRows={listRows} initialFilter={initialFilter} onBack={onBack} />,
+    <Harness
+      getImport={getImport}
+      listImportRows={listRows}
+      getSettings={getSettings}
+      initialFilter={initialFilter}
+      onBack={onBack}
+    />,
   )
   return { user: userEvent.setup({ advanceTimers: vi.advanceTimersByTime }), listRows, onBack }
 }
@@ -227,8 +238,8 @@ describe('ImportDetails', () => {
     expect(getImport).toHaveBeenCalledTimes(reads)
   })
 
-  it('downloads every failed row, with its reason, as a file to correct and upload again', async () => {
-    const next = { number: 2, size: 100 }
+  it("downloads every failed row, with its reason, in the API's largest pages, as a file to correct and upload again", async () => {
+    const next = { number: 2, size: 50 }
     const failedCustomer: ImportRow = {
       ...customerRow,
       data: { name: null, email: 'ada@example.com' },
@@ -236,6 +247,7 @@ describe('ImportDetails', () => {
       reason: 'name_required',
     }
     const { user, listRows } = setup({
+      getSettings: settingsOf({ ...defaultSettings, pagination: { maxSize: 50 } }),
       listImportRows: (_id, _status, page) =>
         Promise.resolve(
           page?.number === 1
@@ -248,7 +260,7 @@ describe('ImportDetails', () => {
     await user.click(screen.getByRole('button', { name: 'Download failed rows' }))
 
     await waitFor(() => expect(saveFile).toHaveBeenCalledOnce())
-    expect(listRows).toHaveBeenCalledWith('i-1', 'failed', { number: 1, size: 100 })
+    expect(listRows).toHaveBeenCalledWith('i-1', 'failed', { number: 1, size: 50 })
     expect(listRows).toHaveBeenLastCalledWith('i-1', 'failed', next)
     const [name, content] = vi.mocked(saveFile).mock.calls[0]!
     expect(name).toBe('import-failed-rows.jsonl')
