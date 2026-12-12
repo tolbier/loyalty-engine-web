@@ -5,7 +5,7 @@ import { ApiError } from '../api/errors.ts'
 import type { ApiKey } from '../api/types.ts'
 import { apiBaseUrl } from '../config.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
-import { allowedIpsErrorFrom, describeAllowedIps, parseAllowedIps } from './allowedIps.ts'
+import { ALLOWED_IPS_HINT, allowedIpsErrorFrom, describeAllowedIps, parseAllowedIps } from './allowedIps.ts'
 import { describeError } from './describeError.ts'
 import { TableScroll } from './TableScroll.tsx'
 import { formatTime } from './time.ts'
@@ -297,11 +297,15 @@ function AllowedIpsEditor({ apiKey, setApiKeyAllowedIps, onDone, onChanged }: Al
         value={text}
         onChange={(e) => setText(e.target.value)}
         aria-invalid={fieldError ? true : undefined}
-        aria-describedby={fieldError ? `${fieldId}-error` : undefined}
+        aria-describedby={fieldError ? `${fieldId}-error` : `${fieldId}-hint`}
       />
-      {fieldError && (
+      {fieldError ? (
         <span className="field-error" id={`${fieldId}-error`}>
           {fieldError}
+        </span>
+      ) : (
+        <span className="field-hint" id={`${fieldId}-hint`}>
+          {ALLOWED_IPS_HINT}
         </span>
       )}
       <p>

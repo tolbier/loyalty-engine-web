@@ -5,7 +5,7 @@ import { ApiError } from '../api/errors.ts'
 import type { ApiKey, CreatedApiKey } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
 import { ApiKeyExamples } from './ApiKeyExamples.tsx'
-import { allowedIpsErrorFrom, parseAllowedIps } from './allowedIps.ts'
+import { ALLOWED_IPS_HINT, allowedIpsErrorFrom, parseAllowedIps } from './allowedIps.ts'
 import { describeError } from './describeError.ts'
 import { OneTimeSecret } from './OneTimeSecret.tsx'
 
@@ -144,8 +144,7 @@ function NewApiKeyForm({ createApiKey, onCreated }: FormProps) {
             </span>
           ) : (
             <span className="field-hint" id="api-key-allowed-ips-hint">
-              Optional: IPv4 or IPv6 addresses or CIDR ranges, such as 203.0.113.0/24. Empty accepts the key
-              from any address.
+              Optional. {ALLOWED_IPS_HINT}
             </span>
           )}
         </p>

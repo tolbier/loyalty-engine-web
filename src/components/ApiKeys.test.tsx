@@ -246,6 +246,10 @@ describe('ApiKeys', () => {
     await user.click(within(table).getByRole('button', { name: 'Edit addresses of Shop' }))
     const field = screen.getByLabelText('Addresses of Shop')
     expect(field).toHaveValue('198.51.100.1/32')
+    expect(field).toHaveAccessibleDescription(
+      'One per line or separated by commas: a single address, such as 203.0.113.7 or 2001:db8::1, or a CIDR ' +
+        'range, such as 203.0.113.0/24 or 2001:db8::/32. Leave it empty to accept the key from any address.',
+    )
     await user.clear(field)
     await user.type(field, '203.0.113.0/24,{enter} 2001:db8::1 ')
     await user.click(screen.getByRole('button', { name: 'Save addresses' }))

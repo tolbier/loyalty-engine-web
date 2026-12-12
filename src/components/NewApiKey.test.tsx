@@ -163,7 +163,8 @@ describe('NewApiKey', () => {
     const { user, create } = setup()
 
     expect(screen.getByLabelText('Allowed addresses')).toHaveAccessibleDescription(
-      'Optional: IPv4 or IPv6 addresses or CIDR ranges, such as 203.0.113.0/24. Empty accepts the key from any address.',
+      'Optional. One per line or separated by commas: a single address, such as 203.0.113.7 or 2001:db8::1, ' +
+        'or a CIDR range, such as 203.0.113.0/24 or 2001:db8::/32. Leave it empty to accept the key from any address.',
     )
     await user.type(screen.getByLabelText('Name'), 'Till')
     await user.type(screen.getByLabelText('Allowed addresses'), '203.0.113.7{enter}2001:db8::/32, ')
