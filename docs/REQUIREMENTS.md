@@ -437,7 +437,7 @@ grows with a step for each improvement that the review finds in the web client.
   page is open, such as an operator's demo link after signing out: read the
   token whenever the fragment changes, not only when the page mounts, and send
   each token once. Do the same for the email verification page.
-- [ ] **11.2** Show and edit the address ranges of each API key, `allowedIps`:
+- [x] **11.2** Show and edit the address ranges of each API key, `allowedIps`:
   optional when a key is created, replaced on an active key, and "any address"
   when empty, with the errors of an invalid range and of a revoked key. Label
   the audit action `api_key_allowed_ips_set`. Starts after API step 11.3.
