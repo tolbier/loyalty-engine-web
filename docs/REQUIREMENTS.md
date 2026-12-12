@@ -449,10 +449,11 @@ grows with a step for each improvement that the review finds in the web client.
   `src/config.ts`, with its current value as the default, validated, and
   documented in the `.env` files, and state the validity of the emailed links
   without a number, since the API configures it. Record the decision.
-- [ ] **11.5** Follow the API's limits in force, read from
+- [x] **11.5** Follow the API's limits in force, read once from
   `GET /api/v1/settings`: the import file's size and lines, checked and shown
-  before uploading, and the largest page of the lists read whole. Starts after
-  API step 11.12.
+  before uploading, and the largest page of the lists read whole, the
+  filters' partners, the programs, and the failed rows to download. Starts
+  after API step 11.12. Record the decision.
 
 Acceptance: every improvement that the review accepted is delivered.
 

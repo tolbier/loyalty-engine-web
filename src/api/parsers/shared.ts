@@ -4,7 +4,7 @@
  */
 
 import type { ApiErrorObject } from '../errors.ts'
-import type { Collection, Health, Page } from '../types.ts'
+import type { ApiSettings, Collection, Health, Page } from '../types.ts'
 
 /**
  * Parsers from JSON:API documents to the client's types. Each throws a
@@ -88,6 +88,24 @@ export function oneOf<T extends string>(values: readonly T[], value: unknown, wh
 export function parseHealthDocument(body: unknown): Health {
   const meta = object(object(body, 'document').meta, 'meta')
   return { status: string(meta.status, 'meta.status') }
+}
+
+/** The limits in force that the client follows; the others are ignored. */
+export function parseSettingsDocument(body: unknown): ApiSettings {
+  const attributes = object(
+    resource(object(body, 'document').data, 'settings').attributes,
+    'settings attributes',
+  )
+  const imports = object(attributes.imports, 'settings imports')
+  const pagination = object(attributes.pagination, 'settings pagination')
+
+  return {
+    imports: {
+      maxBytes: integer(imports.maxBytes, 'settings imports.maxBytes'),
+      maxLines: integer(imports.maxLines, 'settings imports.maxLines'),
+    },
+    pagination: { maxSize: integer(pagination.maxSize, 'settings pagination.maxSize') },
+  }
 }
 
 export function parseErrorDocument(body: unknown): ApiErrorObject[] {

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/errors.ts'
 import type { Collection, Import, ImportRow, ImportRowStatus, Page } from '../api/types.ts'
 import { usePartnerKeys } from '../queries/partnerScope.tsx'
+import { type GetSettings, largestPage, useLoadSettings } from '../queries/settings.ts'
 import { describeError } from './describeError.ts'
 import { failedRowsFile, reasonText, rowDetails, rowKind } from './importRows.ts'
 import { Pagination } from './Pagination.tsx'
@@ -18,6 +19,8 @@ type Props = {
   importId: string
   getImport: (id: string) => Promise<Import>
   listImportRows: (id: string, status?: ImportRowStatus, page?: Page) => Promise<Collection<ImportRow>>
+  /** The API's limits, whose largest page downloads the failed rows in fewest requests (API D71). */
+  getSettings: GetSettings
   /** The rows chosen; until then, the failed ones when there are any, and otherwise all. */
   filter: RowFilter | undefined
   page: Page | undefined
@@ -27,9 +30,6 @@ type Props = {
 
 /** How often the progress of an import that has not ended is read again, in milliseconds. */
 const REFRESH_INTERVAL = 2_000
-
-/** The API's largest page, to download the failed rows in as few requests as possible. */
-const DOWNLOAD_PAGE: Page = { number: 1, size: 100 }
 
 const STATUS_LABELS: Record<ImportRowStatus, string> = {
   pending: 'Pending',
@@ -88,7 +88,7 @@ export function ImportDetails(props: Props) {
 type RowsProps = Props & { details: Import }
 
 /** The import's rows, of a status or all, a page at a time, and the download of the failed ones. */
-function Rows({ importId, details, listImportRows, filter, page, onChange }: RowsProps) {
+function Rows({ importId, details, listImportRows, getSettings, filter, page, onChange }: RowsProps) {
   const queryClient = useQueryClient()
   const keys = usePartnerKeys().imports
   // Chosen once, so the rows on screen do not change when one fails later.
@@ -129,7 +129,7 @@ function Rows({ importId, details, listImportRows, filter, page, onChange }: Row
           </select>
           {/* Until the import ends more rows may fail, which would leave the file incomplete. */}
           {details.status === 'completed' && details.failedRows > 0 && (
-            <DownloadFailed importId={importId} listImportRows={listImportRows} />
+            <DownloadFailed importId={importId} listImportRows={listImportRows} getSettings={getSettings} />
           )}
         </p>
       </div>
@@ -191,14 +191,15 @@ function RowTable({ rows }: { rows: ImportRow[] }) {
   )
 }
 
-type DownloadFailedProps = Pick<Props, 'importId' | 'listImportRows'>
+type DownloadFailedProps = Pick<Props, 'importId' | 'listImportRows' | 'getSettings'>
 
 /** Downloads every failed row, a page after another, as a file to correct and upload again. */
-function DownloadFailed({ importId, listImportRows }: DownloadFailedProps) {
+function DownloadFailed({ importId, listImportRows, getSettings }: DownloadFailedProps) {
+  const loadSettings = useLoadSettings(getSettings)
   const download = useMutation({
     mutationFn: async () => {
       const rows: ImportRow[] = []
-      let page: Page | null = DOWNLOAD_PAGE
+      let page: Page | null = largestPage(await loadSettings())
       while (page) {
         const { items, pages }: Collection<ImportRow> = await listImportRows(importId, 'failed', page)
         rows.push(...items)

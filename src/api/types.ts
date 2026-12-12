@@ -70,6 +70,15 @@ export type Health = {
   status: string
 }
 
+/**
+ * The API's limits in force that the client follows (API D71): an import
+ * file's largest size and number of lines, and the largest page of a list.
+ */
+export type ApiSettings = {
+  imports: { maxBytes: number; maxLines: number }
+  pagination: { maxSize: number }
+}
+
 /** The points to earn or redeem in one program's currency. */
 export type Movement = {
   currency: string

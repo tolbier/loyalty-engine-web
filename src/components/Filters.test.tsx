@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Collection, OperatorPartner } from '../api/types.ts'
 import { renderWithQueries } from '../test/renderWithQueries.tsx'
+import { defaultSettings, settingsOf } from '../test/settings.ts'
 import { AuditFilters, MemberFilters } from './Filters.tsx'
 
 const partners: Collection<OperatorPartner> = {
@@ -21,6 +22,7 @@ describe('MemberFilters', () => {
     renderWithQueries(
       <MemberFilters
         listAllPartners={() => Promise.resolve(partners)}
+        getSettings={settingsOf()}
         filter={{ email: 'ada', partnerId: 'p-1' }}
         onFilter={onFilter}
       />,
@@ -45,6 +47,7 @@ describe('MemberFilters', () => {
     renderWithQueries(
       <MemberFilters
         listAllPartners={() => Promise.resolve(partners)}
+        getSettings={settingsOf()}
         filter={{ email: 'ada' }}
         onFilter={onFilter}
       />,
@@ -60,12 +63,17 @@ describe('MemberFilters', () => {
 })
 
 describe('AuditFilters', () => {
-  it("chooses the partner whose entries to show, above the log, from the operator's partners, or every partner", async () => {
+  it("chooses the partner whose entries to show, above the log, from the API's largest page of partners, or every partner", async () => {
     const user = userEvent.setup()
     const onPartnerChange = vi.fn()
     const listAllPartners = vi.fn(() => Promise.resolve(partners))
     renderWithQueries(
-      <AuditFilters listAllPartners={listAllPartners} partnerId="p-1" onPartnerChange={onPartnerChange} />,
+      <AuditFilters
+        listAllPartners={listAllPartners}
+        getSettings={settingsOf({ ...defaultSettings, pagination: { maxSize: 50 } })}
+        partnerId="p-1"
+        onPartnerChange={onPartnerChange}
+      />,
     )
 
     expect(screen.getByRole('region', { name: 'Filter the audit log' })).toBeInTheDocument()
@@ -73,7 +81,7 @@ describe('AuditFilters', () => {
     const select = screen.getByRole('combobox', { name: 'Partner' })
     expect(await screen.findByRole('option', { name: 'Globex' })).toBeInTheDocument()
     expect(select).toHaveValue('p-1')
-    expect(listAllPartners).toHaveBeenCalledWith({ number: 1, size: 100 })
+    expect(listAllPartners).toHaveBeenCalledWith({ number: 1, size: 50 })
 
     await user.selectOptions(select, 'Globex')
     expect(onPartnerChange).toHaveBeenLastCalledWith('p-2')
@@ -85,6 +93,7 @@ describe('AuditFilters', () => {
     renderWithQueries(
       <AuditFilters
         listAllPartners={() => new Promise(() => {})}
+        getSettings={settingsOf()}
         partnerId="p-9"
         onPartnerChange={vi.fn()}
       />,

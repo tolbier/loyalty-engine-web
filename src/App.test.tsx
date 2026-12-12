@@ -22,6 +22,7 @@ import type {
 } from './api/types.ts'
 import { axeViolations } from './test/axe.ts'
 import { renderWithQueries } from './test/renderWithQueries.tsx'
+import { settingsOf } from './test/settings.ts'
 import { statsOf } from './test/stats.ts'
 
 const sessionWith = (roles: string[]): Session => ({
@@ -38,6 +39,7 @@ function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     // A chosen partner's client is the same fake unless a test gives one.
     forPartner: () => client,
     getHealth: () => Promise.resolve({ status: 'ok' }),
+    getSettings: settingsOf(),
     listMembers: unused,
     listAllPartners: () => Promise.resolve(emptyCollection()),
     getAnyPartner: unused,

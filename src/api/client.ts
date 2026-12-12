@@ -30,7 +30,13 @@ import {
   parsePlatformSummaryDocument,
   parseReconciliationDocument,
 } from './parsers/operator.ts'
-import { FormatProblem, parseErrorDocument, parseHealthDocument, parseNothing } from './parsers/shared.ts'
+import {
+  FormatProblem,
+  parseErrorDocument,
+  parseHealthDocument,
+  parseNothing,
+  parseSettingsDocument,
+} from './parsers/shared.ts'
 import { parseMemberAccountList, parseMemberMovementCollection } from './parsers/wallet.ts'
 import {
   parseDemoDeliveryList,
@@ -42,6 +48,7 @@ import {
 import type {
   Activity,
   ApiKey,
+  ApiSettings,
   AuditEntry,
   Collection,
   CreatedApiKey,
@@ -203,6 +210,9 @@ function createApiMethods(
   return {
     getHealth: (): Promise<Health> => request('/api/health', parseHealthDocument),
 
+    // The API's limits in force, the same for every signed-in user (API D71).
+    getSettings: (): Promise<ApiSettings> => request('/api/v1/settings', parseSettingsDocument),
+
     listMembers: (page?: Page): Promise<Collection<Member>> =>
       request('/api/v1/members', parseMemberCollection, { page }),
 
@@ -302,8 +312,9 @@ function createApiMethods(
     listTransactions: (page?: Page): Promise<Collection<PartnerTransaction>> =>
       request('/api/v1/transactions', parsePartnerTransactionCollection, { page }),
 
-    listPrograms: (): Promise<Collection<Program>> =>
-      request('/api/v1/programs', parseProgramCollection, { page: { number: 1, size: 100 } }),
+    // Read whole, in one page as large as the API allows.
+    listPrograms: (page: Page): Promise<Collection<Program>> =>
+      request('/api/v1/programs', parseProgramCollection, { page }),
 
     earnPoints: move('earn'),
 

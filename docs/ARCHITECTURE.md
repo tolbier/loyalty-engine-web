@@ -31,15 +31,15 @@ src/
     parsers/      parsers from JSON:API documents to the client's types, one
                   module per capability, ledger, identity, operator,
                   webhooks, imports, and wallet, over shared.ts, the helpers they share
-    types.ts      Member, Wallet, Account, Activity, Import, ImportRow, OperatorPartner, OperatorMember, MemberAccount, MemberMovement, Collection, Page, Health, Session
+    types.ts      Member, Wallet, Account, Activity, Import, ImportRow, OperatorPartner, OperatorMember, MemberAccount, MemberMovement, Collection, Page, Health, ApiSettings, Session
     errors.ts     ApiError, NetworkError, ResponseFormatError
-  queries/        the query client's policy and the cache keys of the API's data
+  queries/        the query client's policy, the cache keys of the API's data, and the API's settings
   sections/       the sections, the roles that open them, their guard, OperatorSection, PartnerSection, and WalletSection
   session/        the session of the API's cookie, its bar, and the sign-in page
   components/     the views and their pure helpers, and the Logo
   styles/         tokens.css, the design tokens of both palettes, base.css, layout.css, forms.css, tables.css, and feedback.css
   theme/          the user's theme preference and ThemeSelect
-  test/           jest-dom setup, and renderWithQueries for component tests
+  test/           jest-dom setup, renderWithQueries, and the settings for component tests
 ```
 
 ```mermaid
@@ -284,10 +284,12 @@ a partner user and an operator managing a partner (API D68):
 
 - *Upload a file* sends a JSON Lines file of customers and operations to `POST
   /api/v1/imports` as it is, with the type `application/jsonl`. A file is
-  required, of up to 10 MB, before sending. The API accepts it whole, to apply
-  it in the background, or rejects it with a `413` or a `422`, whose detail,
-  such as the number of the invalid line, shows under the form. The field is
-  emptied either way, so a corrected file can be chosen again.
+  required, of up to the API's `imports.maxBytes`, before sending, and the
+  hint states that size and `imports.maxLines` once the settings load (D28).
+  The API accepts it whole, to apply it in the background, or rejects it with
+  a `413` or a `422`, whose detail, such as the number of the invalid line,
+  shows under the form. The field is emptied either way, so a corrected file
+  can be chosen again.
 - *The file* explains what it holds, and downloads an example, which the client
   writes in the currency of the partner's first program.
 - *Uploaded files* lists the imports, newest first, from `GET /api/v1/imports`,
@@ -470,8 +472,8 @@ page of members shows its page text once, above the list.
 Since step 7.11 the lists' filters are *Filters* widgets in the side column.
 `MemberFilters` holds the operator's filters of members, by email and, since
 step 7.14, by partner.
-`AuditFilters` chooses the audit log's partner among the first 100 of the
-operator's partners, the API's largest page, or *Every partner*, applied as
+`AuditFilters` chooses the audit log's partner among the first page of the
+operator's partners, of the API's largest size, or *Every partner*, applied as
 soon as it changes; a partner chosen from its details but past that page
 stays chosen as *The chosen partner*. Since step 8.10 it sits above the
 log's table, below its heading, instead of in a side column, since the
@@ -532,6 +534,7 @@ already has the key, and refetches when the key is invalidated.
 | Key | Data | Function |
 | --- | --- | --- |
 | `['health']` | Readiness of the API | `getHealth` |
+| `['settings']` | The API's limits that the client follows, never stale | `getSettings` |
 | `['partner', scope, 'members', 'page', page]` | A page of members | `listMembers` |
 | `['partner', scope, 'members', 'one', id]` | A member | `getMember` |
 | `['operator', 'partners', 'summary']` | The platform's summary, which an onboarding refreshes | `getPlatformSummary` |
@@ -550,7 +553,7 @@ already has the key, and refetches when the key is invalidated.
 | `['partner', scope, 'webhooks', 'demoDeliveries']` | What the demo receiver took | `listDemoDeliveries` |
 | `['partner', scope, 'imports', 'page', page]` | A page of the partner's imports, which an upload refreshes | `listImports` |
 | `['partner', scope, 'imports', 'one', id]`, `['partner', scope, 'imports', 'rows', id, status, page]` | An import, read again until it ends, and a page of its rows, which its progress refreshes | `getImport`, `listImportRows` |
-| `['partner', scope, 'programs']` | The partner's programs, up to 100 | `listPrograms` |
+| `['partner', scope, 'programs']` | The partner's programs, in one page of the API's largest size | `listPrograms` |
 | `['partner', scope, 'members', 'wallet', id, 'transactions', page]` | A page of a wallet's transactions | `listWalletTransactions` |
 
 Since step 6.4 the keys of a partner's data start with `['partner', scope]`,
@@ -577,6 +580,14 @@ sequenceDiagram
     Cache-->>View: data or error
   end
 ```
+
+Since step 11.5 `queries/settings.ts` reads the API's limits from
+`GET /api/v1/settings` once and keeps them for the session (D28).
+`useSettings` gives them to a view that shows or checks them, such as the
+import form. A list read whole asks for the first page of
+`pagination.maxSize`: with `largestPage` once the settings load, or with
+`useWholeList`, which wraps a list function such as `listPrograms` so that it
+reads the settings from the cache first.
 
 A write uses `useMutation`: the form disables itself while pending, and after
 the API returns the created member, the Partner section invalidates every key
@@ -687,7 +698,9 @@ is missing or not an http(s) URL (D3). Since step 11.4 `VITE_REPO_URL` sets
 the repository that `RepoLink` shows, the project's when unset, and fails on
 load when it is not an `https` URL (D27). The messages after sending a
 sign-in or verification link say that it works for a limited time, without a
-number, since the API configures it.
+number, since the API configures it. Since step 11.5 the limits that the API
+configures and publishes in `GET /api/v1/settings` are read from it at run
+time, not built in (D28).
 
 ## Tests
 

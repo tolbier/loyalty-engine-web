@@ -233,6 +233,7 @@ function MembersRoute({ api }: Props) {
       side={
         <MemberFilters
           listAllPartners={api.listAllPartners}
+          getSettings={api.getSettings}
           filter={filter}
           onFilter={(next) => setParams(memberFilterParams(next))}
         />
@@ -281,6 +282,7 @@ function AuditRoute({ api }: Props) {
       filters={
         <AuditFilters
           listAllPartners={api.listAllPartners}
+          getSettings={api.getSettings}
           partnerId={partnerId}
           onPartnerChange={(id) => setParams(id ? { partner: id } : {})}
         />

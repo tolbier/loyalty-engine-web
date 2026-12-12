@@ -4,7 +4,9 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError, NetworkError } from '../api/errors.ts'
 import type { Collection, Import, Page, Program } from '../api/types.ts'
+import type { GetSettings } from '../queries/settings.ts'
 import { renderWithQueries } from '../test/renderWithQueries.tsx'
+import { defaultSettings, settingsOf } from '../test/settings.ts'
 import { Imports } from './Imports.tsx'
 
 const processing: Import = {
@@ -29,11 +31,13 @@ function setup({
   pages = noPages,
   programs = [{ id: 'pr-1', name: 'Acme Points', currency: 'ACME' }] as Program[],
   uploadError,
+  getSettings = settingsOf(),
 }: {
   imports?: Import[]
   pages?: Collection<Import>['pages']
   programs?: Program[]
   uploadError?: Error
+  getSettings?: GetSettings
 } = {}) {
   let shown = imports
   const uploadImport = vi.fn((_file: File) => {
@@ -58,6 +62,7 @@ function setup({
         uploadImport={uploadImport}
         listImports={listImports}
         listPrograms={() => Promise.resolve({ items: programs, total: programs.length, pages: noPages })}
+        getSettings={getSettings}
         page={undefined}
         onPageChange={onPageChange}
         onUploaded={onUploaded}
@@ -129,6 +134,7 @@ describe('Imports', () => {
           uploadImport={vi.fn()}
           listImports={() => Promise.reject(new NetworkError())}
           listPrograms={() => Promise.reject(new NetworkError())}
+          getSettings={settingsOf()}
           page={undefined}
           onPageChange={vi.fn()}
           onUploaded={vi.fn()}
@@ -169,16 +175,31 @@ describe('Imports', () => {
     expect(uploadImport).not.toHaveBeenCalled()
   })
 
-  it('rejects a file over 10 MB before sending it', async () => {
-    const { user, uploadImport } = setup()
+  it("states the API's limits of a file, and rejects one over its size before sending it", async () => {
+    const { user, uploadImport } = setup({
+      getSettings: settingsOf({ ...defaultSettings, imports: { maxBytes: 2_000_000, maxLines: 500 } }),
+    })
     const large = new File(['{}'], 'large.jsonl')
-    Object.defineProperty(large, 'size', { value: 10_000_001 })
+    Object.defineProperty(large, 'size', { value: 2_000_001 })
 
+    expect(await screen.findByText('JSON Lines, up to 2 MB and 500 lines.')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('File'), { target: { files: [large] } })
     await user.click(screen.getByRole('button', { name: 'Upload' }))
 
-    expect(screen.getByText('The file is over 10 MB.')).toBeInTheDocument()
+    expect(screen.getByText('The file is over 2 MB.')).toBeInTheDocument()
     expect(uploadImport).not.toHaveBeenCalled()
+  })
+
+  it("leaves the file's size to the API when its limits could not be read", async () => {
+    const { user, uploadImport } = setup({ getSettings: () => Promise.reject(new NetworkError()) })
+    const large = new File(['{}'], 'large.jsonl')
+    Object.defineProperty(large, 'size', { value: 10_000_001 })
+
+    expect(screen.getByText('JSON Lines.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('File'), { target: { files: [large] } })
+    await user.click(screen.getByRole('button', { name: 'Upload' }))
+
+    expect(uploadImport).toHaveBeenCalledWith(large)
   })
 
   it('shows why the API rejects a file, until another is chosen', async () => {

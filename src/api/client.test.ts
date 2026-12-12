@@ -340,6 +340,41 @@ describe('getHealth', () => {
   })
 })
 
+describe('getSettings', () => {
+  it("reads the API's limits that the client follows, ignoring the others", async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: {
+          type: 'settings',
+          id: 'current',
+          attributes: {
+            webhooks: { maxAttempts: 8 },
+            imports: { maxBytes: 2_000_000, maxLines: 500, maxLineBytes: 10_000 },
+            pagination: { defaultSize: 20, maxSize: 50 },
+            movements: { maxAmount: 1_000_000_000 },
+            apiKeys: { maxAllowedIps: 20 },
+          },
+          links: { self: '/api/v1/settings' },
+        },
+      }),
+    )
+
+    await expect(api.getSettings()).resolves.toEqual({
+      imports: { maxBytes: 2_000_000, maxLines: 500 },
+      pagination: { maxSize: 50 },
+    })
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/settings')
+  })
+
+  it('rejects a document without the limits', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(200, { data: { type: 'settings', id: 'current', attributes: { imports: {} } } }),
+    )
+
+    await expect(api.getSettings()).rejects.toMatchObject({ name: 'ResponseFormatError' })
+  })
+})
+
 const earnResource = {
   type: 'transactions',
   id: 't-1',
@@ -620,7 +655,7 @@ describe('sign-in', () => {
 })
 
 describe('listPrograms', () => {
-  it("requests the partner's programs, up to the largest page, and parses them", async () => {
+  it("requests the partner's programs in the page given, and parses them", async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [{ type: 'programs', id: 'p-1', attributes: { name: 'Acme Points', currency: 'ACME' } }],
@@ -634,7 +669,7 @@ describe('listPrograms', () => {
       }),
     )
 
-    await expect(api.listPrograms()).resolves.toMatchObject({
+    await expect(api.listPrograms({ number: 1, size: 100 })).resolves.toMatchObject({
       items: [{ id: 'p-1', name: 'Acme Points', currency: 'ACME' }],
       total: 1,
     })
