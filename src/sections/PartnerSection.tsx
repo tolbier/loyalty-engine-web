@@ -61,6 +61,7 @@ export function PartnerSection({ api, basePath = '/partner' }: Props) {
               listApiKeys={api.listApiKeys}
               revokeApiKey={api.revokeApiKey}
               archiveApiKey={api.archiveApiKey}
+              setApiKeyAllowedIps={api.setApiKeyAllowedIps}
             />
           }
         />

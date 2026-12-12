@@ -14,6 +14,9 @@ function parseApiKeyResource(value: unknown): { key: ApiKey; attributes: Json } 
       insertedAt: string(attributes.insertedAt, 'API key insertedAt'),
       lastUsedAt: nullableString(attributes.lastUsedAt, 'API key lastUsedAt'),
       revokedAt: nullableString(attributes.revokedAt, 'API key revokedAt'),
+      allowedIps: array(attributes.allowedIps, 'API key allowedIps').map((range) =>
+        string(range, 'API key allowed IP'),
+      ),
     },
     attributes,
   }

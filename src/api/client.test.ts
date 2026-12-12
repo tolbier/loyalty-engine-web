@@ -653,6 +653,7 @@ const keyResource = {
     insertedAt: '2026-12-05T10:00:00Z',
     lastUsedAt: null,
     revokedAt: null,
+    allowedIps: ['203.0.113.0/24'],
   },
 }
 
@@ -668,6 +669,7 @@ describe('API keys', () => {
         insertedAt: '2026-12-05T10:00:00Z',
         lastUsedAt: null,
         revokedAt: null,
+        allowedIps: ['203.0.113.0/24'],
       },
     ])
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/api-keys')
@@ -686,6 +688,37 @@ describe('API keys', () => {
     expect(init?.method).toBe('POST')
     expect(JSON.parse(init?.body as string)).toEqual({
       data: { type: 'apiKeys', attributes: { name: 'Shop' } },
+    })
+  })
+
+  it('creates a key limited to address ranges', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(201, {
+        data: { ...keyResource, attributes: { ...keyResource.attributes, key: 'le_live_abc_s3cr3t' } },
+      }),
+    )
+
+    await expect(api.createApiKey('Shop', ['203.0.113.0/24'])).resolves.toMatchObject({
+      allowedIps: ['203.0.113.0/24'],
+    })
+    expect(JSON.parse(fetch.mock.calls[0]![1]?.body as string)).toEqual({
+      data: { type: 'apiKeys', attributes: { name: 'Shop', allowedIps: ['203.0.113.0/24'] } },
+    })
+  })
+
+  it("replaces a key's address ranges", async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: { ...keyResource, attributes: { ...keyResource.attributes, allowedIps: [] } },
+      }),
+    )
+
+    await expect(api.setApiKeyAllowedIps('k-1', [])).resolves.toMatchObject({ allowedIps: [] })
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/api-keys/k-1')
+    expect(init?.method).toBe('PATCH')
+    expect(JSON.parse(init?.body as string)).toEqual({
+      data: { type: 'apiKeys', id: 'k-1', attributes: { allowedIps: [] } },
     })
   })
 
@@ -1143,6 +1176,33 @@ describe('listAuditEntries', () => {
         details: { eventId: 'evt_1' },
       },
     ])
+  })
+
+  it("parses the change of an API key's addresses", async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: [
+          {
+            ...entry,
+            attributes: {
+              ...entry.attributes,
+              action: 'api_key_allowed_ips_set',
+              subject: { type: 'apiKeys', id: 'k-1' },
+              details: { name: 'Shop', allowedIps: ['203.0.113.0/24'] },
+            },
+          },
+        ],
+        links: { first: null, prev: null, next: null, last: null },
+        meta: { total: 1 },
+      }),
+    )
+
+    const page = await api.listAuditEntries({ number: 1, size: 20 }, undefined)
+
+    expect(page.items[0]).toMatchObject({
+      action: 'api_key_allowed_ips_set',
+      details: { name: 'Shop', allowedIps: ['203.0.113.0/24'] },
+    })
   })
 
   it("parses an import's upload and its rows", async () => {

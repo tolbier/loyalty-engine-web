@@ -31,6 +31,7 @@ const actionLabels: Record<AuditAction, string> = {
   api_key_created: 'Created an API key',
   api_key_revoked: 'Revoked an API key',
   api_key_archived: 'Deleted an API key',
+  api_key_allowed_ips_set: "Changed an API key's addresses",
   operator_invited: 'Invited an operator',
   operator_revoked: 'Revoked an operator',
   signed_in_with_demo_link: 'Signed in with a demo link',
@@ -150,9 +151,10 @@ function PartnerCell({
 
 /**
  * What an entry's action changed: a movement's amount, program, and member,
- * an enrolment's member, a key's or token's name, an invited user's email,
- * an onboarding's partner and program, a webhook endpoint's URL, a
- * redelivered event, or an import's rows; a dash when the entry has none.
+ * an enrolment's member, a key's or token's name, a key's addresses, an
+ * invited user's email, an onboarding's partner and program, a webhook
+ * endpoint's URL, a redelivered event, or an import's rows; a dash when the
+ * entry has none.
  */
 function DetailsCell({ details, onMember }: { details: AuditDetails; onMember: (memberId: string) => void }) {
   const { member } = details
@@ -161,6 +163,8 @@ function DetailsCell({ details, onMember }: { details: AuditDetails; onMember: (
     parts.push(`${formatNumber(details.amount)} ${details.currency}, ${details.program}`)
   if (details.partner) parts.push(`${details.partner} · ${details.program} (${details.currency})`)
   if (details.name) parts.push(details.name)
+  if (details.allowedIps)
+    parts.push(details.allowedIps.length > 0 ? details.allowedIps.join(', ') : 'any address')
   if (details.email) parts.push(details.email)
   if (member)
     parts.push(

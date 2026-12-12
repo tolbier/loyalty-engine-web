@@ -315,10 +315,20 @@ function createApiMethods(
     // The partner's API keys, which only its users manage (API D47).
     listApiKeys: (): Promise<ApiKey[]> => request('/api/v1/api-keys', parseApiKeyList),
 
-    createApiKey: (name: string): Promise<CreatedApiKey> =>
+    // Without ranges the key is accepted from any address (API step 11.3).
+    createApiKey: (name: string, allowedIps: string[] = []): Promise<CreatedApiKey> =>
       request('/api/v1/api-keys', parseCreatedApiKeyDocument, {
         method: 'POST',
-        body: { data: { type: 'apiKeys', attributes: { name } } },
+        body: {
+          data: { type: 'apiKeys', attributes: allowedIps.length > 0 ? { name, allowedIps } : { name } },
+        },
+      }),
+
+    // Replaces an active key's address ranges; empty accepts it from any address.
+    setApiKeyAllowedIps: (id: string, allowedIps: string[]): Promise<ApiKey> =>
+      request(`/api/v1/api-keys/${encodeURIComponent(id)}`, parseApiKeyDocument, {
+        method: 'PATCH',
+        body: { data: { type: 'apiKeys', id, attributes: { allowedIps } } },
       }),
 
     revokeApiKey: (id: string): Promise<ApiKey> =>

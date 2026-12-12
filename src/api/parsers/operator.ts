@@ -163,6 +163,10 @@ function parseAuditDetails(details: Json): AuditDetails {
     const value = text(key)
     if (value !== undefined) parsed[key] = value
   }
+  if (details.allowedIps !== undefined)
+    parsed.allowedIps = array(details.allowedIps, 'audit entry details.allowedIps').map((range) =>
+      string(range, 'audit entry details.allowedIps[]'),
+    )
   if (details.enabled !== undefined) parsed.enabled = boolean(details.enabled, 'audit entry details.enabled')
   return parsed
 }
