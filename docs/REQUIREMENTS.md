@@ -431,8 +431,12 @@ what each row did or why it failed.
 ### 11. Review of the application
 
 A general review of the application, alongside the API's (API section 11). It
-grows with a step for each improvement that the review finds in the web client,
-and has none yet.
+grows with a step for each improvement that the review finds in the web client.
+
+- [ ] **11.1** Sign in with a link pasted into the address bar while the sign-in
+  page is open, such as an operator's demo link after signing out: read the
+  token whenever the fragment changes, not only when the page mounts, and send
+  each token once. Do the same for the email verification page.
 
 Acceptance: every improvement that the review accepted is delivered.
 
