@@ -62,7 +62,20 @@ const rowsOf = (table: HTMLElement) =>
     )
 
 describe('OperatorPartnerList', () => {
-  it('lists every partner with its programs and members, and opens one', async () => {
+  it('[FE_6_1] shows an error when the partners cannot be loaded', async () => {
+    renderWithQueries(
+      <OperatorPartnerList
+        listAllPartners={() => Promise.reject(new NetworkError())}
+        page={undefined}
+        onPageChange={vi.fn()}
+        onSelect={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load partners')
+  })
+
+  it('[FE_7_4] lists every partner with its programs and members, and opens one', async () => {
     const user = userEvent.setup()
     const onSelect = vi.fn()
     renderWithQueries(
@@ -81,7 +94,7 @@ describe('OperatorPartnerList', () => {
     expect(onSelect).toHaveBeenCalledWith('p-1')
   })
 
-  it('asks for the next page', async () => {
+  it('[FE_7_12] asks for the next page', async () => {
     const user = userEvent.setup()
     const onPageChange = vi.fn()
     renderWithQueries(
@@ -96,23 +109,10 @@ describe('OperatorPartnerList', () => {
     await user.click((await screen.findAllByRole('button', { name: 'Next page' }))[0]!)
     expect(onPageChange).toHaveBeenCalledWith({ number: 2, size: 20 })
   })
-
-  it('shows an error when the partners cannot be loaded', async () => {
-    renderWithQueries(
-      <OperatorPartnerList
-        listAllPartners={() => Promise.reject(new NetworkError())}
-        page={undefined}
-        onPageChange={vi.fn()}
-        onSelect={vi.fn()}
-      />,
-    )
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load partners')
-  })
 })
 
 describe('OperatorPartnerList when empty', () => {
-  it('says when there are no partners yet', async () => {
+  it('[FE_7_4] says when there are no partners yet', async () => {
     renderWithQueries(
       <OperatorPartnerList
         listAllPartners={() => Promise.resolve(pageOf<OperatorPartner>([]))}
@@ -128,7 +128,23 @@ describe('OperatorPartnerList when empty', () => {
 })
 
 describe('OperatorPartnerDetails', () => {
-  it("shows a partner's name and actions, leaving its figures to its cards", async () => {
+  it('[FE_6_4] says when the partner does not exist', async () => {
+    renderWithQueries(
+      <OperatorPartnerDetails
+        partnerId="p-9"
+        getAnyPartner={() =>
+          Promise.reject(new ApiError(404, [{ status: 404, code: 'not_found', title: 'Not Found' }]))
+        }
+        onBack={vi.fn()}
+        onManage={vi.fn()}
+        onAuditLog={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText('Partner not found.')).toBeInTheDocument()
+  })
+
+  it("[FE_7_13] shows a partner's name and actions, leaving its figures to its cards", async () => {
     renderWithQueries(
       <OperatorPartnerDetails
         partnerId="p-1"
@@ -144,43 +160,10 @@ describe('OperatorPartnerDetails', () => {
     expect(screen.queryByText('3 members')).not.toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
-
-  it('says when the partner does not exist', async () => {
-    renderWithQueries(
-      <OperatorPartnerDetails
-        partnerId="p-9"
-        getAnyPartner={() =>
-          Promise.reject(new ApiError(404, [{ status: 404, code: 'not_found', title: 'Not Found' }]))
-        }
-        onBack={vi.fn()}
-        onManage={vi.fn()}
-        onAuditLog={vi.fn()}
-      />,
-    )
-
-    expect(await screen.findByText('Partner not found.')).toBeInTheDocument()
-  })
 })
 
 describe('OperatorPartnerDetails, managing', () => {
-  it("opens the partner's audit log", async () => {
-    const user = userEvent.setup()
-    const onAuditLog = vi.fn()
-    renderWithQueries(
-      <OperatorPartnerDetails
-        partnerId="p-1"
-        getAnyPartner={() => Promise.resolve(acme)}
-        onBack={vi.fn()}
-        onManage={vi.fn()}
-        onAuditLog={onAuditLog}
-      />,
-    )
-
-    await user.click(await screen.findByRole('button', { name: 'Audit log' }))
-    expect(onAuditLog).toHaveBeenCalledWith('p-1')
-  })
-
-  it('lets the operator manage the partner', async () => {
+  it('[FE_6_4] lets the operator manage the partner', async () => {
     const user = userEvent.setup()
     const onManage = vi.fn()
     renderWithQueries(
@@ -197,10 +180,27 @@ describe('OperatorPartnerDetails, managing', () => {
 
     expect(onManage).toHaveBeenCalledWith('p-1')
   })
+
+  it("[FE_6_8] opens the partner's audit log", async () => {
+    const user = userEvent.setup()
+    const onAuditLog = vi.fn()
+    renderWithQueries(
+      <OperatorPartnerDetails
+        partnerId="p-1"
+        getAnyPartner={() => Promise.resolve(acme)}
+        onBack={vi.fn()}
+        onManage={vi.fn()}
+        onAuditLog={onAuditLog}
+      />,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Audit log' }))
+    expect(onAuditLog).toHaveBeenCalledWith('p-1')
+  })
 })
 
 describe('OperatorMemberList', () => {
-  it('lists every member with their partners and balances, and opens one, or one of their partners', async () => {
+  it('[FE_7_11] lists every member with their partners and balances, and opens one, or one of their partners', async () => {
     const user = userEvent.setup()
     const onSelect = vi.fn()
     const onPartner = vi.fn()
@@ -225,7 +225,7 @@ describe('OperatorMemberList', () => {
 })
 
 describe('OperatorMemberList filtered', () => {
-  it('says when no member matches the email', async () => {
+  it('[FE_7_14] says when no member matches the email', async () => {
     const listAllMembers = vi.fn(() => Promise.resolve(pageOf<OperatorMember>([])))
     renderWithQueries(
       <OperatorMemberList
@@ -241,7 +241,7 @@ describe('OperatorMemberList filtered', () => {
     expect(await screen.findByText('No member’s email contains “nobody”.')).toBeInTheDocument()
     expect(listAllMembers).toHaveBeenCalledWith(undefined, { email: 'nobody' })
   })
-  it('says when no member matches the filters of a partner', async () => {
+  it('[FE_7_14] says when no member matches the filters of a partner', async () => {
     const listAllMembers = vi.fn(() => Promise.resolve(pageOf<OperatorMember>([])))
     renderWithQueries(
       <OperatorMemberList
@@ -260,7 +260,7 @@ describe('OperatorMemberList filtered', () => {
 })
 
 describe('OperatorMemberList when empty or failing', () => {
-  it('says when there are no members yet', async () => {
+  it('[FE_7_11] says when there are no members yet', async () => {
     renderWithQueries(
       <OperatorMemberList
         listAllMembers={() => Promise.resolve(pageOf<OperatorMember>([]))}
@@ -276,7 +276,7 @@ describe('OperatorMemberList when empty or failing', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('shows an error when the members cannot be loaded', async () => {
+  it('[FE_7_11] shows an error when the members cannot be loaded', async () => {
     renderWithQueries(
       <OperatorMemberList
         listAllMembers={() => Promise.reject(new NetworkError())}
@@ -293,7 +293,7 @@ describe('OperatorMemberList when empty or failing', () => {
 })
 
 describe('OperatorMemberDetails', () => {
-  it("shows a member's enrolments and balances, and opens an enrolment's partner", async () => {
+  it("[FE_6_1] shows a member's enrolments and balances, and opens an enrolment's partner", async () => {
     const user = userEvent.setup()
     const onPartner = vi.fn()
     renderWithQueries(
@@ -316,7 +316,22 @@ describe('OperatorMemberDetails', () => {
     expect(onPartner).toHaveBeenCalledWith('p-2')
   })
 
-  it("names an enrolment by its partner's id when the API has no name for it, and says when there are no points", async () => {
+  it('[FE_6_1] says when the member does not exist', async () => {
+    renderWithQueries(
+      <OperatorMemberDetails
+        memberId="m-9"
+        getAnyMember={() =>
+          Promise.reject(new ApiError(404, [{ status: 404, code: 'not_found', title: 'Not Found' }]))
+        }
+        onPartner={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    )
+
+    expect(await screen.findByText('Member not found.')).toBeInTheDocument()
+  })
+
+  it("[FE_6_2] names an enrolment by its partner's id when the API has no name for it, and says when there are no points", async () => {
     renderWithQueries(
       <OperatorMemberDetails
         memberId="m-1"
@@ -336,7 +351,7 @@ describe('OperatorMemberDetails', () => {
     expect(screen.getByText('No points')).toBeInTheDocument()
   })
 
-  it('shows an error other than not found', async () => {
+  it('[FE_6_2] shows an error other than not found', async () => {
     renderWithQueries(
       <OperatorMemberDetails
         memberId="m-1"
@@ -347,21 +362,6 @@ describe('OperatorMemberDetails', () => {
     )
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the member')
-  })
-
-  it('says when the member does not exist', async () => {
-    renderWithQueries(
-      <OperatorMemberDetails
-        memberId="m-9"
-        getAnyMember={() =>
-          Promise.reject(new ApiError(404, [{ status: 404, code: 'not_found', title: 'Not Found' }]))
-        }
-        onPartner={vi.fn()}
-        onBack={vi.fn()}
-      />,
-    )
-
-    expect(await screen.findByText('Member not found.')).toBeInTheDocument()
   })
 })
 
@@ -382,7 +382,22 @@ describe('PlatformSummary', () => {
     ],
   }
 
-  it("shows the platform's totals, and each program's points, aligned and separated, with its partner as a link", async () => {
+  it('[FE_7_7] says when the platform has no programs, and when the summary fails', async () => {
+    renderWithQueries(
+      <PlatformSummary
+        getPlatformSummary={() => Promise.resolve({ ...summary, programs: [] })}
+        onPartner={vi.fn()}
+      />,
+    )
+    expect(await screen.findByText('No programs yet.')).toBeInTheDocument()
+
+    renderWithQueries(
+      <PlatformSummary getPlatformSummary={() => Promise.reject(new NetworkError())} onPartner={vi.fn()} />,
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the summary')
+  })
+
+  it("[FE_7_8] shows the platform's totals, and each program's points, aligned and separated, with its partner as a link", async () => {
     const user = userEvent.setup()
     const onPartner = vi.fn()
     renderWithQueries(
@@ -404,20 +419,5 @@ describe('PlatformSummary', () => {
     expect(partner).toHaveClass('link-button')
     await user.click(partner)
     expect(onPartner).toHaveBeenCalledWith('p-1')
-  })
-
-  it('says when the platform has no programs, and when the summary fails', async () => {
-    renderWithQueries(
-      <PlatformSummary
-        getPlatformSummary={() => Promise.resolve({ ...summary, programs: [] })}
-        onPartner={vi.fn()}
-      />,
-    )
-    expect(await screen.findByText('No programs yet.')).toBeInTheDocument()
-
-    renderWithQueries(
-      <PlatformSummary getPlatformSummary={() => Promise.reject(new NetworkError())} onPartner={vi.fn()} />,
-    )
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the summary')
   })
 })

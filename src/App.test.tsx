@@ -152,177 +152,7 @@ function GoToManaged({ id, name }: { id: string; name: string }) {
 }
 
 describe('App', () => {
-  it('lays out a header with the logo, the sections, the theme, and the session, and the page in main', async () => {
-    renderAt('/', fakeApi())
-
-    const header = screen.getByRole('banner')
-    const title = within(header).getByRole('heading', { level: 1, name: 'Loyalty Engine' })
-    expect(within(title).getByRole('link', { name: 'Loyalty Engine' })).toHaveAttribute('href', '/')
-    expect(within(header).getByRole('combobox', { name: 'Theme' })).toBeInTheDocument()
-    expect(await within(header).findByRole('navigation', { name: 'Sections' })).toBeInTheDocument()
-    expect(await within(header).findByText(/Signed in as/)).toBeInTheDocument()
-
-    const main = screen.getByRole('main')
-    expect(await within(main).findByRole('heading', { name: 'Programs' })).toBeInTheDocument()
-    expect(within(main).queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
-  })
-
-  it('shows the members', async () => {
-    renderAt(
-      '/partner',
-      partnerApi({
-        listMembers: () =>
-          Promise.resolve({
-            items: [{ id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }],
-            total: 1,
-            pages: { first: null, prev: null, next: null, last: null },
-          }),
-      }),
-    )
-
-    expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
-  })
-
-  it("links every page's header to the project's GitHub repository, before the API status, in a new tab", async () => {
-    renderAt('/', fakeApi())
-
-    const header = screen.getByRole('banner')
-    const repo = within(header).getByRole('link', { name: 'Repo GitHub' })
-    expect(repo).toHaveAttribute('href', 'https://github.com/tolbier/loyalty-engine-api')
-    expect(repo).toHaveAttribute('target', '_blank')
-    expect(repo).toHaveAttribute('rel', 'noreferrer')
-    expect(repo.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
-    const status = await within(header).findByRole('img', { name: 'API available' })
-    expect(repo.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  })
-
-  it('shows the API status', async () => {
-    renderAt('/', fakeApi())
-
-    expect(await screen.findByRole('img', { name: 'API available' })).toBeInTheDocument()
-  })
-
-  it('opens the details of a selected member and goes back to the list', async () => {
-    const user = userEvent.setup()
-    const ada = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
-    renderAt(
-      '/partner',
-      partnerApi({
-        listMembers: () =>
-          Promise.resolve({
-            items: [ada],
-            total: 1,
-            pages: { first: null, prev: null, next: null, last: null },
-          }),
-        getMember: () => Promise.resolve(ada),
-        listMemberWallets: () =>
-          Promise.resolve({
-            items: [],
-            total: 0,
-            pages: { first: null, prev: null, next: null, last: null },
-          }),
-      }),
-    )
-
-    await user.click(await screen.findByRole('button', { name: 'Ada Lovelace' }))
-
-    expect(await screen.findByText('ada@example.com')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Members' })).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Back to members' }))
-
-    expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument()
-  })
-
-  it('keeps the members page when going back from the details', async () => {
-    const user = userEvent.setup()
-    const member = (id: string, name: string) => ({ id, name, email: `${id}@example.com`, wallets: [] })
-    const page = (number: number) => ({ number, size: 1 })
-    renderAt(
-      '/partner',
-      partnerApi({
-        listMembers: (requested) =>
-          Promise.resolve(
-            requested?.number === 2
-              ? {
-                  items: [member('alan', 'Alan Turing')],
-                  total: 2,
-                  pages: { first: page(1), prev: page(1), next: null, last: page(2) },
-                }
-              : {
-                  items: [member('ada', 'Ada Lovelace')],
-                  total: 2,
-                  pages: { first: page(1), prev: null, next: page(2), last: page(2) },
-                },
-          ),
-        getMember: () => Promise.resolve(member('alan', 'Alan Turing')),
-        listMemberWallets: () =>
-          Promise.resolve({
-            items: [],
-            total: 0,
-            pages: { first: null, prev: null, next: null, last: null },
-          }),
-      }),
-    )
-
-    await user.click((await screen.findAllByRole('button', { name: 'Next page' }))[0]!)
-    await user.click(await within(await membersList()).findByRole('button', { name: 'Alan Turing' }))
-    await user.click(await screen.findByRole('button', { name: 'Back to members' }))
-
-    expect(
-      await within(await membersList()).findByRole('button', { name: 'Alan Turing' }),
-    ).toBeInTheDocument()
-    expect(screen.getAllByText('of 2')).toHaveLength(2)
-    expect(screen.getAllByText('2 members')).toHaveLength(2)
-    expect(screen.getAllByRole('spinbutton', { name: 'Page' })[0]).toHaveValue(2)
-  })
-
-  it('reloads the members after a customer is enrolled', async () => {
-    const user = userEvent.setup()
-    const ada = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
-    let created = false
-    renderAt(
-      '/partner',
-      partnerApi({
-        listMembers: () =>
-          Promise.resolve({
-            items: created ? [ada] : [],
-            total: created ? 1 : 0,
-            pages: { first: null, prev: null, next: null, last: null },
-          }),
-        enrolMember: () => {
-          created = true
-          return Promise.resolve(ada)
-        },
-      }),
-    )
-
-    expect(await within(await membersList()).findByText('No members yet.')).toBeInTheDocument()
-
-    await user.type(screen.getByLabelText('Customer reference'), 'C-1')
-    await user.type(screen.getByLabelText('Name'), 'Ada Lovelace')
-    await user.type(screen.getByLabelText('Email'), 'ada@example.com')
-    await user.click(screen.getByRole('button', { name: 'Enrol customer' }))
-
-    expect(
-      await within(await membersList()).findByRole('button', { name: 'Ada Lovelace' }),
-    ).toBeInTheDocument()
-  })
-
-  it('opens the partner section from the root URL', async () => {
-    renderAt(
-      '/',
-      fakeApi({
-        getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])),
-        listMembers: () => Promise.resolve(emptyCollection<Member>()),
-      }),
-    )
-
-    expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Partner' })).toHaveAttribute('aria-current', 'page')
-  })
-
-  it('opens a member from its URL', async () => {
+  it('[FE_3_2] opens a member from its URL', async () => {
     renderAt(
       '/partner/members/ada',
       partnerApi({
@@ -334,23 +164,7 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeInTheDocument()
   })
 
-  it('opens the members page of the URL', async () => {
-    const requested: (Page | undefined)[] = []
-    renderAt(
-      '/partner?page=2&size=10',
-      partnerApi({
-        listMembers: (page) => {
-          requested.push(page)
-          return Promise.resolve(emptyCollection<Member>())
-        },
-      }),
-    )
-
-    expect(await within(await membersList()).findByText('No members yet.')).toBeInTheDocument()
-    expect(requested).toContainEqual({ number: 2, size: 10 })
-  })
-
-  it('goes back to the members from a member opened by its URL', async () => {
+  it('[FE_3_2] goes back to the members from a member opened by its URL', async () => {
     const user = userEvent.setup()
     renderAt(
       '/partner/members/ada',
@@ -366,7 +180,7 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument()
   })
 
-  it('earns points for a member and reloads the wallet balances', async () => {
+  it('[FE_4_4] earns points for a member and reloads the wallet balances', async () => {
     const user = userEvent.setup()
     let balance = 120
     const wallet = () => ({ id: 'w-1', memberId: 'ada', accounts: [{ currency: 'DEMO', balance }] })
@@ -404,7 +218,7 @@ describe('App', () => {
     expect(await screen.findByRole('cell', { name: '150 DEMO' })).toBeInTheDocument()
   })
 
-  it('reverses a transaction from the history and reloads the balances and the history', async () => {
+  it('[FE_4_4] reverses a transaction from the history and reloads the balances and the history', async () => {
     const user = userEvent.setup()
     let balance = 150
     let reversed = false
@@ -448,7 +262,7 @@ describe('App', () => {
     expect(await screen.findByText('Reversed')).toBeInTheDocument()
   })
 
-  it('refreshes balances and history only once the API confirms a movement', async () => {
+  it('[FE_4_5] refreshes balances and history only once the API confirms a movement', async () => {
     const user = userEvent.setup()
     const wallet = { id: 'w-1', memberId: 'ada', accounts: [{ currency: 'DEMO', balance: 120 }] }
     const noPages = { first: null, prev: null, next: null, last: null }
@@ -497,7 +311,7 @@ describe('App', () => {
     await waitFor(() => expect(reads).toEqual({ wallets: 2, transactions: 2 }))
   })
 
-  it('leaves balances and history untouched when a movement fails', async () => {
+  it('[FE_4_5] leaves balances and history untouched when a movement fails', async () => {
     const user = userEvent.setup()
     const wallet = { id: 'w-1', memberId: 'ada', accounts: [{ currency: 'DEMO', balance: 120 }] }
     const noPages = { first: null, prev: null, next: null, last: null }
@@ -533,21 +347,37 @@ describe('App', () => {
     expect(reads).toEqual({ wallets: 1, transactions: 1 })
   })
 
-  it('shows a not-found page for an unknown URL', () => {
+  it('[FE_4_6] opens the members page of the URL', async () => {
+    const requested: (Page | undefined)[] = []
+    renderAt(
+      '/partner?page=2&size=10',
+      partnerApi({
+        listMembers: (page) => {
+          requested.push(page)
+          return Promise.resolve(emptyCollection<Member>())
+        },
+      }),
+    )
+
+    expect(await within(await membersList()).findByText('No members yet.')).toBeInTheDocument()
+    expect(requested).toContainEqual({ number: 2, size: 10 })
+  })
+
+  it('[FE_5_3] shows a not-found page for an unknown URL', () => {
     renderAt('/nowhere', fakeApi())
 
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Go to the start' })).toHaveAttribute('href', '/')
   })
 
-  it('serves the sign-in page and offers it while signed out', async () => {
+  it('[FE_5_3] serves the sign-in page and offers it while signed out', async () => {
     renderAt('/sign-in', fakeApi({ getCurrentUser: signedOut }))
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in')
   })
 
-  it('sends a visitor without a session from a section to the sign-in page', async () => {
+  it('[FE_5_3] sends a visitor without a session from a section to the sign-in page', async () => {
     renderAt('/partner/members/ada', partnerApi({ getCurrentUser: signedOut }))
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
@@ -555,13 +385,13 @@ describe('App', () => {
     expect(screen.queryByRole('navigation', { name: 'Sections' })).not.toBeInTheDocument()
   })
 
-  it('sends a visitor without a session from the root URL to the sign-in page', async () => {
+  it('[FE_5_3] sends a visitor without a session from the root URL to the sign-in page', async () => {
     renderAt('/', fakeApi({ getCurrentUser: signedOut }))
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
   })
 
-  it('opens the Partner section to a partner user and lists it in the navigation', async () => {
+  it('[FE_5_3] opens the Partner section to a partner user and lists it in the navigation', async () => {
     renderAt('/', fakeApi({ getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])) }))
 
     const nav = await screen.findByRole('navigation', { name: 'Sections' })
@@ -569,7 +399,35 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument()
   })
 
-  it("offers a partner user the partner's API keys", async () => {
+  it('[FE_5_3] keeps a user without roles out of every section', async () => {
+    const listMembers = vi.fn(() => Promise.resolve(emptyCollection<Member>()))
+    renderAt('/partner', partnerApi({ getCurrentUser: () => Promise.resolve(sessionWith([])), listMembers }))
+
+    expect(await screen.findByRole('heading', { name: 'Section not available' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Partner' })).not.toBeInTheDocument()
+    expect(listMembers).not.toHaveBeenCalled()
+  })
+
+  it('[FE_5_3] tells a user without roles that no section is open to them', async () => {
+    renderAt('/', fakeApi({ getCurrentUser: () => Promise.resolve(sessionWith([])) }))
+
+    expect(await screen.findByText('Your user has no sections yet.')).toBeInTheDocument()
+  })
+
+  it('[FE_5_3] says so when the API cannot say who is signed in, without opening the section', async () => {
+    renderAt(
+      '/partner',
+      partnerApi({
+        getCurrentUser: () =>
+          Promise.reject(new ApiError(500, [{ status: 500, code: 'internal_server_error', title: 'Error' }])),
+      }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not check your session')
+    expect(screen.queryByRole('heading', { name: 'Overview' })).not.toBeInTheDocument()
+  })
+
+  it("[FE_5_5] offers a partner user the partner's API keys", async () => {
     const user = userEvent.setup()
     renderAt(
       '/partner',
@@ -587,36 +445,7 @@ describe('App', () => {
     expect(await screen.findByText('No API keys yet.')).toBeInTheDocument()
   })
 
-  it("offers a partner user the partner's users", async () => {
-    const user = userEvent.setup()
-    renderAt(
-      '/partner',
-      partnerApi({
-        getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])),
-        listMembers: () => Promise.resolve(emptyCollection()),
-        listPartnerUsers: () =>
-          Promise.resolve([{ id: 'u-1', email: 'ada@acme.com', roles: ['partner_user'] }]),
-      }),
-    )
-
-    const pages = await screen.findByRole('navigation', { name: 'Partner' })
-    await user.click(within(pages).getByRole('link', { name: 'Users' }))
-
-    expect(await screen.findByRole('heading', { name: 'Users' })).toBeInTheDocument()
-    expect(await screen.findByText('ada@acme.com')).toBeInTheDocument()
-  })
-
-  it('keeps an operator out of the Partner section, which they reach by managing a partner', async () => {
-    const listMembers = vi.fn(() => Promise.resolve(emptyCollection<Member>()))
-    renderAt('/partner', fakeApi({ listMembers }))
-
-    expect(await screen.findByRole('heading', { name: 'Section not available' })).toBeInTheDocument()
-    const nav = screen.getByRole('navigation', { name: 'Sections' })
-    expect(within(nav).queryByRole('link', { name: 'Partner' })).not.toBeInTheDocument()
-    expect(listMembers).not.toHaveBeenCalled()
-  })
-
-  it('sends a user whose session expires to the sign-in page', async () => {
+  it('[FE_5_6] sends a user whose session expires to the sign-in page', async () => {
     renderAt(
       '/partner',
       partnerApi({
@@ -632,7 +461,7 @@ describe('App', () => {
     expect(screen.queryByText(/answered 401/)).not.toBeInTheDocument()
   })
 
-  it('sends a user whose session expires during a write to the sign-in page', async () => {
+  it('[FE_5_6] sends a user whose session expires during a write to the sign-in page', async () => {
     const user = userEvent.setup()
     renderAt(
       '/partner',
@@ -654,185 +483,100 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
   })
 
-  it('keeps a user without roles out of every section', async () => {
-    const listMembers = vi.fn(() => Promise.resolve(emptyCollection<Member>()))
-    renderAt('/partner', partnerApi({ getCurrentUser: () => Promise.resolve(sessionWith([])), listMembers }))
-
-    expect(await screen.findByRole('heading', { name: 'Section not available' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Partner' })).not.toBeInTheDocument()
-    expect(listMembers).not.toHaveBeenCalled()
-  })
-
-  it('opens the Wallet section to a member from the root URL, with their own balances and history', async () => {
-    const listOwnMovements = vi.fn(() => Promise.resolve(emptyCollection<MemberMovement>()))
-    const { container } = renderAt('/', memberApi({ listOwnMovements }))
-
-    expect(await screen.findByRole('heading', { name: 'Balances' })).toBeInTheDocument()
-    const nav = screen.getByRole('navigation', { name: 'Sections' })
-    expect(
-      within(nav)
-        .getAllByRole('link')
-        .map((link) => link.textContent),
-    ).toEqual(['Wallet'])
-    expect(await screen.findByText('40 ACME')).toBeInTheDocument()
-    expect(await screen.findByText('No movements yet.')).toBeInTheDocument()
-    expect(within(await sideColumn(container)).getByRole('heading', { name: 'Balances' })).toBeInTheDocument()
-    expect(listOwnMovements).toHaveBeenCalledWith(undefined)
-  })
-
-  it('opens the email verification page without a session, outside every section', async () => {
-    const verifyEmail = vi.fn(() => Promise.resolve())
-    renderAt('/verify-email#token=secret-1', fakeApi({ getCurrentUser: signedOut, verifyEmail }))
-
-    expect(await screen.findByText(/Your email is verified\./)).toBeInTheDocument()
-    expect(verifyEmail).toHaveBeenCalledWith('secret-1')
-  })
-
-  it("adds another email from the member's wallet", async () => {
-    const user = userEvent.setup()
-    const addOwnEmail = vi.fn(() => Promise.resolve())
-    const { container } = renderAt('/wallet', memberApi({ addOwnEmail }))
-
-    const side = within(await sideColumn(container))
-    await user.type(await side.findByLabelText('Email'), 'ada@work.example')
-    await user.click(side.getByRole('button', { name: 'Send verification link' }))
-
-    expect(addOwnEmail).toHaveBeenCalledWith('ada@work.example')
-  })
-
-  it("keeps the Wallet's history page in the URL", async () => {
-    const listOwnMovements = vi.fn(() => Promise.resolve(emptyCollection<MemberMovement>()))
-    renderAt('/wallet?page=2&size=5', memberApi({ listOwnMovements }))
-
-    await waitFor(() => expect(listOwnMovements).toHaveBeenCalledWith({ number: 2, size: 5 }))
-  })
-
-  it('keeps a user who is not a member out of the Wallet section, without loading anything of a member', async () => {
-    const listOwnAccounts = vi.fn(() => Promise.resolve<MemberAccount[]>([]))
-    const listOwnMovements = vi.fn(() => Promise.resolve(emptyCollection<MemberMovement>()))
-    renderAt('/wallet', partnerApi({ listOwnAccounts, listOwnMovements }))
-
-    expect(await screen.findByRole('heading', { name: 'Section not available' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Wallet' })).not.toBeInTheDocument()
-    expect(listOwnAccounts).not.toHaveBeenCalled()
-    expect(listOwnMovements).not.toHaveBeenCalled()
-  })
-
-  it('shows both sections to an operator who is also a member', async () => {
-    renderAt(
-      '/wallet',
-      memberApi({ getCurrentUser: () => Promise.resolve(sessionWith(['operator', 'member'])) }),
-    )
-
-    expect(await screen.findByRole('heading', { name: 'Balances' })).toBeInTheDocument()
-    const nav = screen.getByRole('navigation', { name: 'Sections' })
-    expect(
-      within(nav)
-        .getAllByRole('link')
-        .map((link) => link.textContent),
-    ).toEqual(['Operator', 'Wallet'])
-  })
-
-  it('tells a user without roles that no section is open to them', async () => {
-    renderAt('/', fakeApi({ getCurrentUser: () => Promise.resolve(sessionWith([])) }))
-
-    expect(await screen.findByText('Your user has no sections yet.')).toBeInTheDocument()
-  })
-
-  it('says so when the API cannot say who is signed in, without opening the section', async () => {
+  it('[FE_6_1] shows the members', async () => {
     renderAt(
       '/partner',
       partnerApi({
-        getCurrentUser: () =>
-          Promise.reject(new ApiError(500, [{ status: 500, code: 'internal_server_error', title: 'Error' }])),
-      }),
-    )
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not check your session')
-    expect(screen.queryByRole('heading', { name: 'Overview' })).not.toBeInTheDocument()
-  })
-
-  it('opens the Operator section to an operator from the root URL, without the Partner section', async () => {
-    renderAt('/', fakeApi())
-
-    const nav = await screen.findByRole('navigation', { name: 'Sections' })
-    expect(
-      within(nav)
-        .getAllByRole('link')
-        .map((link) => link.textContent),
-    ).toEqual(['Operator'])
-    expect(await screen.findByRole('heading', { name: 'Programs' })).toBeInTheDocument()
-    expect(within(nav).getByRole('link', { name: 'Operator' })).toHaveAttribute('aria-current', 'page')
-  })
-
-  it("opens the ledger's reconciliation from the Operator section's navigation", async () => {
-    const user = userEvent.setup()
-    renderAt('/operator', fakeApi())
-
-    const nav = await screen.findByRole('navigation', { name: 'Operator' })
-    await user.click(within(nav).getByRole('link', { name: 'Reconciliation' }))
-
-    const report = await screen.findByRole('region', { name: 'Reconciliation' })
-    expect(await within(report).findByRole('status')).toHaveTextContent('The ledger is consistent')
-  })
-
-  it("opens the operators from the Operator section's navigation, marking the signed-in one", async () => {
-    const user = userEvent.setup()
-    const { user: me } = sessionWith(['operator'])
-    const operator = (id: string, email: string) => ({
-      id,
-      email,
-      status: 'active' as const,
-      lastSignedInAt: null,
-      insertedAt: '2026-12-01T09:00:00Z',
-    })
-    renderAt(
-      '/operator',
-      fakeApi({
-        listOperators: () =>
-          Promise.resolve([operator(me.id, me.email), operator('op-2', 'kim@example.com')]),
-      }),
-    )
-
-    const nav = await screen.findByRole('navigation', { name: 'Operator' })
-    await user.click(within(nav).getByRole('link', { name: 'Operators' }))
-
-    const table = await screen.findByRole('table', { name: 'Operators' })
-    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('You')
-    expect(within(table).getByRole('button', { name: 'Revoke kim@example.com' })).toBeInTheDocument()
-  })
-
-  it("opens a member from the operator's members, and their partner from it", async () => {
-    const user = userEvent.setup()
-    const page = { first: null, prev: null, next: null, last: null }
-    renderAt(
-      '/operator/members',
-      fakeApi({
-        listAllMembers: () =>
+        listMembers: () =>
           Promise.resolve({
-            items: [{ id: 'm-1', email: 'ada@example.com', enrolments: [], wallets: [] }],
+            items: [{ id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }],
             total: 1,
-            pages: page,
+            pages: { first: null, prev: null, next: null, last: null },
           }),
-        getAnyMember: () =>
-          Promise.resolve({
-            id: 'm-1',
-            email: 'ada@example.com',
-            enrolments: [{ partnerId: 'p-1', partnerName: 'Acme', customerReference: 'C-1', name: 'Ada' }],
-            wallets: [],
-          }),
-        getAnyPartner: () => Promise.resolve({ id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }),
       }),
     )
 
-    await user.click(await screen.findByRole('button', { name: 'ada@example.com' }))
-    await user.click(await screen.findByRole('button', { name: 'Acme' }))
-
-    expect(await screen.findByRole('heading', { name: 'Acme' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Manage as Acme' })).toBeInTheDocument()
+    expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument()
   })
 
-  it('keeps a partner user out of the Operator section', async () => {
+  it('[FE_6_1] opens the details of a selected member and goes back to the list', async () => {
+    const user = userEvent.setup()
+    const ada = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
+    renderAt(
+      '/partner',
+      partnerApi({
+        listMembers: () =>
+          Promise.resolve({
+            items: [ada],
+            total: 1,
+            pages: { first: null, prev: null, next: null, last: null },
+          }),
+        getMember: () => Promise.resolve(ada),
+        listMemberWallets: () =>
+          Promise.resolve({
+            items: [],
+            total: 0,
+            pages: { first: null, prev: null, next: null, last: null },
+          }),
+      }),
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Ada Lovelace' }))
+
+    expect(await screen.findByText('ada@example.com')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Members' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Back to members' }))
+
+    expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument()
+  })
+
+  it('[FE_6_1] reloads the members after a customer is enrolled', async () => {
+    const user = userEvent.setup()
+    const ada = { id: 'ada', name: 'Ada Lovelace', email: 'ada@example.com', wallets: [] }
+    let created = false
+    renderAt(
+      '/partner',
+      partnerApi({
+        listMembers: () =>
+          Promise.resolve({
+            items: created ? [ada] : [],
+            total: created ? 1 : 0,
+            pages: { first: null, prev: null, next: null, last: null },
+          }),
+        enrolMember: () => {
+          created = true
+          return Promise.resolve(ada)
+        },
+      }),
+    )
+
+    expect(await within(await membersList()).findByText('No members yet.')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Customer reference'), 'C-1')
+    await user.type(screen.getByLabelText('Name'), 'Ada Lovelace')
+    await user.type(screen.getByLabelText('Email'), 'ada@example.com')
+    await user.click(screen.getByRole('button', { name: 'Enrol customer' }))
+
+    expect(
+      await within(await membersList()).findByRole('button', { name: 'Ada Lovelace' }),
+    ).toBeInTheDocument()
+  })
+
+  it('[FE_6_1] opens the partner section from the root URL', async () => {
+    renderAt(
+      '/',
+      fakeApi({
+        getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])),
+        listMembers: () => Promise.resolve(emptyCollection<Member>()),
+      }),
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Members' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Partner' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('[FE_6_1] keeps a partner user out of the Operator section', async () => {
     const listAllPartners = vi.fn(() => Promise.resolve(emptyCollection<OperatorPartner>()))
     renderAt(
       '/operator',
@@ -844,13 +588,13 @@ describe('App', () => {
     expect(listAllPartners).not.toHaveBeenCalled()
   })
 
-  it('sends a visitor without a session from the Operator section to the sign-in page', async () => {
+  it('[FE_6_2] sends a visitor without a session from the Operator section to the sign-in page', async () => {
     renderAt('/operator/members', fakeApi({ getCurrentUser: signedOut }))
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
   })
 
-  it('keeps a user without roles out of the Operator section', async () => {
+  it('[FE_6_2] keeps a user without roles out of the Operator section', async () => {
     const listAllMembers = vi.fn(() => Promise.resolve(emptyCollection<OperatorMember>()))
     renderAt(
       '/operator/members',
@@ -861,7 +605,7 @@ describe('App', () => {
     expect(listAllMembers).not.toHaveBeenCalled()
   })
 
-  it("reads the operator's page of members from the URL", async () => {
+  it("[FE_6_2] reads the operator's page of members from the URL", async () => {
     const listAllMembers = vi.fn(() => Promise.resolve(emptyCollection<OperatorMember>()))
     renderAt('/operator/members?page=2&size=10', fakeApi({ listAllMembers }))
 
@@ -869,91 +613,7 @@ describe('App', () => {
     expect(listAllMembers).toHaveBeenCalledWith({ number: 2, size: 10 }, {})
   })
 
-  it("keeps the operator's member search in the URL, from its first page", async () => {
-    const user = userEvent.setup()
-    const listAllMembers = vi.fn(() => Promise.resolve(emptyCollection<OperatorMember>()))
-    const { container } = renderAt('/operator/members?email=ada&page=2&size=10', fakeApi({ listAllMembers }))
-
-    expect(await screen.findByText('No member’s email contains “ada”.')).toBeInTheDocument()
-    expect(listAllMembers).toHaveBeenCalledWith({ number: 2, size: 10 }, { email: 'ada' })
-
-    const search = within(await sideColumn(container)).getByRole('searchbox', { name: 'Email' })
-    await user.clear(search)
-    await user.type(search, 'grace')
-    await user.click(screen.getByRole('button', { name: 'Search' }))
-
-    expect(await screen.findByText('No member’s email contains “grace”.')).toBeInTheDocument()
-    expect(listAllMembers).toHaveBeenLastCalledWith(undefined, { email: 'grace' })
-  })
-  it("keeps the operator's partner filter in the URL with the search and the page", async () => {
-    const user = userEvent.setup()
-    const listAllMembers = vi.fn(() => Promise.resolve(emptyCollection<OperatorMember>()))
-    const listAllPartners = () =>
-      Promise.resolve({
-        ...emptyCollection<OperatorPartner>(),
-        items: [
-          { id: 'p-1', name: 'Acme', memberCount: 0, programs: [] },
-          { id: 'p-2', name: 'Globex', memberCount: 0, programs: [] },
-        ],
-        total: 2,
-      })
-    const { container } = renderAt(
-      '/operator/members?email=ada&partner=p-1&page=2&size=10',
-      fakeApi({ listAllMembers, listAllPartners }),
-    )
-
-    expect(await screen.findByText('No members match these filters.')).toBeInTheDocument()
-    expect(listAllMembers).toHaveBeenCalledWith({ number: 2, size: 10 }, { email: 'ada', partnerId: 'p-1' })
-
-    const partner = within(await sideColumn(container)).getByRole('combobox', { name: 'Partner' })
-    await user.selectOptions(partner, await screen.findByRole('option', { name: 'Globex' }))
-    expect(listAllMembers).toHaveBeenLastCalledWith(undefined, { email: 'ada', partnerId: 'p-2' })
-
-    await user.selectOptions(partner, 'Every partner')
-    expect(await screen.findByText('No member’s email contains “ada”.')).toBeInTheDocument()
-    expect(listAllMembers).toHaveBeenLastCalledWith(undefined, { email: 'ada' })
-  })
-
-  it("opens the audit log from the Operator section's navigation, with its page in the URL", async () => {
-    const user = userEvent.setup()
-    const listAuditEntries = vi.fn(() => Promise.resolve(emptyCollection<AuditEntry>()))
-    renderAt('/operator', fakeApi({ listAuditEntries }))
-
-    const nav = await screen.findByRole('navigation', { name: 'Operator' })
-    await user.click(within(nav).getByRole('link', { name: 'Audit log' }))
-
-    expect(await screen.findByText('No actions yet.')).toBeInTheDocument()
-    expect(listAuditEntries).toHaveBeenCalledWith(undefined, undefined)
-  })
-
-  it("opens a partner's audit log from its details, and every partner's again", async () => {
-    const user = userEvent.setup()
-    const listAuditEntries = vi.fn(() => Promise.resolve(emptyCollection<AuditEntry>()))
-    const getAnyPartner = () => Promise.resolve({ id: 'p-1', name: 'Acme', memberCount: 0, programs: [] })
-    const listAllPartners = () =>
-      Promise.resolve({
-        ...emptyCollection<OperatorPartner>(),
-        items: [{ id: 'p-1', name: 'Acme', memberCount: 0, programs: [] }],
-        total: 1,
-      })
-    renderAt('/operator/partners/p-1', fakeApi({ listAuditEntries, getAnyPartner, listAllPartners }))
-
-    await user.click(await screen.findByRole('button', { name: 'Audit log' }))
-    const partner = await within(
-      await screen.findByRole('region', { name: 'Filter the audit log' }),
-    ).findByRole('combobox', {
-      name: 'Partner',
-    })
-    await screen.findByRole('option', { name: 'Acme' })
-    expect(partner).toHaveValue('p-1')
-    expect(listAuditEntries).toHaveBeenCalledWith(undefined, 'p-1')
-
-    await user.selectOptions(partner, 'Every partner')
-    expect(partner).toHaveValue('')
-    expect(listAuditEntries).toHaveBeenLastCalledWith(undefined, undefined)
-  })
-
-  it('goes back to the partners from a partner opened by its URL', async () => {
+  it('[FE_6_2] goes back to the partners from a partner opened by its URL', async () => {
     const user = userEvent.setup()
     renderAt(
       '/operator/partners/p-1',
@@ -967,7 +627,21 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Partners' })).toBeInTheDocument()
   })
 
-  it('opens the details of a partner the operator onboards', async () => {
+  it('[FE_6_2] sends an operator whose session expires in the Operator section to the sign-in page', async () => {
+    renderAt(
+      '/operator/partners',
+      fakeApi({
+        listAllPartners: () =>
+          Promise.reject(
+            new ApiError(401, [{ status: 401, code: 'unauthenticated', title: 'Unauthorized' }]),
+          ),
+      }),
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
+  it('[FE_6_3] opens the details of a partner the operator onboards', async () => {
     const user = userEvent.setup()
     const globex = { id: 'p-2', name: 'Globex', memberCount: 0, programs: [] }
     renderAt(
@@ -986,7 +660,131 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Globex' })).toBeInTheDocument()
   })
 
-  it('opens the Operator section on the platform, whose programs open their partner, apart from the partners', async () => {
+  it("[FE_6_7] opens the ledger's reconciliation from the Operator section's navigation", async () => {
+    const user = userEvent.setup()
+    renderAt('/operator', fakeApi())
+
+    const nav = await screen.findByRole('navigation', { name: 'Operator' })
+    await user.click(within(nav).getByRole('link', { name: 'Reconciliation' }))
+
+    const report = await screen.findByRole('region', { name: 'Reconciliation' })
+    expect(await within(report).findByRole('status')).toHaveTextContent('The ledger is consistent')
+  })
+
+  it("[FE_6_8] opens the audit log from the Operator section's navigation, with its page in the URL", async () => {
+    const user = userEvent.setup()
+    const listAuditEntries = vi.fn(() => Promise.resolve(emptyCollection<AuditEntry>()))
+    renderAt('/operator', fakeApi({ listAuditEntries }))
+
+    const nav = await screen.findByRole('navigation', { name: 'Operator' })
+    await user.click(within(nav).getByRole('link', { name: 'Audit log' }))
+
+    expect(await screen.findByText('No actions yet.')).toBeInTheDocument()
+    expect(listAuditEntries).toHaveBeenCalledWith(undefined, undefined)
+  })
+
+  it('[FE_6_9] keeps an operator out of the Partner section, which they reach by managing a partner', async () => {
+    const listMembers = vi.fn(() => Promise.resolve(emptyCollection<Member>()))
+    renderAt('/partner', fakeApi({ listMembers }))
+
+    expect(await screen.findByRole('heading', { name: 'Section not available' })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Sections' })
+    expect(within(nav).queryByRole('link', { name: 'Partner' })).not.toBeInTheDocument()
+    expect(listMembers).not.toHaveBeenCalled()
+  })
+
+  it("[FE_6_12] offers a partner user the partner's users", async () => {
+    const user = userEvent.setup()
+    renderAt(
+      '/partner',
+      partnerApi({
+        getCurrentUser: () => Promise.resolve(sessionWith(['partner_user'])),
+        listMembers: () => Promise.resolve(emptyCollection()),
+        listPartnerUsers: () =>
+          Promise.resolve([{ id: 'u-1', email: 'ada@acme.com', roles: ['partner_user'] }]),
+      }),
+    )
+
+    const pages = await screen.findByRole('navigation', { name: 'Partner' })
+    await user.click(within(pages).getByRole('link', { name: 'Users' }))
+
+    expect(await screen.findByRole('heading', { name: 'Users' })).toBeInTheDocument()
+    expect(await screen.findByText('ada@acme.com')).toBeInTheDocument()
+  })
+
+  it('[FE_6_12] lets an operator manage a partner, always saying which one, with its own data', async () => {
+    const user = userEvent.setup()
+    const acme = { id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }
+    const globex = { id: 'p-2', name: 'Globex', memberCount: 1, programs: [] }
+    const grace: Member = { id: 'grace', name: 'Grace Hopper', email: 'grace@example.com', wallets: [] }
+    const base = fakeApi({
+      listAllPartners: () => Promise.resolve({ items: [acme, globex], total: 2, pages: noPages }),
+      getAnyPartner: (id) => Promise.resolve(id === 'p-1' ? acme : globex),
+    })
+    const scoped = (member: Member) => ({
+      ...base,
+      listMembers: () => Promise.resolve({ items: [member], total: 1, pages: noPages }),
+    })
+    const forPartner = vi.fn((id: string) => scoped(id === 'p-1' ? ada : grace))
+    renderAt('/operator/partners/p-1', { ...base, forPartner })
+
+    await user.click(await screen.findByRole('button', { name: 'Manage as Acme' }))
+
+    expect(await screen.findByText('Acting for Acme')).toBeInTheDocument()
+    expect(within(await membersList()).getByText('Ada Lovelace')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'API keys' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument()
+    expect(forPartner).toHaveBeenCalledWith('p-1')
+
+    await user.click(screen.getByRole('link', { name: 'Change partner' }))
+    await user.click(await screen.findByRole('button', { name: 'Globex' }))
+    await user.click(await screen.findByRole('button', { name: 'Manage as Globex' }))
+
+    expect(await screen.findByText('Acting for Globex')).toBeInTheDocument()
+    expect(within(await membersList()).getByText('Grace Hopper')).toBeInTheDocument()
+    expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument()
+  })
+
+  it('[FE_7_6] lets keyboard users skip to the page, past the header', async () => {
+    const user = userEvent.setup()
+    renderAt('/', fakeApi())
+
+    await user.tab()
+    const skip = screen.getByRole('link', { name: 'Skip to content' })
+    expect(skip).toHaveFocus()
+    expect(skip).toHaveAttribute('href', '#content')
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'content')
+  })
+
+  it('[FE_7_7] lays out a header with the logo, the sections, the theme, and the session, and the page in main', async () => {
+    renderAt('/', fakeApi())
+
+    const header = screen.getByRole('banner')
+    const title = within(header).getByRole('heading', { level: 1, name: 'Loyalty Engine' })
+    expect(within(title).getByRole('link', { name: 'Loyalty Engine' })).toHaveAttribute('href', '/')
+    expect(within(header).getByRole('combobox', { name: 'Theme' })).toBeInTheDocument()
+    expect(await within(header).findByRole('navigation', { name: 'Sections' })).toBeInTheDocument()
+    expect(await within(header).findByText(/Signed in as/)).toBeInTheDocument()
+
+    const main = screen.getByRole('main')
+    expect(await within(main).findByRole('heading', { name: 'Programs' })).toBeInTheDocument()
+    expect(within(main).queryByRole('heading', { level: 1 })).not.toBeInTheDocument()
+  })
+
+  it('[FE_7_7] opens the Operator section to an operator from the root URL, without the Partner section', async () => {
+    renderAt('/', fakeApi())
+
+    const nav = await screen.findByRole('navigation', { name: 'Sections' })
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Operator'])
+    expect(await screen.findByRole('heading', { name: 'Programs' })).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'Operator' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('[FE_7_7] opens the Operator section on the platform, whose programs open their partner, apart from the partners', async () => {
     const user = userEvent.setup()
     const acme = { id: 'p-1', name: 'Acme', memberCount: 0, programs: [] }
     const program = {
@@ -1026,7 +824,131 @@ describe('App', () => {
     expect(screen.queryByRole('list', { name: 'Totals' })).not.toBeInTheDocument()
   })
 
-  it("lays out a partner's details as its transactions, a page at a time, beside its cards, opening its members, filtered by it, from its Members card", async () => {
+  it('[FE_7_9] shows the API status', async () => {
+    renderAt('/', fakeApi())
+
+    expect(await screen.findByRole('img', { name: 'API available' })).toBeInTheDocument()
+  })
+
+  it('[FE_7_12] keeps the members page when going back from the details', async () => {
+    const user = userEvent.setup()
+    const member = (id: string, name: string) => ({ id, name, email: `${id}@example.com`, wallets: [] })
+    const page = (number: number) => ({ number, size: 1 })
+    renderAt(
+      '/partner',
+      partnerApi({
+        listMembers: (requested) =>
+          Promise.resolve(
+            requested?.number === 2
+              ? {
+                  items: [member('alan', 'Alan Turing')],
+                  total: 2,
+                  pages: { first: page(1), prev: page(1), next: null, last: page(2) },
+                }
+              : {
+                  items: [member('ada', 'Ada Lovelace')],
+                  total: 2,
+                  pages: { first: page(1), prev: null, next: page(2), last: page(2) },
+                },
+          ),
+        getMember: () => Promise.resolve(member('alan', 'Alan Turing')),
+        listMemberWallets: () =>
+          Promise.resolve({
+            items: [],
+            total: 0,
+            pages: { first: null, prev: null, next: null, last: null },
+          }),
+      }),
+    )
+
+    await user.click((await screen.findAllByRole('button', { name: 'Next page' }))[0]!)
+    await user.click(await within(await membersList()).findByRole('button', { name: 'Alan Turing' }))
+    await user.click(await screen.findByRole('button', { name: 'Back to members' }))
+
+    expect(
+      await within(await membersList()).findByRole('button', { name: 'Alan Turing' }),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText('of 2')).toHaveLength(2)
+    expect(screen.getAllByText('2 members')).toHaveLength(2)
+    expect(screen.getAllByRole('spinbutton', { name: 'Page' })[0]).toHaveValue(2)
+  })
+
+  it("[FE_7_13] opens a member from the operator's members, and their partner from it", async () => {
+    const user = userEvent.setup()
+    const page = { first: null, prev: null, next: null, last: null }
+    renderAt(
+      '/operator/members',
+      fakeApi({
+        listAllMembers: () =>
+          Promise.resolve({
+            items: [{ id: 'm-1', email: 'ada@example.com', enrolments: [], wallets: [] }],
+            total: 1,
+            pages: page,
+          }),
+        getAnyMember: () =>
+          Promise.resolve({
+            id: 'm-1',
+            email: 'ada@example.com',
+            enrolments: [{ partnerId: 'p-1', partnerName: 'Acme', customerReference: 'C-1', name: 'Ada' }],
+            wallets: [],
+          }),
+        getAnyPartner: () => Promise.resolve({ id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }),
+      }),
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'ada@example.com' }))
+    await user.click(await screen.findByRole('button', { name: 'Acme' }))
+
+    expect(await screen.findByRole('heading', { name: 'Acme' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Manage as Acme' })).toBeInTheDocument()
+  })
+
+  it("[FE_7_14] keeps the operator's member search in the URL, from its first page", async () => {
+    const user = userEvent.setup()
+    const listAllMembers = vi.fn(() => Promise.resolve(emptyCollection<OperatorMember>()))
+    const { container } = renderAt('/operator/members?email=ada&page=2&size=10', fakeApi({ listAllMembers }))
+
+    expect(await screen.findByText('No member’s email contains “ada”.')).toBeInTheDocument()
+    expect(listAllMembers).toHaveBeenCalledWith({ number: 2, size: 10 }, { email: 'ada' })
+
+    const search = within(await sideColumn(container)).getByRole('searchbox', { name: 'Email' })
+    await user.clear(search)
+    await user.type(search, 'grace')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+
+    expect(await screen.findByText('No member’s email contains “grace”.')).toBeInTheDocument()
+    expect(listAllMembers).toHaveBeenLastCalledWith(undefined, { email: 'grace' })
+  })
+
+  it("[FE_7_14] keeps the operator's partner filter in the URL with the search and the page", async () => {
+    const user = userEvent.setup()
+    const listAllMembers = vi.fn(() => Promise.resolve(emptyCollection<OperatorMember>()))
+    const listAllPartners = () =>
+      Promise.resolve({
+        ...emptyCollection<OperatorPartner>(),
+        items: [
+          { id: 'p-1', name: 'Acme', memberCount: 0, programs: [] },
+          { id: 'p-2', name: 'Globex', memberCount: 0, programs: [] },
+        ],
+        total: 2,
+      })
+    const { container } = renderAt(
+      '/operator/members?email=ada&partner=p-1&page=2&size=10',
+      fakeApi({ listAllMembers, listAllPartners }),
+    )
+
+    expect(await screen.findByText('No members match these filters.')).toBeInTheDocument()
+    expect(listAllMembers).toHaveBeenCalledWith({ number: 2, size: 10 }, { email: 'ada', partnerId: 'p-1' })
+
+    const partner = within(await sideColumn(container)).getByRole('combobox', { name: 'Partner' })
+    await user.selectOptions(partner, await screen.findByRole('option', { name: 'Globex' }))
+    expect(listAllMembers).toHaveBeenLastCalledWith(undefined, { email: 'ada', partnerId: 'p-2' })
+
+    await user.selectOptions(partner, 'Every partner')
+    expect(await screen.findByText('No member’s email contains “ada”.')).toBeInTheDocument()
+    expect(listAllMembers).toHaveBeenLastCalledWith(undefined, { email: 'ada' })
+  })
+  it("[FE_7_16] lays out a partner's details as its transactions, a page at a time, beside its cards, opening its members, filtered by it, from its Members card", async () => {
     const user = userEvent.setup()
     const acme = { id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }
     const listAllMembers = vi.fn(() => Promise.resolve(emptyCollection<OperatorMember>()))
@@ -1100,40 +1022,7 @@ describe('App', () => {
     expect(within(await sideColumn(container)).getByRole('combobox', { name: 'Partner' })).toHaveValue('p-1')
   })
 
-  it('lets an operator manage a partner, always saying which one, with its own data', async () => {
-    const user = userEvent.setup()
-    const acme = { id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }
-    const globex = { id: 'p-2', name: 'Globex', memberCount: 1, programs: [] }
-    const grace: Member = { id: 'grace', name: 'Grace Hopper', email: 'grace@example.com', wallets: [] }
-    const base = fakeApi({
-      listAllPartners: () => Promise.resolve({ items: [acme, globex], total: 2, pages: noPages }),
-      getAnyPartner: (id) => Promise.resolve(id === 'p-1' ? acme : globex),
-    })
-    const scoped = (member: Member) => ({
-      ...base,
-      listMembers: () => Promise.resolve({ items: [member], total: 1, pages: noPages }),
-    })
-    const forPartner = vi.fn((id: string) => scoped(id === 'p-1' ? ada : grace))
-    renderAt('/operator/partners/p-1', { ...base, forPartner })
-
-    await user.click(await screen.findByRole('button', { name: 'Manage as Acme' }))
-
-    expect(await screen.findByText('Acting for Acme')).toBeInTheDocument()
-    expect(within(await membersList()).getByText('Ada Lovelace')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'API keys' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Users' })).toBeInTheDocument()
-    expect(forPartner).toHaveBeenCalledWith('p-1')
-
-    await user.click(screen.getByRole('link', { name: 'Change partner' }))
-    await user.click(await screen.findByRole('button', { name: 'Globex' }))
-    await user.click(await screen.findByRole('button', { name: 'Manage as Globex' }))
-
-    expect(await screen.findByText('Acting for Globex')).toBeInTheDocument()
-    expect(within(await membersList()).getByText('Grace Hopper')).toBeInTheDocument()
-    expect(screen.queryByText('Ada Lovelace')).not.toBeInTheDocument()
-  })
-
-  it('lets an operator manage the webhooks of the partner it acts for, showing a secret only once', async () => {
+  it('[FE_8_2] lets an operator manage the webhooks of the partner it acts for, showing a secret only once', async () => {
     const user = userEvent.setup()
     const acme = { id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }
     const base = fakeApi({ getAnyPartner: () => Promise.resolve(acme) })
@@ -1179,115 +1068,7 @@ describe('App', () => {
     expect(rotateWebhookSecret).toHaveBeenCalledOnce()
   })
 
-  it('lists a page of the imports from the URL, and the first one after an upload', async () => {
-    const user = userEvent.setup()
-    const uploaded = {
-      id: 'i-1',
-      status: 'processing' as const,
-      totalRows: 1,
-      pendingRows: 1,
-      appliedRows: 0,
-      failedRows: 0,
-      insertedAt: '2026-12-10T10:00:00Z',
-    }
-    const listImports = vi.fn((_page?: Page) => Promise.resolve(emptyCollection<Import>()))
-    renderAt(
-      '/partner/imports?page=3&size=5',
-      partnerApi({ listImports, uploadImport: () => Promise.resolve(uploaded) }),
-    )
-
-    await waitFor(() => expect(listImports).toHaveBeenLastCalledWith({ number: 3, size: 5 }))
-    await user.upload(screen.getByLabelText('File'), new File(['{}'], 'customers.jsonl'))
-    await user.click(screen.getByRole('button', { name: 'Upload' }))
-
-    expect(await screen.findByText(/Uploaded customers.jsonl, with 1 row/)).toBeInTheDocument()
-    await waitFor(() => expect(listImports).toHaveBeenLastCalledWith(undefined))
-  })
-
-  it('opens an import from the list, keeps its rows in the URL, and goes back to the list page', async () => {
-    const user = userEvent.setup()
-    const done: Import = {
-      id: 'i-1',
-      status: 'completed',
-      totalRows: 1,
-      pendingRows: 0,
-      appliedRows: 1,
-      failedRows: 0,
-      insertedAt: '2026-12-10T10:00:00Z',
-    }
-    const listImports = vi.fn((_page?: Page) => Promise.resolve({ items: [done], total: 1, pages: noPages }))
-    const listImportRows = vi.fn((_id: string, _status?: ImportRowStatus, _page?: Page) =>
-      Promise.resolve(emptyCollection<ImportRow>()),
-    )
-    renderAt(
-      '/partner/imports?page=2&size=5',
-      partnerApi({ listImports, getImport: () => Promise.resolve(done), listImportRows }),
-    )
-
-    const table = await screen.findByRole('table', { name: 'Imports' })
-    await user.click(within(table).getByRole('link'))
-
-    expect(await screen.findByText('Completed.')).toBeInTheDocument()
-    await user.selectOptions(await screen.findByLabelText('Status'), 'Failed')
-    await waitFor(() => expect(listImportRows).toHaveBeenLastCalledWith('i-1', 'failed', undefined))
-
-    // Choosing rows leaves no step behind, so going back leaves the import.
-    await user.click(screen.getByRole('button', { name: 'Back to imports' }))
-    expect(await screen.findByRole('table', { name: 'Imports' })).toBeInTheDocument()
-    expect(listImports).toHaveBeenLastCalledWith({ number: 2, size: 5 })
-  })
-
-  it("opens an import's rows by their URL, and goes back to the imports", async () => {
-    const user = userEvent.setup()
-    const listImports = vi.fn((_page?: Page) => Promise.resolve(emptyCollection<Import>()))
-    const done: Import = {
-      id: 'i-1',
-      status: 'completed',
-      totalRows: 9,
-      pendingRows: 0,
-      appliedRows: 0,
-      failedRows: 9,
-      insertedAt: '2026-12-10T10:00:00Z',
-    }
-    const listImportRows = vi.fn((_id: string, _status?: ImportRowStatus, _page?: Page) =>
-      Promise.resolve(emptyCollection<ImportRow>()),
-    )
-    renderAt(
-      '/partner/imports/i-1?status=all&page=2&size=5',
-      partnerApi({ getImport: () => Promise.resolve(done), listImportRows, listImports }),
-    )
-
-    await waitFor(() =>
-      expect(listImportRows).toHaveBeenLastCalledWith('i-1', undefined, { number: 2, size: 5 }),
-    )
-    await user.selectOptions(await screen.findByLabelText('Status'), 'Failed')
-    await user.click(screen.getByRole('button', { name: 'Back to imports' }))
-    expect(await screen.findByText('No imports yet.')).toBeInTheDocument()
-  })
-
-  it('lets an operator import a file for the partner it acts for', async () => {
-    const user = userEvent.setup()
-    const acme = { id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }
-    const base = fakeApi({ getAnyPartner: () => Promise.resolve(acme) })
-    const listImports = vi.fn(() => Promise.resolve(emptyCollection<Import>()))
-    const scoped: ApiClient = {
-      ...base,
-      listMembers: () => Promise.resolve(emptyCollection()),
-      listImports,
-    }
-    const forPartner = vi.fn(() => scoped)
-    renderAt('/operator/partners/p-1', { ...base, forPartner })
-
-    await user.click(await screen.findByRole('button', { name: 'Manage as Acme' }))
-    await user.click(await screen.findByRole('link', { name: 'Imports' }))
-
-    expect(await screen.findByText('No imports yet.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Upload' })).toBeInTheDocument()
-    expect(forPartner).toHaveBeenCalledWith('p-1')
-    expect(listImports).toHaveBeenCalled()
-  })
-
-  it("resets the managed partner's views when the operator goes straight to another partner", async () => {
+  it("[FE_8_4] resets the managed partner's views when the operator goes straight to another partner", async () => {
     const user = userEvent.setup()
     const partners = { 'p-1': 'Acme', 'p-2': 'Globex' } as Record<string, string>
     const base = fakeApi({
@@ -1339,29 +1120,248 @@ describe('App', () => {
     expect(screen.queryByDisplayValue('https://unsaved.example/acme')).not.toBeInTheDocument()
   })
 
-  it('sends an operator whose session expires in the Operator section to the sign-in page', async () => {
+  it("[FE_8_10] opens a partner's audit log from its details, and every partner's again", async () => {
+    const user = userEvent.setup()
+    const listAuditEntries = vi.fn(() => Promise.resolve(emptyCollection<AuditEntry>()))
+    const getAnyPartner = () => Promise.resolve({ id: 'p-1', name: 'Acme', memberCount: 0, programs: [] })
+    const listAllPartners = () =>
+      Promise.resolve({
+        ...emptyCollection<OperatorPartner>(),
+        items: [{ id: 'p-1', name: 'Acme', memberCount: 0, programs: [] }],
+        total: 1,
+      })
+    renderAt('/operator/partners/p-1', fakeApi({ listAuditEntries, getAnyPartner, listAllPartners }))
+
+    await user.click(await screen.findByRole('button', { name: 'Audit log' }))
+    const partner = await within(
+      await screen.findByRole('region', { name: 'Filter the audit log' }),
+    ).findByRole('combobox', {
+      name: 'Partner',
+    })
+    await screen.findByRole('option', { name: 'Acme' })
+    expect(partner).toHaveValue('p-1')
+    expect(listAuditEntries).toHaveBeenCalledWith(undefined, 'p-1')
+
+    await user.selectOptions(partner, 'Every partner')
+    expect(partner).toHaveValue('')
+    expect(listAuditEntries).toHaveBeenLastCalledWith(undefined, undefined)
+  })
+
+  it("[FE_8_17] links every page's header to the project's GitHub repository, before the API status, in a new tab", async () => {
+    renderAt('/', fakeApi())
+
+    const header = screen.getByRole('banner')
+    const repo = within(header).getByRole('link', { name: 'Repo GitHub' })
+    expect(repo).toHaveAttribute('href', 'https://github.com/tolbier/loyalty-engine-api')
+    expect(repo).toHaveAttribute('target', '_blank')
+    expect(repo).toHaveAttribute('rel', 'noreferrer')
+    expect(repo.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    const status = await within(header).findByRole('img', { name: 'API available' })
+    expect(repo.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it("[FE_8_18] opens the operators from the Operator section's navigation, marking the signed-in one", async () => {
+    const user = userEvent.setup()
+    const { user: me } = sessionWith(['operator'])
+    const operator = (id: string, email: string) => ({
+      id,
+      email,
+      status: 'active' as const,
+      lastSignedInAt: null,
+      insertedAt: '2026-12-01T09:00:00Z',
+    })
     renderAt(
-      '/operator/partners',
+      '/operator',
       fakeApi({
-        listAllPartners: () =>
-          Promise.reject(
-            new ApiError(401, [{ status: 401, code: 'unauthenticated', title: 'Unauthorized' }]),
-          ),
+        listOperators: () =>
+          Promise.resolve([operator(me.id, me.email), operator('op-2', 'kim@example.com')]),
       }),
     )
 
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    const nav = await screen.findByRole('navigation', { name: 'Operator' })
+    await user.click(within(nav).getByRole('link', { name: 'Operators' }))
+
+    const table = await screen.findByRole('table', { name: 'Operators' })
+    expect(within(table).getAllByRole('row')[1]).toHaveTextContent('You')
+    expect(within(table).getByRole('button', { name: 'Revoke kim@example.com' })).toBeInTheDocument()
   })
 
-  it('lets keyboard users skip to the page, past the header', async () => {
-    const user = userEvent.setup()
-    renderAt('/', fakeApi())
+  it('[FE_9_2] opens the Wallet section to a member from the root URL, with their own balances and history', async () => {
+    const listOwnMovements = vi.fn(() => Promise.resolve(emptyCollection<MemberMovement>()))
+    const { container } = renderAt('/', memberApi({ listOwnMovements }))
 
-    await user.tab()
-    const skip = screen.getByRole('link', { name: 'Skip to content' })
-    expect(skip).toHaveFocus()
-    expect(skip).toHaveAttribute('href', '#content')
-    expect(screen.getByRole('main')).toHaveAttribute('id', 'content')
+    expect(await screen.findByRole('heading', { name: 'Balances' })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Sections' })
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Wallet'])
+    expect(await screen.findByText('40 ACME')).toBeInTheDocument()
+    expect(await screen.findByText('No movements yet.')).toBeInTheDocument()
+    expect(within(await sideColumn(container)).getByRole('heading', { name: 'Balances' })).toBeInTheDocument()
+    expect(listOwnMovements).toHaveBeenCalledWith(undefined)
+  })
+
+  it("[FE_9_2] keeps the Wallet's history page in the URL", async () => {
+    const listOwnMovements = vi.fn(() => Promise.resolve(emptyCollection<MemberMovement>()))
+    renderAt('/wallet?page=2&size=5', memberApi({ listOwnMovements }))
+
+    await waitFor(() => expect(listOwnMovements).toHaveBeenCalledWith({ number: 2, size: 5 }))
+  })
+
+  it('[FE_9_2] keeps a user who is not a member out of the Wallet section, without loading anything of a member', async () => {
+    const listOwnAccounts = vi.fn(() => Promise.resolve<MemberAccount[]>([]))
+    const listOwnMovements = vi.fn(() => Promise.resolve(emptyCollection<MemberMovement>()))
+    renderAt('/wallet', partnerApi({ listOwnAccounts, listOwnMovements }))
+
+    expect(await screen.findByRole('heading', { name: 'Section not available' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Wallet' })).not.toBeInTheDocument()
+    expect(listOwnAccounts).not.toHaveBeenCalled()
+    expect(listOwnMovements).not.toHaveBeenCalled()
+  })
+
+  it('[FE_9_2] shows both sections to an operator who is also a member', async () => {
+    renderAt(
+      '/wallet',
+      memberApi({ getCurrentUser: () => Promise.resolve(sessionWith(['operator', 'member'])) }),
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Balances' })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Sections' })
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Operator', 'Wallet'])
+  })
+
+  it('[FE_9_3] opens the email verification page without a session, outside every section', async () => {
+    const verifyEmail = vi.fn(() => Promise.resolve())
+    renderAt('/verify-email#token=secret-1', fakeApi({ getCurrentUser: signedOut, verifyEmail }))
+
+    expect(await screen.findByText(/Your email is verified\./)).toBeInTheDocument()
+    expect(verifyEmail).toHaveBeenCalledWith('secret-1')
+  })
+
+  it("[FE_9_3] adds another email from the member's wallet", async () => {
+    const user = userEvent.setup()
+    const addOwnEmail = vi.fn(() => Promise.resolve())
+    const { container } = renderAt('/wallet', memberApi({ addOwnEmail }))
+
+    const side = within(await sideColumn(container))
+    await user.type(await side.findByLabelText('Email'), 'ada@work.example')
+    await user.click(side.getByRole('button', { name: 'Send verification link' }))
+
+    expect(addOwnEmail).toHaveBeenCalledWith('ada@work.example')
+  })
+
+  it('[FE_10_1] lists a page of the imports from the URL, and the first one after an upload', async () => {
+    const user = userEvent.setup()
+    const uploaded = {
+      id: 'i-1',
+      status: 'processing' as const,
+      totalRows: 1,
+      pendingRows: 1,
+      appliedRows: 0,
+      failedRows: 0,
+      insertedAt: '2026-12-10T10:00:00Z',
+    }
+    const listImports = vi.fn((_page?: Page) => Promise.resolve(emptyCollection<Import>()))
+    renderAt(
+      '/partner/imports?page=3&size=5',
+      partnerApi({ listImports, uploadImport: () => Promise.resolve(uploaded) }),
+    )
+
+    await waitFor(() => expect(listImports).toHaveBeenLastCalledWith({ number: 3, size: 5 }))
+    await user.upload(screen.getByLabelText('File'), new File(['{}'], 'customers.jsonl'))
+    await user.click(screen.getByRole('button', { name: 'Upload' }))
+
+    expect(await screen.findByText(/Uploaded customers.jsonl, with 1 row/)).toBeInTheDocument()
+    await waitFor(() => expect(listImports).toHaveBeenLastCalledWith(undefined))
+  })
+
+  it('[FE_10_1] lets an operator import a file for the partner it acts for', async () => {
+    const user = userEvent.setup()
+    const acme = { id: 'p-1', name: 'Acme', memberCount: 1, programs: [] }
+    const base = fakeApi({ getAnyPartner: () => Promise.resolve(acme) })
+    const listImports = vi.fn(() => Promise.resolve(emptyCollection<Import>()))
+    const scoped: ApiClient = {
+      ...base,
+      listMembers: () => Promise.resolve(emptyCollection()),
+      listImports,
+    }
+    const forPartner = vi.fn(() => scoped)
+    renderAt('/operator/partners/p-1', { ...base, forPartner })
+
+    await user.click(await screen.findByRole('button', { name: 'Manage as Acme' }))
+    await user.click(await screen.findByRole('link', { name: 'Imports' }))
+
+    expect(await screen.findByText('No imports yet.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Upload' })).toBeInTheDocument()
+    expect(forPartner).toHaveBeenCalledWith('p-1')
+    expect(listImports).toHaveBeenCalled()
+  })
+
+  it('[FE_10_2] opens an import from the list, keeps its rows in the URL, and goes back to the list page', async () => {
+    const user = userEvent.setup()
+    const done: Import = {
+      id: 'i-1',
+      status: 'completed',
+      totalRows: 1,
+      pendingRows: 0,
+      appliedRows: 1,
+      failedRows: 0,
+      insertedAt: '2026-12-10T10:00:00Z',
+    }
+    const listImports = vi.fn((_page?: Page) => Promise.resolve({ items: [done], total: 1, pages: noPages }))
+    const listImportRows = vi.fn((_id: string, _status?: ImportRowStatus, _page?: Page) =>
+      Promise.resolve(emptyCollection<ImportRow>()),
+    )
+    renderAt(
+      '/partner/imports?page=2&size=5',
+      partnerApi({ listImports, getImport: () => Promise.resolve(done), listImportRows }),
+    )
+
+    const table = await screen.findByRole('table', { name: 'Imports' })
+    await user.click(within(table).getByRole('link'))
+
+    expect(await screen.findByText('Completed.')).toBeInTheDocument()
+    await user.selectOptions(await screen.findByLabelText('Status'), 'Failed')
+    await waitFor(() => expect(listImportRows).toHaveBeenLastCalledWith('i-1', 'failed', undefined))
+
+    // Choosing rows leaves no step behind, so going back leaves the import.
+    await user.click(screen.getByRole('button', { name: 'Back to imports' }))
+    expect(await screen.findByRole('table', { name: 'Imports' })).toBeInTheDocument()
+    expect(listImports).toHaveBeenLastCalledWith({ number: 2, size: 5 })
+  })
+
+  it("[FE_10_2] opens an import's rows by their URL, and goes back to the imports", async () => {
+    const user = userEvent.setup()
+    const listImports = vi.fn((_page?: Page) => Promise.resolve(emptyCollection<Import>()))
+    const done: Import = {
+      id: 'i-1',
+      status: 'completed',
+      totalRows: 9,
+      pendingRows: 0,
+      appliedRows: 0,
+      failedRows: 9,
+      insertedAt: '2026-12-10T10:00:00Z',
+    }
+    const listImportRows = vi.fn((_id: string, _status?: ImportRowStatus, _page?: Page) =>
+      Promise.resolve(emptyCollection<ImportRow>()),
+    )
+    renderAt(
+      '/partner/imports/i-1?status=all&page=2&size=5',
+      partnerApi({ getImport: () => Promise.resolve(done), listImportRows, listImports }),
+    )
+
+    await waitFor(() =>
+      expect(listImportRows).toHaveBeenLastCalledWith('i-1', undefined, { number: 2, size: 5 }),
+    )
+    await user.selectOptions(await screen.findByLabelText('Status'), 'Failed')
+    await user.click(screen.getByRole('button', { name: 'Back to imports' }))
+    expect(await screen.findByText('No imports yet.')).toBeInTheDocument()
   })
 
   const views: [path: string, heading: string, api: () => ApiClient][] = [
@@ -1439,7 +1439,7 @@ describe('App', () => {
     ['/sign-in', 'Sign in', () => fakeApi({ getCurrentUser: signedOut })],
   ]
 
-  it.each(views)('passes the automated accessibility checks at %s', async (path, heading, api) => {
+  it.each(views)('[FE_7_6] passes the automated accessibility checks at %s', async (path, heading, api) => {
     const { container } = renderAt(path, api())
 
     await screen.findByRole('heading', { name: heading })
@@ -1447,7 +1447,27 @@ describe('App', () => {
     expect(await axeViolations(container)).toEqual([])
   })
 
-  it("lays out the partner's transactions and members, each with its own page, in the body and the overview and enrolment beside them", async () => {
+  it("[FE_7_10] lays out the operator's partners with the list in the body and the onboarding beside it", async () => {
+    const { container } = renderAt('/operator/partners', fakeApi())
+
+    await screen.findByText('No partners yet.')
+    const side = container.querySelector('.page__side') as HTMLElement
+    expect(within(side).getByLabelText('Partner name')).toBeInTheDocument()
+    expect(
+      within(container.querySelector('.page__body') as HTMLElement).getByText('No partners yet.'),
+    ).toBeInTheDocument()
+  })
+
+  it('[FE_7_10] lays out the platform with its programs in the body and its totals beside them', async () => {
+    const { container } = renderAt('/operator', fakeApi())
+
+    await screen.findByRole('heading', { name: 'Programs' })
+    expect(
+      within(container.querySelector('.page__side') as HTMLElement).getByRole('list', { name: 'Totals' }),
+    ).toBeInTheDocument()
+  })
+
+  it("[FE_7_15] lays out the partner's transactions and members, each with its own page, in the body and the overview and enrolment beside them", async () => {
     const listMembers = vi.fn(() => Promise.resolve(emptyCollection<Member>()))
     const listTransactions = vi.fn(() => Promise.resolve(emptyCollection<PartnerTransaction>()))
     const { container } = renderAt(
@@ -1465,25 +1485,5 @@ describe('App', () => {
     expect(within(side).getByRole('heading', { name: 'Overview' })).toBeInTheDocument()
     expect(within(body).getByRole('heading', { name: 'Members' })).toBeInTheDocument()
     expect(within(body).getByRole('heading', { name: 'Transactions' })).toBeInTheDocument()
-  })
-
-  it("lays out the operator's partners with the list in the body and the onboarding beside it", async () => {
-    const { container } = renderAt('/operator/partners', fakeApi())
-
-    await screen.findByText('No partners yet.')
-    const side = container.querySelector('.page__side') as HTMLElement
-    expect(within(side).getByLabelText('Partner name')).toBeInTheDocument()
-    expect(
-      within(container.querySelector('.page__body') as HTMLElement).getByText('No partners yet.'),
-    ).toBeInTheDocument()
-  })
-
-  it('lays out the platform with its programs in the body and its totals beside them', async () => {
-    const { container } = renderAt('/operator', fakeApi())
-
-    await screen.findByRole('heading', { name: 'Programs' })
-    expect(
-      within(container.querySelector('.page__side') as HTMLElement).getByRole('list', { name: 'Totals' }),
-    ).toBeInTheDocument()
   })
 })

@@ -85,7 +85,7 @@ async function upload(user: ReturnType<typeof userEvent.setup>, chosen = file) {
 }
 
 describe('Imports', () => {
-  it('lists the imports with their status and progress', async () => {
+  it('[FE_10_1] lists the imports with their status and progress', async () => {
     setup()
 
     const [row] = await dataRows()
@@ -95,20 +95,13 @@ describe('Imports', () => {
     expect(cells.slice(1)).toEqual(['Processing', '4', '2', '1', '1'])
   })
 
-  it('opens an import', async () => {
-    setup()
-
-    const [row] = await dataRows()
-    expect(within(row as HTMLElement).getByRole('link')).toHaveAttribute('href', '/i-1')
-  })
-
-  it('says when there are no imports', async () => {
+  it('[FE_10_1] says when there are no imports', async () => {
     setup({ imports: [] })
 
     expect(await screen.findByText('No imports yet.')).toBeInTheDocument()
   })
 
-  it('goes to another page of the imports', async () => {
+  it('[FE_10_1] goes to another page of the imports', async () => {
     const next = { number: 2, size: 20 }
     const { user, onPageChange } = setup({ pages: { ...noPages, next, last: next } })
 
@@ -118,7 +111,7 @@ describe('Imports', () => {
     expect(onPageChange).toHaveBeenCalledWith(next)
   })
 
-  it('reads the progress again on Refresh', async () => {
+  it('[FE_10_1] reads the progress again on Refresh', async () => {
     const { user, listImports } = setup()
     await table()
 
@@ -127,7 +120,78 @@ describe('Imports', () => {
     await waitFor(() => expect(listImports).toHaveBeenCalledTimes(2))
   })
 
-  it('says why the imports could not be loaded', async () => {
+  it('[FE_10_1] asks for a file before sending', async () => {
+    const { user, uploadImport } = setup()
+
+    await user.click(screen.getByRole('button', { name: 'Upload' }))
+
+    expect(screen.getByText('Choose a file.')).toBeInTheDocument()
+    expect(screen.getByLabelText('File')).toHaveAttribute('aria-invalid', 'true')
+    expect(uploadImport).not.toHaveBeenCalled()
+  })
+
+  it('[FE_10_1] shows why the API rejects a file, until another is chosen', async () => {
+    const { user, onUploaded } = setup({
+      uploadError: rejection(422, 'invalid_field', 'line 3: amount is missing or has an invalid value'),
+    })
+
+    await upload(user)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The file was rejected: line 3: amount is missing or has an invalid value.',
+    )
+    expect(onUploaded).not.toHaveBeenCalled()
+
+    await user.upload(screen.getByLabelText('File'), file)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('[FE_10_1] shows why a file that is too long is rejected', async () => {
+    const { user } = setup({
+      uploadError: rejection(413, 'too_many_lines', 'the file has over 50000 lines'),
+    })
+
+    await upload(user)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The file was rejected: the file has over 50000 lines.',
+    )
+  })
+
+  it('[FE_10_1] tells another failure from a rejection', async () => {
+    const { user } = setup({ uploadError: new NetworkError() })
+
+    await upload(user)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not upload the file: the API could not be reached.',
+    )
+  })
+
+  it("[FE_10_1] offers an example to download, in the partner's currency", async () => {
+    setup()
+
+    const link = await screen.findByRole('link', { name: 'Download an example' })
+    expect(link).toHaveAttribute('download', 'import-example.jsonl')
+
+    const href = link.getAttribute('href') ?? ''
+    const lines = decodeURIComponent(href.slice(href.indexOf(',') + 1))
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line))
+    expect(lines.map((line) => line.record)).toEqual(['customer', 'operation', 'operation'])
+    expect(lines[1]).toMatchObject({ type: 'earn', currency: 'ACME', amount: 100 })
+    expect(new Set(lines.map((line) => line.customerReference)).size).toBe(1)
+  })
+
+  it('[FE_10_2] opens an import', async () => {
+    setup()
+
+    const [row] = await dataRows()
+    expect(within(row as HTMLElement).getByRole('link')).toHaveAttribute('href', '/i-1')
+  })
+
+  it('[FE_10_2] says why the imports could not be loaded', async () => {
     renderWithQueries(
       <MemoryRouter>
         <Imports
@@ -147,7 +211,7 @@ describe('Imports', () => {
     )
   })
 
-  it('uploads the chosen file, and finds it among the imports', async () => {
+  it('[FE_10_2] uploads the chosen file, and finds it among the imports', async () => {
     const { user, uploadImport, onUploaded } = setup()
     await table()
 
@@ -165,17 +229,7 @@ describe('Imports', () => {
     expect(uploadImport).toHaveBeenCalledOnce()
   })
 
-  it('asks for a file before sending', async () => {
-    const { user, uploadImport } = setup()
-
-    await user.click(screen.getByRole('button', { name: 'Upload' }))
-
-    expect(screen.getByText('Choose a file.')).toBeInTheDocument()
-    expect(screen.getByLabelText('File')).toHaveAttribute('aria-invalid', 'true')
-    expect(uploadImport).not.toHaveBeenCalled()
-  })
-
-  it("states the API's limits of a file, and rejects one over its size before sending it", async () => {
+  it("[FE_11_5] states the API's limits of a file, and rejects one over its size before sending it", async () => {
     const { user, uploadImport } = setup({
       getSettings: settingsOf({ ...defaultSettings, imports: { maxBytes: 2_000_000, maxLines: 500 } }),
     })
@@ -190,7 +244,7 @@ describe('Imports', () => {
     expect(uploadImport).not.toHaveBeenCalled()
   })
 
-  it("leaves the file's size to the API when its limits could not be read", async () => {
+  it("[FE_11_5] leaves the file's size to the API when its limits could not be read", async () => {
     const { user, uploadImport } = setup({ getSettings: () => Promise.reject(new NetworkError()) })
     const large = new File(['{}'], 'large.jsonl')
     Object.defineProperty(large, 'size', { value: 10_000_001 })
@@ -200,59 +254,5 @@ describe('Imports', () => {
     await user.click(screen.getByRole('button', { name: 'Upload' }))
 
     expect(uploadImport).toHaveBeenCalledWith(large)
-  })
-
-  it('shows why the API rejects a file, until another is chosen', async () => {
-    const { user, onUploaded } = setup({
-      uploadError: rejection(422, 'invalid_field', 'line 3: amount is missing or has an invalid value'),
-    })
-
-    await upload(user)
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The file was rejected: line 3: amount is missing or has an invalid value.',
-    )
-    expect(onUploaded).not.toHaveBeenCalled()
-
-    await user.upload(screen.getByLabelText('File'), file)
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-  })
-
-  it('shows why a file that is too long is rejected', async () => {
-    const { user } = setup({
-      uploadError: rejection(413, 'too_many_lines', 'the file has over 50000 lines'),
-    })
-
-    await upload(user)
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The file was rejected: the file has over 50000 lines.',
-    )
-  })
-
-  it('tells another failure from a rejection', async () => {
-    const { user } = setup({ uploadError: new NetworkError() })
-
-    await upload(user)
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not upload the file: the API could not be reached.',
-    )
-  })
-
-  it("offers an example to download, in the partner's currency", async () => {
-    setup()
-
-    const link = await screen.findByRole('link', { name: 'Download an example' })
-    expect(link).toHaveAttribute('download', 'import-example.jsonl')
-
-    const href = link.getAttribute('href') ?? ''
-    const lines = decodeURIComponent(href.slice(href.indexOf(',') + 1))
-      .trim()
-      .split('\n')
-      .map((line) => JSON.parse(line))
-    expect(lines.map((line) => line.record)).toEqual(['customer', 'operation', 'operation'])
-    expect(lines[1]).toMatchObject({ type: 'earn', currency: 'ACME', amount: 100 })
-    expect(new Set(lines.map((line) => line.customerReference)).size).toBe(1)
   })
 })

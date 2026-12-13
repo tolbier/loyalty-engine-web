@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Logo } from './Logo.tsx'
 
 describe('Logo', () => {
-  it('is an image named after the app, drawn with the theme colors', () => {
+  it('[FE_7_1] is an image named after the app, drawn with the theme colors', () => {
     render(<Logo />)
 
     const logo = screen.getByRole('img', { name: 'Loyalty Engine' })

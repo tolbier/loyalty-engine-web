@@ -16,7 +16,7 @@ const partners: Collection<OperatorPartner> = {
 }
 
 describe('MemberFilters', () => {
-  it('searches by email, keeping the partner, and clears the search with an empty one', async () => {
+  it('[FE_7_14] searches by email, keeping the partner, and clears the search with an empty one', async () => {
     const user = userEvent.setup()
     const onFilter = vi.fn()
     renderWithQueries(
@@ -41,7 +41,7 @@ describe('MemberFilters', () => {
     expect(onFilter).toHaveBeenLastCalledWith({ email: undefined, partnerId: 'p-1' })
   })
 
-  it('chooses the partner whose members to show, keeping the email, or every partner', async () => {
+  it('[FE_7_14] chooses the partner whose members to show, keeping the email, or every partner', async () => {
     const user = userEvent.setup()
     const onFilter = vi.fn()
     renderWithQueries(
@@ -63,7 +63,20 @@ describe('MemberFilters', () => {
 })
 
 describe('AuditFilters', () => {
-  it("chooses the partner whose entries to show, above the log, from the API's largest page of partners, or every partner", async () => {
+  it('[FE_7_11] keeps a chosen partner the list does not hold', () => {
+    renderWithQueries(
+      <AuditFilters
+        listAllPartners={() => new Promise(() => {})}
+        getSettings={settingsOf()}
+        partnerId="p-9"
+        onPartnerChange={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('combobox', { name: 'Partner' })).toHaveValue('p-9')
+  })
+
+  it("[FE_11_5] chooses the partner whose entries to show, above the log, from the API's largest page of partners, or every partner", async () => {
     const user = userEvent.setup()
     const onPartnerChange = vi.fn()
     const listAllPartners = vi.fn(() => Promise.resolve(partners))
@@ -87,18 +100,5 @@ describe('AuditFilters', () => {
     expect(onPartnerChange).toHaveBeenLastCalledWith('p-2')
     await user.selectOptions(select, 'Every partner')
     expect(onPartnerChange).toHaveBeenLastCalledWith(undefined)
-  })
-
-  it('keeps a chosen partner the list does not hold', () => {
-    renderWithQueries(
-      <AuditFilters
-        listAllPartners={() => new Promise(() => {})}
-        getSettings={settingsOf()}
-        partnerId="p-9"
-        onPartnerChange={vi.fn()}
-      />,
-    )
-
-    expect(screen.getByRole('combobox', { name: 'Partner' })).toHaveValue('p-9')
   })
 })

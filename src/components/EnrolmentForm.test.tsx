@@ -32,7 +32,57 @@ function validationError(code: string, field: string, detail: string) {
 }
 
 describe('EnrolmentForm', () => {
-  it('enrols the customer with the trimmed values and reports it once the API confirms', async () => {
+  it('[FE_1_7] checks required fields before sending anything', async () => {
+    const { create, submit } = setup()
+
+    await submit()
+
+    expect(screen.getByLabelText('Customer reference')).toHaveAccessibleDescription(
+      'Customer reference is required.',
+    )
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Name is required.')
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Email is required.')
+    expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('[FE_1_7] checks the email format and the name length before sending anything', async () => {
+    const { create, fill, submit } = setup()
+
+    await fill('x'.repeat(101), 'ada@example')
+    await submit()
+
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Name must be at most 100 characters.')
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Email is not valid.')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('[FE_1_7] shows the detail of other API validation errors on their fields', async () => {
+    const { fill, submit } = setup(() =>
+      Promise.reject(validationError('too_long', 'name', 'name is too long')),
+    )
+
+    await fill('Ada', 'ada@example.com')
+    await submit()
+
+    expect(await screen.findByText('name is too long')).toBeInTheDocument()
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('name is too long')
+  })
+
+  it('[FE_1_8] shows a customer reference the partner already uses on its field', async () => {
+    const { fill, submit } = setup(() =>
+      Promise.reject(validationError('taken', 'customerReference', 'customerReference is already used')),
+    )
+
+    await fill('Ada Lovelace', 'ada@example.com')
+    await submit()
+
+    expect(await screen.findByLabelText('Customer reference')).toHaveAccessibleDescription(
+      'This customer reference is already used.',
+    )
+  })
+
+  it('[FE_5_4] enrols the customer with the trimmed values and reports it once the API confirms', async () => {
     const { create, onCreated, fill, submit } = setup()
 
     await fill('  Ada Lovelace ', ' ada@example.com ', ' C-1 ')
@@ -50,7 +100,7 @@ describe('EnrolmentForm', () => {
     expect(screen.getByLabelText('Customer reference')).toHaveValue('')
   })
 
-  it('opens the enrolled member', async () => {
+  it('[FE_5_4] opens the enrolled member', async () => {
     const { user, onView, fill, submit } = setup()
 
     await fill('Ada Lovelace', 'ada@example.com')
@@ -60,7 +110,7 @@ describe('EnrolmentForm', () => {
     expect(onView).toHaveBeenCalledWith('ada')
   })
 
-  it('disables the button while the request is pending, so it cannot be sent twice', async () => {
+  it('[FE_5_4] disables the button while the request is pending, so it cannot be sent twice', async () => {
     const { create, fill, submit } = setup(() => new Promise(() => {}))
 
     await fill('Ada Lovelace', 'ada@example.com')
@@ -70,32 +120,7 @@ describe('EnrolmentForm', () => {
     expect(create).toHaveBeenCalledTimes(1)
   })
 
-  it('checks required fields before sending anything', async () => {
-    const { create, submit } = setup()
-
-    await submit()
-
-    expect(screen.getByLabelText('Customer reference')).toHaveAccessibleDescription(
-      'Customer reference is required.',
-    )
-    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Name is required.')
-    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Email is required.')
-    expect(screen.getByLabelText('Name')).toHaveAttribute('aria-invalid', 'true')
-    expect(create).not.toHaveBeenCalled()
-  })
-
-  it('checks the email format and the name length before sending anything', async () => {
-    const { create, fill, submit } = setup()
-
-    await fill('x'.repeat(101), 'ada@example')
-    await submit()
-
-    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Name must be at most 100 characters.')
-    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Email is not valid.')
-    expect(create).not.toHaveBeenCalled()
-  })
-
-  it('says on the email field that the partner already enrolled the customer, keeping the values', async () => {
+  it('[FE_5_4] says on the email field that the partner already enrolled the customer, keeping the values', async () => {
     const { fill, submit } = setup(() =>
       Promise.reject(validationError('taken', 'email', 'email has already been taken')),
     )
@@ -108,19 +133,7 @@ describe('EnrolmentForm', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Ada Lovelace')
   })
 
-  it('shows the detail of other API validation errors on their fields', async () => {
-    const { fill, submit } = setup(() =>
-      Promise.reject(validationError('too_long', 'name', 'name is too long')),
-    )
-
-    await fill('Ada', 'ada@example.com')
-    await submit()
-
-    expect(await screen.findByText('name is too long')).toBeInTheDocument()
-    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('name is too long')
-  })
-
-  it('shows other failures as a form error', async () => {
+  it('[FE_5_4] shows other failures as a form error', async () => {
     const { fill, submit } = setup(() => Promise.reject(new NetworkError()))
 
     await fill('Ada Lovelace', 'ada@example.com')
@@ -132,7 +145,7 @@ describe('EnrolmentForm', () => {
     expect(screen.getByRole('button', { name: 'Enrol customer' })).toBeEnabled()
   })
 
-  it('shows a validation error for a field the form does not know as a form error', async () => {
+  it('[FE_5_4] shows a validation error for a field the form does not know as a form error', async () => {
     const { fill, submit } = setup(() =>
       Promise.reject(validationError('invalid', 'nickname', 'nickname is invalid')),
     )
@@ -146,20 +159,7 @@ describe('EnrolmentForm', () => {
     expect(screen.getByLabelText('Name')).not.toHaveAttribute('aria-invalid')
   })
 
-  it('shows a customer reference the partner already uses on its field', async () => {
-    const { fill, submit } = setup(() =>
-      Promise.reject(validationError('taken', 'customerReference', 'customerReference is already used')),
-    )
-
-    await fill('Ada Lovelace', 'ada@example.com')
-    await submit()
-
-    expect(await screen.findByLabelText('Customer reference')).toHaveAccessibleDescription(
-      'This customer reference is already used.',
-    )
-  })
-
-  it('clears previous errors when the customer is then enrolled', async () => {
+  it('[FE_5_4] clears previous errors when the customer is then enrolled', async () => {
     const create = vi
       .fn<(member: NewEnrolment) => Promise<Member>>()
       .mockRejectedValueOnce(validationError('taken', 'email', 'email has already been taken'))

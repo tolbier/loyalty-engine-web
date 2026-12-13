@@ -58,7 +58,7 @@ function apiError(status: number, code: string) {
 }
 
 describe('TransactionHistory', () => {
-  it("lists the wallet's transactions with their signed points, reference, and reason", async () => {
+  it("[FE_4_4] lists the wallet's transactions with their signed points, reference, and reason", async () => {
     setup({
       list: () =>
         Promise.resolve(
@@ -93,7 +93,7 @@ describe('TransactionHistory', () => {
     ])
   })
 
-  it('offers no reversal for a reversal, nor for a transaction it reversed', async () => {
+  it('[FE_4_4] offers no reversal for a reversal, nor for a transaction it reversed', async () => {
     setup({
       list: () =>
         Promise.resolve(
@@ -111,13 +111,13 @@ describe('TransactionHistory', () => {
     expect(screen.getByText('Reversed')).toBeInTheDocument()
   })
 
-  it('says when the wallet has no transactions', async () => {
+  it('[FE_4_4] says when the wallet has no transactions', async () => {
     setup({ list: () => Promise.resolve(collection([])) })
 
     expect(await screen.findByText('No transactions yet.')).toBeInTheDocument()
   })
 
-  it('shows an error when the history cannot be loaded', async () => {
+  it('[FE_4_4] shows an error when the history cannot be loaded', async () => {
     setup({ list: () => Promise.reject(new NetworkError({ cause: new TypeError('offline') })) })
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -125,23 +125,7 @@ describe('TransactionHistory', () => {
     )
   })
 
-  it('requests the next page', async () => {
-    const list = vi.fn((_walletId: string, page?: Page) =>
-      Promise.resolve(
-        page
-          ? collection([redeem], { prev: { number: 1, size: 1 } })
-          : collection([earn], { next: { number: 2, size: 1 }, last: { number: 2, size: 1 } }),
-      ),
-    )
-    const { user } = setup({ list })
-
-    await user.click(await screen.findByRole('button', { name: 'Next page' }))
-
-    expect(await screen.findByRole('button', { name: 'Reverse transaction t-2' })).toBeInTheDocument()
-    expect(list).toHaveBeenLastCalledWith('w-1', { number: 2, size: 1 })
-  })
-
-  it('reverses a transaction with a reason and an external reference, then reports it', async () => {
+  it('[FE_4_4] reverses a transaction with a reason and an external reference, then reports it', async () => {
     const { user, reverseTransaction, onReversed } = setup()
 
     await user.click(await screen.findByRole('button', { name: 'Reverse transaction t-1' }))
@@ -159,7 +143,7 @@ describe('TransactionHistory', () => {
     expect(screen.queryByRole('button', { name: 'Confirm reversal' })).not.toBeInTheDocument()
   })
 
-  it('requires a reason', async () => {
+  it('[FE_4_4] requires a reason', async () => {
     const { user, reverseTransaction } = setup()
 
     await user.click(await screen.findByRole('button', { name: 'Reverse transaction t-1' }))
@@ -169,7 +153,7 @@ describe('TransactionHistory', () => {
     expect(reverseTransaction).not.toHaveBeenCalled()
   })
 
-  it('cancels a reversal without sending it', async () => {
+  it('[FE_4_4] cancels a reversal without sending it', async () => {
     const { user, reverseTransaction } = setup()
 
     await user.click(await screen.findByRole('button', { name: 'Reverse transaction t-1' }))
@@ -179,7 +163,7 @@ describe('TransactionHistory', () => {
     expect(reverseTransaction).not.toHaveBeenCalled()
   })
 
-  it('disables the confirmation while the reversal is pending', async () => {
+  it('[FE_4_4] disables the confirmation while the reversal is pending', async () => {
     const { user, reverseTransaction } = setup({ reverse: () => new Promise(() => {}) })
 
     await user.click(await screen.findByRole('button', { name: 'Reverse transaction t-1' }))
@@ -190,12 +174,28 @@ describe('TransactionHistory', () => {
     expect(reverseTransaction).toHaveBeenCalledTimes(1)
   })
 
+  it('[FE_7_12] requests the next page', async () => {
+    const list = vi.fn((_walletId: string, page?: Page) =>
+      Promise.resolve(
+        page
+          ? collection([redeem], { prev: { number: 1, size: 1 } })
+          : collection([earn], { next: { number: 2, size: 1 }, last: { number: 2, size: 1 } }),
+      ),
+    )
+    const { user } = setup({ list })
+
+    await user.click(await screen.findByRole('button', { name: 'Next page' }))
+
+    expect(await screen.findByRole('button', { name: 'Reverse transaction t-2' })).toBeInTheDocument()
+    expect(list).toHaveBeenLastCalledWith('w-1', { number: 2, size: 1 })
+  })
+
   for (const [code, message] of [
     ['insufficient_balance', 'The member already spent these points, so they cannot be taken back.'],
     ['already_reversed', 'This transaction is already reversed.'],
     ['not_reversible', 'A reversal cannot be reversed.'],
   ]) {
-    it(`explains the domain error ${code}`, async () => {
+    it(`[FE_4_4] explains the domain error ${code}`, async () => {
       const { user } = setup({ reverse: () => Promise.reject(apiError(422, code!)) })
 
       await user.click(await screen.findByRole('button', { name: 'Reverse transaction t-1' }))
@@ -206,7 +206,7 @@ describe('TransactionHistory', () => {
     })
   }
 
-  it('reuses the intent key when the user retries a failed reversal', async () => {
+  it('[FE_4_4] reuses the intent key when the user retries a failed reversal', async () => {
     const reverse = vi
       .fn<Reverse>()
       .mockRejectedValueOnce(new NetworkError({ cause: new TypeError('offline') }))
@@ -223,7 +223,7 @@ describe('TransactionHistory', () => {
     expect(reverse.mock.calls[1]![2]).toBe(reverse.mock.calls[0]![2])
   })
 
-  it('marks the reversal as dangerous and the missing reason as an error', async () => {
+  it('[FE_7_3] marks the reversal as dangerous and the missing reason as an error', async () => {
     const { user } = setup()
 
     await user.click(await screen.findByRole('button', { name: 'Reverse transaction t-1' }))

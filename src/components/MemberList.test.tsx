@@ -46,13 +46,22 @@ function PagedMemberList(props: Omit<ComponentProps<typeof MemberList>, 'page' |
 const topNav = () => within(screen.getByRole('navigation', { name: 'Members pages, top' }))
 
 describe('MemberList', () => {
-  it('shows that members are loading while the request is pending', () => {
+  it('[FE_1_5] shows that members are loading while the request is pending', () => {
     renderWithQueries(<PagedMemberList onSelect={() => {}} listMembers={() => new Promise(() => {})} />)
 
     expect(screen.getByText('Loading members…')).toBeInTheDocument()
   })
 
-  it('shows one row per member with their name, email, and points', async () => {
+  it('[FE_1_5] shows an error when the API answers with an error', async () => {
+    const error = new ApiError(500, [
+      { status: 500, code: 'internal_server_error', title: 'Internal Server Error' },
+    ])
+    renderWithQueries(<PagedMemberList onSelect={() => {}} listMembers={() => Promise.reject(error)} />)
+
+    expect(await screen.findByText('Could not load members: the API answered 500.')).toBeInTheDocument()
+  })
+
+  it('[FE_2_7] shows one row per member with their name, email, and points', async () => {
     const listMembers = () =>
       Promise.resolve(
         collection([member('ada', 'Ada Lovelace', [120]), member('alan', 'Alan Turing', [5, 10])]),
@@ -72,7 +81,7 @@ describe('MemberList', () => {
     ])
   })
 
-  it('shows an empty state when there are no members', async () => {
+  it('[FE_3_5] shows an empty state when there are no members', async () => {
     renderWithQueries(
       <PagedMemberList onSelect={() => {}} listMembers={() => Promise.resolve(collection([]))} />,
     )
@@ -81,7 +90,7 @@ describe('MemberList', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('shows an error when the API cannot be reached', async () => {
+  it('[FE_3_5] shows an error when the API cannot be reached', async () => {
     renderWithQueries(
       <PagedMemberList onSelect={() => {}} listMembers={() => Promise.reject(new NetworkError())} />,
     )
@@ -91,16 +100,7 @@ describe('MemberList', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows an error when the API answers with an error', async () => {
-    const error = new ApiError(500, [
-      { status: 500, code: 'internal_server_error', title: 'Internal Server Error' },
-    ])
-    renderWithQueries(<PagedMemberList onSelect={() => {}} listMembers={() => Promise.reject(error)} />)
-
-    expect(await screen.findByText('Could not load members: the API answered 500.')).toBeInTheDocument()
-  })
-
-  it('shows the page and the total from the API', async () => {
+  it('[FE_7_12] shows the page and the total from the API', async () => {
     renderWithQueries(
       <PagedMemberList
         onSelect={() => {}}
@@ -115,7 +115,7 @@ describe('MemberList', () => {
     ).toEqual(['1', '1'])
   })
 
-  it('moves to the next and previous pages from the API links', async () => {
+  it('[FE_7_12] moves to the next and previous pages from the API links', async () => {
     const user = userEvent.setup()
     const listMembers = vi.fn((page?: Page) =>
       Promise.resolve(
@@ -143,7 +143,7 @@ describe('MemberList', () => {
 })
 
 describe('MemberList selection', () => {
-  it('selects a member by their name', async () => {
+  it('[FE_1_6] selects a member by their name', async () => {
     const user = userEvent.setup()
     const onSelect = vi.fn()
     renderWithQueries(
@@ -160,7 +160,7 @@ describe('MemberList selection', () => {
 })
 
 describe('MemberList page navigation placement', () => {
-  it('shows the page navigation both before and after the table', async () => {
+  it('[FE_1_6] shows the page navigation both before and after the table', async () => {
     renderWithQueries(
       <PagedMemberList
         onSelect={() => {}}
@@ -178,25 +178,7 @@ describe('MemberList page navigation placement', () => {
 })
 
 describe('MemberList pages beyond the expected', () => {
-  it('moves to the next page from the navigation below the table', async () => {
-    const user = userEvent.setup()
-    const listMembers = vi.fn((page?: Page) =>
-      Promise.resolve(
-        page?.number === 2
-          ? collection([member('alan', 'Alan Turing')], { total: 2, number: 2, last: 2 })
-          : collection([member('ada', 'Ada Lovelace')], { total: 2, number: 1, last: 2 }),
-      ),
-    )
-    renderWithQueries(<PagedMemberList onSelect={() => {}} listMembers={listMembers} />)
-    await screen.findByText('Ada Lovelace')
-
-    const bottom = within(screen.getByRole('navigation', { name: 'Members pages, bottom' }))
-    await user.click(bottom.getByRole('button', { name: 'Next page' }))
-
-    expect(await screen.findByText('Alan Turing')).toBeInTheDocument()
-  })
-
-  it('offers the first page when a page beyond the last comes back empty', async () => {
+  it('[FE_1_8] offers the first page when a page beyond the last comes back empty', async () => {
     const user = userEvent.setup()
     const onPageChange = vi.fn()
     const beyondLast: Collection<Member> = {
@@ -226,7 +208,7 @@ describe('MemberList pages beyond the expected', () => {
     expect(onPageChange).toHaveBeenCalledWith({ number: 1, size: 2 })
   })
 
-  it('shows the page text once on a single page', async () => {
+  it('[FE_7_10] shows the page text once on a single page', async () => {
     renderWithQueries(
       <PagedMemberList
         onSelect={() => {}}
@@ -235,5 +217,23 @@ describe('MemberList pages beyond the expected', () => {
     )
 
     expect(await screen.findAllByText('Page 1 of 1 · 1 member')).toHaveLength(1)
+  })
+
+  it('[FE_7_12] moves to the next page from the navigation below the table', async () => {
+    const user = userEvent.setup()
+    const listMembers = vi.fn((page?: Page) =>
+      Promise.resolve(
+        page?.number === 2
+          ? collection([member('alan', 'Alan Turing')], { total: 2, number: 2, last: 2 })
+          : collection([member('ada', 'Ada Lovelace')], { total: 2, number: 1, last: 2 }),
+      ),
+    )
+    renderWithQueries(<PagedMemberList onSelect={() => {}} listMembers={listMembers} />)
+    await screen.findByText('Ada Lovelace')
+
+    const bottom = within(screen.getByRole('navigation', { name: 'Members pages, bottom' }))
+    await user.click(bottom.getByRole('button', { name: 'Next page' }))
+
+    expect(await screen.findByText('Alan Turing')).toBeInTheDocument()
   })
 })

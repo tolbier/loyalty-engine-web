@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { TableScroll } from './TableScroll.tsx'
 
 describe('TableScroll', () => {
-  it('holds a table in a named region the keyboard can focus and scroll', () => {
+  it('[FE_7_4] holds a table in a named region the keyboard can focus and scroll', () => {
     render(
       <TableScroll label="Members">
         <table aria-label="Members" />

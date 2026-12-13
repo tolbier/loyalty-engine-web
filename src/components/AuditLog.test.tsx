@@ -52,7 +52,15 @@ const props = {
 }
 
 describe('AuditLog', () => {
-  it('shows who did what, for which partner, and when, and opens an entry’s partner', async () => {
+  it('[FE_6_8] says when there are no entries, and when the log cannot load', async () => {
+    renderWithQueries(<AuditLog {...props} listAuditEntries={() => Promise.resolve(collection([]))} />)
+    expect(await screen.findByText('No actions yet.')).toBeInTheDocument()
+
+    renderWithQueries(<AuditLog {...props} listAuditEntries={() => Promise.reject(new NetworkError())} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the audit log')
+  })
+
+  it('[FE_6_10] shows who did what, for which partner, and when, and opens an entry’s partner', async () => {
     const user = userEvent.setup()
     const onPartner = vi.fn()
     renderWithQueries(
@@ -74,7 +82,7 @@ describe('AuditLog', () => {
     expect(onPartner).toHaveBeenCalledWith('p-1')
   })
 
-  it('reads the page and the partner it is given', async () => {
+  it('[FE_7_11] reads the page and the partner it is given', async () => {
     const listAuditEntries = vi.fn(() => Promise.resolve(collection([earned])))
     renderWithQueries(
       <AuditLog
@@ -89,7 +97,7 @@ describe('AuditLog', () => {
     expect(listAuditEntries).toHaveBeenCalledWith({ number: 2, size: 10 }, 'p-1')
   })
 
-  it('shows its filters below its heading and above the table', async () => {
+  it('[FE_8_10] shows its filters below its heading and above the table', async () => {
     renderWithQueries(
       <AuditLog
         {...props}
@@ -105,15 +113,7 @@ describe('AuditLog', () => {
     expect(filters.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('says when there are no entries, and when the log cannot load', async () => {
-    renderWithQueries(<AuditLog {...props} listAuditEntries={() => Promise.resolve(collection([]))} />)
-    expect(await screen.findByText('No actions yet.')).toBeInTheDocument()
-
-    renderWithQueries(<AuditLog {...props} listAuditEntries={() => Promise.reject(new NetworkError())} />)
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the audit log')
-  })
-
-  it('describes each action by its details, and opens a movement’s member', async () => {
+  it('[FE_10_1] describes each action by its details, and opens a movement’s member', async () => {
     const user = userEvent.setup()
     const onMember = vi.fn()
     const at = (id: string, action: AuditEntry['action'], details: AuditEntry['details']): AuditEntry => ({
@@ -231,7 +231,7 @@ describe('AuditLog', () => {
     expect(onMember).toHaveBeenCalledWith('m-2')
   })
 
-  it("labels the change of an API key's addresses, and shows them, any address when none", async () => {
+  it("[FE_11_2] labels the change of an API key's addresses, and shows them, any address when none", async () => {
     const changed = (id: string, allowedIps: string[]): AuditEntry => ({
       ...tokenCreated,
       id,

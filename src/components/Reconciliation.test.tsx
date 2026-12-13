@@ -34,7 +34,7 @@ const inconsistent: Result = {
 }
 
 describe('Reconciliation', () => {
-  it('says clearly when the ledger is consistent', async () => {
+  it('[FE_6_7] says clearly when the ledger is consistent', async () => {
     renderWithQueries(<Reconciliation getReconciliation={() => Promise.resolve(consistent)} />)
 
     expect(await screen.findByRole('status')).toHaveTextContent(
@@ -43,7 +43,7 @@ describe('Reconciliation', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('lists every discrepancy with its subject, currency, and amounts', async () => {
+  it('[FE_6_7] lists every discrepancy with its subject, currency, and amounts', async () => {
     renderWithQueries(<Reconciliation getReconciliation={() => Promise.resolve(inconsistent)} />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The ledger has 2 discrepancies.')
@@ -53,7 +53,7 @@ describe('Reconciliation', () => {
     ])
   })
 
-  it('runs the reconciliation again on demand', async () => {
+  it('[FE_6_7] runs the reconciliation again on demand', async () => {
     const user = userEvent.setup()
     const getReconciliation = vi
       .fn<() => Promise<Result>>()
@@ -68,7 +68,7 @@ describe('Reconciliation', () => {
     expect(getReconciliation).toHaveBeenCalledTimes(2)
   })
 
-  it('says when the reconciliation cannot run', async () => {
+  it('[FE_6_7] says when the reconciliation cannot run', async () => {
     renderWithQueries(<Reconciliation getReconciliation={() => Promise.reject(new NetworkError())} />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not run the reconciliation')

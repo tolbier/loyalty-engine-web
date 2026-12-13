@@ -60,41 +60,55 @@ function setup({
 const keysTable = () => screen.findByRole('table', { name: 'API keys' })
 
 describe('ApiKeys', () => {
-  it("links to the partner API's reference and its OpenAPI document, in a new tab", async () => {
-    setup()
-    await keysTable()
+  it('[FE_5_5] says so when the partner has no keys', async () => {
+    setup({ listApiKeys: () => Promise.resolve([]) })
 
-    const reference = screen.getByRole('link', { name: 'API reference' })
-    expect(reference).toHaveAttribute('href', 'http://api.test/api/docs')
-    expect(reference).toHaveAttribute('target', '_blank')
-    expect(reference).toHaveAttribute('rel', 'noreferrer')
-    expect(screen.getByRole('link', { name: 'OpenAPI document' })).toHaveAttribute(
-      'href',
-      'http://api.test/api/openapi',
+    expect(await screen.findByText('No API keys yet.')).toBeInTheDocument()
+  })
+
+  it('[FE_5_5] revokes a key after confirming, and reloads the list', async () => {
+    const { user, revoke, list } = setup()
+    const table = await keysTable()
+
+    await user.click(within(table).getByRole('button', { name: 'Revoke Shop' }))
+    expect(revoke).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Yes, revoke Shop' }))
+
+    expect(revoke).toHaveBeenCalledWith('k-1')
+    await vi.waitFor(() => expect(list).toHaveBeenCalledTimes(2))
+  })
+
+  it('[FE_5_5] keeps the key when the revocation is cancelled', async () => {
+    const { user, revoke } = setup()
+    const table = await keysTable()
+
+    await user.click(within(table).getByRole('button', { name: 'Revoke Shop' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(revoke).not.toHaveBeenCalled()
+    expect(within(table).getByRole('button', { name: 'Revoke Shop' })).toBeInTheDocument()
+  })
+
+  it('[FE_5_5] tells a user of no partner that only partner users manage keys', async () => {
+    setup({
+      listApiKeys: () =>
+        Promise.reject(
+          new ApiError(403, [{ status: 403, code: 'partner_user_required', title: 'Forbidden' }]),
+        ),
+    })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("Only a partner's users manage its API keys.")
+  })
+
+  it('[FE_5_5] says so when the keys cannot be loaded', async () => {
+    setup({ listApiKeys: () => Promise.reject(new NetworkError()) })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not load the API keys: the API could not be reached.',
     )
   })
 
-  it('opens the help on calling the API, with no key needed', async () => {
-    const { user } = setup()
-    await keysTable()
-
-    await user.click(screen.getByRole('link', { name: 'How to call the API' }))
-
-    expect(await screen.findByText('The help page')).toBeInTheDocument()
-  })
-
-  it('opens the creation of a key on its own page, above the keys', async () => {
-    const { user } = setup()
-    const table = await keysTable()
-
-    const create = screen.getByRole('link', { name: 'Create key' })
-    expect(create.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    await user.click(create)
-
-    expect(await screen.findByText('The new key page')).toBeInTheDocument()
-  })
-
-  it("lists the partner's active keys with their prefix and last use, without secrets", async () => {
+  it("[FE_5_8] lists the partner's active keys with their prefix and last use, without secrets", async () => {
     setup({ listApiKeys: () => Promise.resolve([shop, till]) })
 
     const table = await keysTable()
@@ -105,7 +119,7 @@ describe('ApiKeys', () => {
     expect(tillRow).toHaveTextContent('Never')
   })
 
-  it('hides revoked keys until asked to show them', async () => {
+  it('[FE_5_8] hides revoked keys until asked to show them', async () => {
     const { user } = setup({
       listApiKeys: () => Promise.resolve([shop, { ...till, revokedAt: '2026-12-05T12:00:00Z' }]),
     })
@@ -121,62 +135,25 @@ describe('ApiKeys', () => {
     expect(within(tillRow!).queryByRole('button', { name: /Revoke/ })).not.toBeInTheDocument()
   })
 
-  it('says every key is revoked while they are hidden', async () => {
+  it('[FE_5_8] says every key is revoked while they are hidden', async () => {
     setup({ listApiKeys: () => Promise.resolve([{ ...shop, revokedAt: '2026-12-05T12:00:00Z' }]) })
 
     expect(await screen.findByText('No active API keys.')).toBeInTheDocument()
     expect(screen.getByLabelText('Show revoked (1)')).toBeInTheDocument()
   })
 
-  it('says so when the partner has no keys', async () => {
-    setup({ listApiKeys: () => Promise.resolve([]) })
-
-    expect(await screen.findByText('No API keys yet.')).toBeInTheDocument()
-  })
-
-  it('revokes a key after confirming, and reloads the list', async () => {
-    const { user, revoke, list } = setup()
+  it('[FE_8_13] opens the creation of a key on its own page, above the keys', async () => {
+    const { user } = setup()
     const table = await keysTable()
 
-    await user.click(within(table).getByRole('button', { name: 'Revoke Shop' }))
-    expect(revoke).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Yes, revoke Shop' }))
+    const create = screen.getByRole('link', { name: 'Create key' })
+    expect(create.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await user.click(create)
 
-    expect(revoke).toHaveBeenCalledWith('k-1')
-    await vi.waitFor(() => expect(list).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('The new key page')).toBeInTheDocument()
   })
 
-  it('keeps the key when the revocation is cancelled', async () => {
-    const { user, revoke } = setup()
-    const table = await keysTable()
-
-    await user.click(within(table).getByRole('button', { name: 'Revoke Shop' }))
-    await user.click(screen.getByRole('button', { name: 'Cancel' }))
-
-    expect(revoke).not.toHaveBeenCalled()
-    expect(within(table).getByRole('button', { name: 'Revoke Shop' })).toBeInTheDocument()
-  })
-
-  it('tells a user of no partner that only partner users manage keys', async () => {
-    setup({
-      listApiKeys: () =>
-        Promise.reject(
-          new ApiError(403, [{ status: 403, code: 'partner_user_required', title: 'Forbidden' }]),
-        ),
-    })
-
-    expect(await screen.findByRole('alert')).toHaveTextContent("Only a partner's users manage its API keys.")
-  })
-
-  it('says so when the keys cannot be loaded', async () => {
-    setup({ listApiKeys: () => Promise.reject(new NetworkError()) })
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not load the API keys: the API could not be reached.',
-    )
-  })
-
-  it('marks the revocation as dangerous', async () => {
+  it('[FE_8_13] marks the revocation as dangerous', async () => {
     const { user } = setup()
     const table = await keysTable()
 
@@ -184,7 +161,16 @@ describe('ApiKeys', () => {
     expect(screen.getByRole('button', { name: 'Yes, revoke Shop' })).toHaveClass('button--danger')
   })
 
-  it('marks revoked keys and deletes them for good after confirming, then reloads the list', async () => {
+  it('[FE_8_14] opens the help on calling the API, with no key needed', async () => {
+    const { user } = setup()
+    await keysTable()
+
+    await user.click(screen.getByRole('link', { name: 'How to call the API' }))
+
+    expect(await screen.findByText('The help page')).toBeInTheDocument()
+  })
+
+  it('[FE_8_15] marks revoked keys and deletes them for good after confirming, then reloads the list', async () => {
     const revoked = { revokedAt: '2026-12-05T12:00:00Z' }
     const { user, archive, list } = setup({
       listApiKeys: () =>
@@ -210,7 +196,7 @@ describe('ApiKeys', () => {
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
   })
 
-  it('keeps the marked keys when the deletion is cancelled', async () => {
+  it('[FE_8_15] keeps the marked keys when the deletion is cancelled', async () => {
     const { user, archive } = setup({
       listApiKeys: () => Promise.resolve([{ ...till, revokedAt: '2026-12-05T12:00:00Z' }]),
     })
@@ -225,7 +211,21 @@ describe('ApiKeys', () => {
     expect(screen.getByLabelText('Mark Till for deletion')).toBeChecked()
   })
 
-  it('shows the addresses each key is accepted from, any address when it has no ranges', async () => {
+  it("[FE_8_16] links to the partner API's reference and its OpenAPI document, in a new tab", async () => {
+    setup()
+    await keysTable()
+
+    const reference = screen.getByRole('link', { name: 'API reference' })
+    expect(reference).toHaveAttribute('href', 'http://api.test/api/docs')
+    expect(reference).toHaveAttribute('target', '_blank')
+    expect(reference).toHaveAttribute('rel', 'noreferrer')
+    expect(screen.getByRole('link', { name: 'OpenAPI document' })).toHaveAttribute(
+      'href',
+      'http://api.test/api/openapi',
+    )
+  })
+
+  it('[FE_11_2] shows the addresses each key is accepted from, any address when it has no ranges', async () => {
     setup({
       listApiKeys: () =>
         Promise.resolve([shop, { ...till, allowedIps: ['203.0.113.0/24', '2001:db8::1/128'] }]),
@@ -237,7 +237,7 @@ describe('ApiKeys', () => {
     expect(tillRow).toHaveTextContent('203.0.113.0/24, 2001:db8::1/128')
   })
 
-  it("replaces an active key's addresses, one per line or separated by commas, and reloads the list", async () => {
+  it("[FE_11_2] replaces an active key's addresses, one per line or separated by commas, and reloads the list", async () => {
     const { user, setAllowedIps, list } = setup({
       listApiKeys: () => Promise.resolve([{ ...shop, allowedIps: ['198.51.100.1/32'] }]),
     })
@@ -259,7 +259,7 @@ describe('ApiKeys', () => {
     expect(screen.queryByLabelText('Addresses of Shop')).not.toBeInTheDocument()
   })
 
-  it('accepts a key from any address again when its addresses are emptied', async () => {
+  it('[FE_11_2] accepts a key from any address again when its addresses are emptied', async () => {
     const { user, setAllowedIps } = setup({
       listApiKeys: () => Promise.resolve([{ ...shop, allowedIps: ['198.51.100.1/32'] }]),
     })
@@ -272,7 +272,7 @@ describe('ApiKeys', () => {
     expect(setAllowedIps).toHaveBeenCalledWith('k-1', [])
   })
 
-  it('keeps the addresses when the edit is cancelled', async () => {
+  it('[FE_11_2] keeps the addresses when the edit is cancelled', async () => {
     const { user, setAllowedIps } = setup()
     const table = await keysTable()
 
@@ -283,7 +283,7 @@ describe('ApiKeys', () => {
     expect(screen.queryByLabelText('Addresses of Shop')).not.toBeInTheDocument()
   })
 
-  it('shows an address the API rejects on its field, and a key revoked meanwhile', async () => {
+  it('[FE_11_2] shows an address the API rejects on its field, and a key revoked meanwhile', async () => {
     const invalid = new ApiError(422, [
       {
         status: 422,
@@ -320,7 +320,7 @@ describe('ApiKeys', () => {
     )
   })
 
-  it('offers no address edit for a revoked key', async () => {
+  it('[FE_11_2] offers no address edit for a revoked key', async () => {
     const { user } = setup({
       listApiKeys: () => Promise.resolve([{ ...till, revokedAt: '2026-12-05T12:00:00Z' }]),
     })

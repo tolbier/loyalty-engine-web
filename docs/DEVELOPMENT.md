@@ -125,6 +125,17 @@ The tests check the main views with axe for accessibility, and use a fake
 API client, so they need neither the API nor the
 configuration.
 
+## Test names
+
+Every test name starts with the roadmap step that last changed what it
+checks, as `[FE_X_Y]`, the key of the step's tickets and commits, followed by
+the case: `[FE_4_7] [success] earns and redeems, …`. A new test takes the
+current step, and so does a test whose checked behavior a later step changes,
+with its title adjusted to its body. A mechanical change, such as a new
+argument, a renamed helper, or formatting, keeps the test's step. Within a
+`describe` block, consecutive tests are ordered by step, keeping the order of
+the tests of one step; moving a test never takes it out of its block (D29).
+
 ## Structure
 
 ```text

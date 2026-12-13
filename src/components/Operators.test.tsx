@@ -49,7 +49,7 @@ function setupList({
 }
 
 describe('Operators', () => {
-  it('lists the operators with their status, last sign-in, and when they were added', async () => {
+  it('[FE_8_18] lists the operators with their status, last sign-in, and when they were added', async () => {
     setupList()
 
     const table = await screen.findByRole('table', { name: 'Operators' })
@@ -62,7 +62,7 @@ describe('Operators', () => {
     expect(rows[1]).toHaveTextContent('Never')
   })
 
-  it('opens the invitation on its own page', async () => {
+  it('[FE_8_18] opens the invitation on its own page', async () => {
     const { user } = setupList()
 
     await user.click(await screen.findByRole('link', { name: 'Invite operator' }))
@@ -70,7 +70,7 @@ describe('Operators', () => {
     expect(screen.getByText('The invitation')).toBeInTheDocument()
   })
 
-  it('revokes another operator after a confirmation, and never offers to revoke oneself', async () => {
+  it('[FE_8_18] revokes another operator after a confirmation, and never offers to revoke oneself', async () => {
     const { user, revoke, list } = setupList()
 
     await screen.findByRole('table', { name: 'Operators' })
@@ -84,7 +84,7 @@ describe('Operators', () => {
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
   })
 
-  it('cancels a revocation', async () => {
+  it('[FE_8_18] cancels a revocation', async () => {
     const { user, revoke } = setupList()
 
     await user.click(await screen.findByRole('button', { name: 'Revoke grace@example.com' }))
@@ -94,7 +94,7 @@ describe('Operators', () => {
     expect(screen.getByRole('button', { name: 'Revoke grace@example.com' })).toBeInTheDocument()
   })
 
-  it('says why a revocation failed', async () => {
+  it('[FE_8_18] says why a revocation failed', async () => {
     const { user } = setupList({
       revokeOperator: () =>
         Promise.reject(
@@ -127,7 +127,7 @@ function setupNew(inviteOperator: (email: string) => Promise<Operator> = () => P
 }
 
 describe('NewOperator', () => {
-  it('invites an operator by email, says they will get an email, and refreshes the list', async () => {
+  it('[FE_8_18] invites an operator by email, says they will get an email, and refreshes the list', async () => {
     const { user, invite, client } = setupNew()
 
     await user.type(screen.getByLabelText('Email'), ' grace@example.com ')
@@ -141,7 +141,7 @@ describe('NewOperator', () => {
     expect(client.getQueryState(queryKeys.operator.operators)?.isInvalidated).toBe(true)
   })
 
-  it('shows the API’s email error beside the field, and requires an email', async () => {
+  it('[FE_8_18] shows the API’s email error beside the field, and requires an email', async () => {
     const { user, invite } = setupNew(() =>
       Promise.reject(
         new ApiError(422, [
@@ -167,7 +167,7 @@ describe('NewOperator', () => {
     expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('goes back to the operators', async () => {
+  it('[FE_8_18] goes back to the operators', async () => {
     const { user } = setupNew()
 
     await user.click(screen.getByRole('link', { name: 'Back to operators' }))

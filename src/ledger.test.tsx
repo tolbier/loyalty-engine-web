@@ -194,7 +194,7 @@ async function openAda(api: ReturnType<typeof ledgerApi>['api']) {
 }
 
 describe('the ledger views against an API over HTTP', () => {
-  it('[success] earns and redeems, showing the balances the API confirms', async () => {
+  it('[FE_4_7] [success] earns and redeems, showing the balances the API confirms', async () => {
     const server = ledgerApi()
     const { move } = await openAda(server.api)
 
@@ -213,7 +213,7 @@ describe('the ledger views against an API over HTTP', () => {
     expect(within(history).getByText('+30 DEMO')).toBeInTheDocument()
   })
 
-  it('[validation] sends nothing for an amount that is not a positive integer', async () => {
+  it('[FE_4_7] [validation] sends nothing for an amount that is not a positive integer', async () => {
     const server = ledgerApi()
     const { move } = await openAda(server.api)
 
@@ -223,7 +223,7 @@ describe('the ledger views against an API over HTTP', () => {
     expect(server.posts()).toEqual([])
   })
 
-  it('[insufficient balance] shows the error and keeps the balance', async () => {
+  it('[FE_4_7] [insufficient balance] shows the error and keeps the balance', async () => {
     const server = ledgerApi({ balance: 20 })
     const { move } = await openAda(server.api)
 
@@ -236,7 +236,7 @@ describe('the ledger views against an API over HTTP', () => {
     expect(server.state.balance).toBe(20)
   })
 
-  it('[network failure, retry] applies a lost earn once when the user retries with the same key', async () => {
+  it('[FE_4_7] [network failure, retry] applies a lost earn once when the user retries with the same key', async () => {
     const server = ledgerApi()
     const { user, move } = await openAda(server.api)
 
@@ -254,7 +254,7 @@ describe('the ledger views against an API over HTTP', () => {
     expect(await screen.findByRole('cell', { name: '150 DEMO' })).toBeInTheDocument()
   })
 
-  it('[new intent] sends a new key for the next movement after a success', async () => {
+  it('[FE_4_7] [new intent] sends a new key for the next movement after a success', async () => {
     const server = ledgerApi()
     const { move } = await openAda(server.api)
 

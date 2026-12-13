@@ -58,21 +58,7 @@ function renderAt(path: string, api: SignInApi) {
 }
 
 describe('requesting a sign-in link', () => {
-  it('sends the email and says the link was sent if the email belongs to a user', async () => {
-    const requestSignInLink = vi.fn(() => Promise.resolve())
-    renderAt('/sign-in', fakeApi({ requestSignInLink }))
-    const user = userEvent.setup()
-
-    await user.type(await screen.findByLabelText('Email'), ' ada@example.com ')
-    await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
-
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'If ada@example.com belongs to a user, we sent a sign-in link to it. It works once, for a limited time.',
-    )
-    expect(requestSignInLink).toHaveBeenCalledExactlyOnceWith('ada@example.com')
-  })
-
-  it('asks for an email without sending anything', async () => {
+  it('[FE_5_2] asks for an email without sending anything', async () => {
     const requestSignInLink = vi.fn(() => Promise.resolve())
     renderAt('/sign-in', fakeApi({ requestSignInLink }))
     const user = userEvent.setup()
@@ -83,7 +69,7 @@ describe('requesting a sign-in link', () => {
     expect(requestSignInLink).not.toHaveBeenCalled()
   })
 
-  it('says to wait when too many links were requested', async () => {
+  it('[FE_5_2] says to wait when too many links were requested', async () => {
     renderAt(
       '/sign-in',
       fakeApi({ requestSignInLink: () => Promise.reject(apiError(429, 'too_many_requests')) }),
@@ -97,20 +83,24 @@ describe('requesting a sign-in link', () => {
       'Too many sign-in links were requested. Try again later.',
     )
   })
+
+  it('[FE_11_4] sends the email and says the link was sent if the email belongs to a user', async () => {
+    const requestSignInLink = vi.fn(() => Promise.resolve())
+    renderAt('/sign-in', fakeApi({ requestSignInLink }))
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText('Email'), ' ada@example.com ')
+    await user.click(screen.getByRole('button', { name: 'Send sign-in link' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'If ada@example.com belongs to a user, we sent a sign-in link to it. It works once, for a limited time.',
+    )
+    expect(requestSignInLink).toHaveBeenCalledExactlyOnceWith('ada@example.com')
+  })
 })
 
 describe('opening a sign-in link', () => {
-  it('signs in once with the token, removes it from the address, and opens the start of the app', async () => {
-    const signIn = vi.fn(() => Promise.resolve(ada))
-    renderAt('/sign-in#token=link-token', fakeApi({ signIn }))
-
-    expect(await screen.findByRole('heading', { name: 'Start' })).toBeInTheDocument()
-    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/)
-    expect(signIn).toHaveBeenCalledExactlyOnceWith('link-token')
-    expect(await screen.findByText('Signed in as ada@example.com')).toBeInTheDocument()
-  })
-
-  it('explains an expired or used link and offers to request another', async () => {
+  it('[FE_5_2] explains an expired or used link and offers to request another', async () => {
     renderAt(
       '/sign-in#token=used',
       fakeApi({ signIn: () => Promise.reject(apiError(401, 'invalid_sign_in_link')) }),
@@ -123,7 +113,17 @@ describe('opening a sign-in link', () => {
     expect(screen.getByRole('button', { name: 'Send sign-in link' })).toBeInTheDocument()
   })
 
-  it('signs in with a link pasted into the address bar of the open page, sending each token once', async () => {
+  it('[FE_5_3] signs in once with the token, removes it from the address, and opens the start of the app', async () => {
+    const signIn = vi.fn(() => Promise.resolve(ada))
+    renderAt('/sign-in#token=link-token', fakeApi({ signIn }))
+
+    expect(await screen.findByRole('heading', { name: 'Start' })).toBeInTheDocument()
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/)
+    expect(signIn).toHaveBeenCalledExactlyOnceWith('link-token')
+    expect(await screen.findByText('Signed in as ada@example.com')).toBeInTheDocument()
+  })
+
+  it('[FE_11_1] signs in with a link pasted into the address bar of the open page, sending each token once', async () => {
     const signIn = vi.fn((token: string) =>
       token === 'used' ? Promise.reject(apiError(401, 'invalid_sign_in_link')) : Promise.resolve(ada),
     )
@@ -141,13 +141,13 @@ describe('opening a sign-in link', () => {
 })
 
 describe('the session', () => {
-  it('offers to sign in when signed out', async () => {
+  it('[FE_5_2] offers to sign in when signed out', async () => {
     renderAt('/partner', fakeApi())
 
     expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in')
   })
 
-  it('keeps the session of the cookie and signs out with its CSRF token', async () => {
+  it('[FE_5_2] keeps the session of the cookie and signs out with its CSRF token', async () => {
     const signOut = vi.fn(() => Promise.resolve())
     renderAt('/partner', fakeApi({ getCurrentUser: () => Promise.resolve(ada), signOut }))
     const user = userEvent.setup()
@@ -159,26 +159,7 @@ describe('the session', () => {
     expect(signOut).toHaveBeenCalledExactlyOnceWith('csrf-1')
   })
 
-  it("forgets the partner's data when signing out, so the next user never sees it", async () => {
-    const view = renderAt('/partner', fakeApi({ getCurrentUser: () => Promise.resolve(ada) }))
-    view.client.setQueryData(['members', 'page', null], { items: ['Acme customer'] })
-    const user = userEvent.setup()
-
-    await user.click(await screen.findByRole('button', { name: 'Sign out' }))
-
-    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument()
-    expect(view.client.getQueryData(['members', 'page', null])).toBeUndefined()
-  })
-
-  it("forgets the previous user's data when signing in", async () => {
-    const view = renderAt('/sign-in#token=link-1', fakeApi())
-    view.client.setQueryData(['apiKeys'], ['a key of another partner'])
-
-    expect(await screen.findByText('Signed in as ada@example.com')).toBeInTheDocument()
-    expect(view.client.getQueryData(['apiKeys'])).toBeUndefined()
-  })
-
-  it('says so when signing out fails, and stays signed in', async () => {
+  it('[FE_5_2] says so when signing out fails, and stays signed in', async () => {
     renderAt(
       '/partner',
       fakeApi({
@@ -194,7 +175,7 @@ describe('the session', () => {
     expect(screen.getByText('Signed in as ada@example.com')).toBeInTheDocument()
   })
 
-  it('shows nothing about the session when the API cannot say who is signed in', async () => {
+  it('[FE_5_2] shows nothing about the session when the API cannot say who is signed in', async () => {
     renderAt(
       '/partner',
       fakeApi({ getCurrentUser: () => Promise.reject(apiError(500, 'internal_server_error')) }),
@@ -202,5 +183,24 @@ describe('the session', () => {
 
     await waitFor(() => expect(screen.queryByText(/Signed in/)).not.toBeInTheDocument())
     expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
+  })
+
+  it("[FE_5_6] forgets the partner's data when signing out, so the next user never sees it", async () => {
+    const view = renderAt('/partner', fakeApi({ getCurrentUser: () => Promise.resolve(ada) }))
+    view.client.setQueryData(['members', 'page', null], { items: ['Acme customer'] })
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }))
+
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument()
+    expect(view.client.getQueryData(['members', 'page', null])).toBeUndefined()
+  })
+
+  it("[FE_5_6] forgets the previous user's data when signing in", async () => {
+    const view = renderAt('/sign-in#token=link-1', fakeApi())
+    view.client.setQueryData(['apiKeys'], ['a key of another partner'])
+
+    expect(await screen.findByText('Signed in as ada@example.com')).toBeInTheDocument()
+    expect(view.client.getQueryData(['apiKeys'])).toBeUndefined()
   })
 })

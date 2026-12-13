@@ -4,7 +4,7 @@ import { statsOf } from '../test/stats.ts'
 import { Stats } from './Stats.tsx'
 
 describe('Stats', () => {
-  it('shows each figure as a card with its label and value', () => {
+  it('[FE_7_5] shows each figure as a card with its label and value', () => {
     render(
       <Stats
         label="Totals"

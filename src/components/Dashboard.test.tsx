@@ -19,7 +19,15 @@ function setup(getActivity: () => Promise<Activity>) {
 }
 
 describe('Overview', () => {
-  it('shows the number of members, and a card per program with its points earned, redeemed, and outstanding', async () => {
+  it('[FE_4_6] shows an error when the overview cannot be loaded', async () => {
+    setup(() => Promise.reject(new NetworkError({ cause: new TypeError('offline') })))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not load the overview: the API could not be reached.',
+    )
+  })
+
+  it('[FE_7_13] shows the number of members, and a card per program with its points earned, redeemed, and outstanding', async () => {
     setup(() => Promise.resolve(activity))
 
     expect(statsOf(await screen.findByRole('list', { name: 'Totals' }))).toEqual([['Members', '12']])
@@ -37,17 +45,9 @@ describe('Overview', () => {
     expect(screen.queryByRole('table', { name: 'Points per program' })).not.toBeInTheDocument()
   })
 
-  it('shows the number of members of a partner without programs', async () => {
+  it('[FE_7_15] shows the number of members of a partner without programs', async () => {
     setup(() => Promise.resolve({ memberCount: 1, programs: [] }))
 
     expect(statsOf(await screen.findByRole('list', { name: 'Totals' }))).toEqual([['Members', '1']])
-  })
-
-  it('shows an error when the overview cannot be loaded', async () => {
-    setup(() => Promise.reject(new NetworkError({ cause: new TypeError('offline') })))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not load the overview: the API could not be reached.',
-    )
   })
 })

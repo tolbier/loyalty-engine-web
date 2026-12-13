@@ -38,7 +38,7 @@ function renderAt(path: string, verifyEmail: (token: string) => Promise<void>) {
 }
 
 describe('verifying another email', () => {
-  it("sends the link's token once, drops it from the address, and refreshes the wallet", async () => {
+  it("[FE_9_3] sends the link's token once, drops it from the address, and refreshes the wallet", async () => {
     const verifyEmail = vi.fn(() => Promise.resolve())
     const { client } = renderAt('/verify-email#token=secret-1', verifyEmail)
     client.setQueryData(queryKeys.wallet.accounts, [])
@@ -51,7 +51,7 @@ describe('verifying another email', () => {
     await waitFor(() => expect(client.getQueryState(queryKeys.wallet.accounts)?.isInvalidated).toBe(true))
   })
 
-  it('says so when the link has expired or was already used', async () => {
+  it('[FE_9_3] says so when the link has expired or was already used', async () => {
     renderAt('/verify-email#token=used', () => Promise.reject(apiError(401, 'invalid_verification_link')))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -59,13 +59,13 @@ describe('verifying another email', () => {
     )
   })
 
-  it('says so when the email cannot be verified for another reason', async () => {
+  it('[FE_9_3] says so when the email cannot be verified for another reason', async () => {
     renderAt('/verify-email#token=t', () => Promise.reject(apiError(500, 'internal_server_error')))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not verify the email')
   })
 
-  it('asks for the link when the page is opened without a token, and sends nothing', async () => {
+  it('[FE_9_3] asks for the link when the page is opened without a token, and sends nothing', async () => {
     const verifyEmail = vi.fn(() => Promise.resolve())
     renderAt('/verify-email', verifyEmail)
 
@@ -75,7 +75,7 @@ describe('verifying another email', () => {
     expect(verifyEmail).not.toHaveBeenCalled()
   })
 
-  it('verifies with a link pasted into the address bar of the open page, sending its token once', async () => {
+  it('[FE_11_1] verifies with a link pasted into the address bar of the open page, sending its token once', async () => {
     const verifyEmail = vi.fn(() => Promise.resolve())
     renderAt('/verify-email', verifyEmail)
     expect(await screen.findByRole('alert')).toHaveTextContent('This page needs the link')

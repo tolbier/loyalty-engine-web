@@ -27,7 +27,7 @@ function validationError(code: string, field: string, detail: string) {
 }
 
 describe('OnboardingForm', () => {
-  it('onboards the partner with the trimmed values and reports it once the API confirms', async () => {
+  it('[FE_6_3] onboards the partner with the trimmed values and reports it once the API confirms', async () => {
     const { onboardPartner, onCreated, type, submit } = setup()
 
     await type('Partner name', ' Globex ')
@@ -45,7 +45,7 @@ describe('OnboardingForm', () => {
     await vi.waitFor(() => expect(onCreated).toHaveBeenCalledWith(globex))
   })
 
-  it('requires a name and a currency, and checks the formats, before calling the API', async () => {
+  it('[FE_6_3] requires a name and a currency, and checks the formats, before calling the API', async () => {
     const { onboardPartner, type, submit } = setup()
 
     await type('Currency', 'glob')
@@ -59,7 +59,7 @@ describe('OnboardingForm', () => {
     expect(onboardPartner).not.toHaveBeenCalled()
   })
 
-  it("shows the API's validation errors on their fields", async () => {
+  it("[FE_6_3] shows the API's validation errors on their fields", async () => {
     const { type, submit } = setup(() =>
       Promise.reject(validationError('taken', 'currency', 'currency is already used')),
     )
@@ -72,7 +72,7 @@ describe('OnboardingForm', () => {
     expect(screen.getByLabelText('Currency')).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('reports an error that is not about a field', async () => {
+  it('[FE_6_3] reports an error that is not about a field', async () => {
     const { type, submit } = setup(() => Promise.reject(new NetworkError()))
 
     await type('Partner name', 'Globex')
