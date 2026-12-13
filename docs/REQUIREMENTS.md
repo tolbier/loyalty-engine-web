@@ -462,10 +462,10 @@ grows with a step for each improvement that the review finds in the web client.
   Policy, `frame-ancestors 'none'`, HSTS, `nosniff`, and a referrer policy, so
   no page can frame the app and an injected script is limited, and run
   `npm audit` in CI.
-- [ ] **11.8** Keep one checks comment in the issue that a pull request
+- [x] **11.8** Keep one checks comment in the issue that a pull request
   closes, as the API's step 11.23 does: a workflow updates it each time a run
-  of the pull request, or after the merge a run of `main`, completes, with
-  every check's outcome and link. Amend D16.
+  of the pull request, or after the merge a run of `main`, is requested or
+  completes, with every check's outcome and link. Amend D16.
 
 Acceptance: every improvement that the review accepted is delivered.
 

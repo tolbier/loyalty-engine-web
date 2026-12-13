@@ -369,7 +369,8 @@ deciding what to show; the library decides when to fetch.
 
 ## D16. Merge into main only through pull requests that pass CI
 
-**Status.** Accepted in step 3.6.
+**Status.** Accepted in step 3.6; amended in step 11.8, which shows a pull
+request's checks in the issue it closes.
 
 **Context.** Since D14 the deployment waits for `quality`, but commits were
 pushed straight to `main`, so a commit that broke the tests or the linter
@@ -386,6 +387,14 @@ same as the API's, protects the default branch:
 The repository allows auto-merge and deletes merged branches. Each ticket has
 its branch, such as `rm-4-1`, and its pull request, merged automatically when
 `quality` passes; the push to `main` that the merge creates deploys it (D14).
+
+Since step 11.8, as the API's step 11.23 does, the `Checks comment` workflow
+keeps one comment in the issue that a pull request closes with `Closes #N`,
+rewritten each time a run of `Quality` is requested or completes: every job of
+the pull request's head commit and, after the merge, of `main`, the deploy
+included, with its outcome and link. It runs on `workflow_run`, so from the
+default branch's copy of itself, checks out only `.github/scripts`, never the
+pull request's code, and writes with the workflow's own token.
 
 **Reason.** `main` stays green and deployable, both repositories follow one
 flow, and each change keeps its pull request with its checks and its ticket.
