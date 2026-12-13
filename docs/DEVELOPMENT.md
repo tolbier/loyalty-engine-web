@@ -113,7 +113,8 @@ the plan, the settings, and the decisions.
 | `npm run quality` | Runs lint, type check, and tests; run it before pushing |
 
 GitHub Actions runs the same checks on every push to `main` and every pull
-request (`.github/workflows/quality.yml`): `npm run quality`, markdownlint on
+request (`.github/workflows/quality.yml`): `npm audit --audit-level=high`,
+which fails on a high or critical advisory, `npm run quality`, markdownlint on
 the documentation, and the build. Changes reach `main` only through pull
 requests that pass them, and each merge deploys the site (D16). When a pull
 request's description closes an issue, such as with `Closes #12`, the
@@ -155,6 +156,8 @@ src/
   theme/          the theme the user chooses: the system's, light, or dark
   sections/       one per role, with its routes, and the roles that open each
   session/        the session of the API's cookie and the sign-in page
+build/
+  securityHeaders.ts  the Vite plugin that writes dist/_headers (D30)
 ```
 
 Tests sit next to the code they test, as `*.test.ts` and `*.test.tsx`.

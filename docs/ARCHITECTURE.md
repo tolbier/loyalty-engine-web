@@ -928,10 +928,18 @@ The `Quality` workflow of GitHub Actions has two jobs (D14):
 
 - `quality`, on every push to `main` and every pull request, installs the
   dependencies with `npm ci` on the Node.js of `.node-version`, then runs
-  `npm run quality`, markdownlint on the documentation, and the build.
+  `npm audit --audit-level=high`, `npm run quality`, markdownlint on the
+  documentation, and the build.
 - `deploy`, only on a push to `main` and only after `quality` passes, builds
   the site and deploys it with `npx wrangler deploy` as an assets-only Worker,
   behind Cloudflare Access. One deployment runs at a time.
+
+The build also writes `dist/_headers`, which the Worker sends with every
+response: a Content Security Policy that runs only the site's scripts and its
+inline theme script, by its hash, and reaches only the site and the API,
+`frame-ancestors 'none'`, HSTS, `nosniff`, and a referrer policy. A Vite
+plugin, `build/securityHeaders.ts`, generates it from the built `index.html`
+and `VITE_API_BASE_URL` (step 11.7, D30).
 
 A second workflow, `Checks comment` (`.github/workflows/checks-comment.yml`
 with `.github/scripts/checks-comment.sh`), keeps the outcome and link of each
