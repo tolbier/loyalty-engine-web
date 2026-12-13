@@ -718,6 +718,12 @@ configuration.
 `fetch`: an in-memory API that applies the API's idempotency rule. It covers
 the ledger views end to end, including an earn that the API applies but whose
 answer is lost, retried with the same `Idempotency-Key` and applied once.
+Its first render mounts the whole app, which takes some 15 ms alone but up to
+half a second while other suites load the machine, near Testing Library's
+default wait of 1 second, which it once exceeded. Since step 11.6 only the two
+waits of that first render allow 5 seconds; the fake API answers at once, so
+the longer wait hides no slow request, and every later wait keeps the
+default.
 
 Since step 7.6 `App.test.tsx` runs axe, through `test/axe.ts`, on the main
 views of each section and on the sign-in page, once each has loaded, and

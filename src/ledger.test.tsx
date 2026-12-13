@@ -166,6 +166,14 @@ function ledgerApi({ balance = 120 } = {}) {
 /** The points form, apart from the API status that also has a status role. */
 const pointsForm = () => screen.getByRole('region', { name: 'Earn or redeem points' })
 
+/**
+ * The first render mounts the whole app: some 15 ms alone, but up to half a
+ * second when other suites load the machine, near the default wait of 1
+ * second. Only this wait is longer: the fake API answers at once, so a
+ * longer wait hides no slow request, and the later waits keep the default.
+ */
+const FIRST_RENDER = { timeout: 5_000 }
+
 async function openAda(api: ReturnType<typeof ledgerApi>['api']) {
   const user = userEvent.setup()
   renderWithQueries(
@@ -173,8 +181,8 @@ async function openAda(api: ReturnType<typeof ledgerApi>['api']) {
       <App api={api} />
     </MemoryRouter>,
   )
-  await screen.findByRole('heading', { name: 'Ada Lovelace' })
-  await screen.findByLabelText('Program')
+  await screen.findByRole('heading', { name: 'Ada Lovelace' }, FIRST_RENDER)
+  await screen.findByLabelText('Program', {}, FIRST_RENDER)
   const move = async (action: 'Earn' | 'Redeem', amount: string) => {
     await user.click(screen.getByLabelText(action))
     await user.clear(screen.getByLabelText('Amount'))
