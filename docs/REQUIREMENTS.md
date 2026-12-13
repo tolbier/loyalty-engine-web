@@ -454,7 +454,7 @@ grows with a step for each improvement that the review finds in the web client.
   before uploading, and the largest page of the lists read whole, the
   filters' partners, the programs, and the failed rows to download. Starts
   after API step 11.12. Record the decision.
-- [ ] **11.6** Stabilize `ledger.test.tsx`, which failed once in a full
+- [x] **11.6** Stabilize `ledger.test.tsx`, which failed once in a full
   `npm run quality` and passed alone: its `findBy` queries wait 1 second, the
   default, while the whole suite loads the machine. Find what it waits for,
   and make the wait fit, for that test or for every test, without hiding a
