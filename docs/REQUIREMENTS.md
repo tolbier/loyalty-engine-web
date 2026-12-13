@@ -458,6 +458,10 @@ grows with a step for each improvement that the review finds in the web client.
   default, while the whole suite loads the machine. Find what it waits for,
   and make the wait fit, for that test or for every test, without hiding a
   slow view.
+- [ ] **11.7** Serve security headers with every response, a Content Security
+  Policy, `frame-ancestors 'none'`, HSTS, `nosniff`, and a referrer policy, so
+  no page can frame the app and an injected script is limited, and run
+  `npm audit` in CI.
 
 Acceptance: every improvement that the review accepted is delivered.
 
