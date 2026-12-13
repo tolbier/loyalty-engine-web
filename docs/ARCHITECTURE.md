@@ -933,6 +933,11 @@ The `Quality` workflow of GitHub Actions has two jobs (D14):
   the site and deploys it with `npx wrangler deploy` as an assets-only Worker,
   behind Cloudflare Access. One deployment runs at a time.
 
+A second workflow, `Checks comment` (`.github/workflows/checks-comment.yml`
+with `.github/scripts/checks-comment.sh`), keeps the outcome and link of each
+of those jobs in one comment of the issue that the pull request closes, before
+and after the merge (step 11.8, D16).
+
 ```mermaid
 flowchart LR
   Push[push or pull request] --> Quality[quality: npm ci, npm run quality, markdownlint, build]

@@ -115,7 +115,13 @@ the plan, the settings, and the decisions.
 GitHub Actions runs the same checks on every push to `main` and every pull
 request (`.github/workflows/quality.yml`): `npm run quality`, markdownlint on
 the documentation, and the build. Changes reach `main` only through pull
-requests that pass them, and each merge deploys the site (D16).
+requests that pass them, and each merge deploys the site (D16). When a pull
+request's description closes an issue, such as with `Closes #12`, the
+`Checks comment` workflow keeps one comment in that issue with each job of
+its runs and, after the merge, of the runs on `main`, the deploy included.
+To preview a comment locally, with the GitHub CLI signed in, run
+`REPO=tolbier/loyalty-engine-web SHA=<commit> DRY_RUN=1
+.github/scripts/checks-comment.sh`.
 
 VS Code recommends the Biome extension (`.vscode/extensions.json`), which
 shows its diagnostics while you type. To format and organize imports on save,
