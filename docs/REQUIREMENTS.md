@@ -67,11 +67,10 @@ Contract details that affect the frontend:
 
 Section 1 is the minimal application: it shows what the API exposes today and
 creates members. Section 2 deploys it to production. Section 3 hardens the
-foundation. Sections 4 to 6, 8 to 10, 12, and 13 follow the API roadmap,
-section 7 gives the app its visual design, section 11 reviews the whole
-application, and all are refined before they start. The
-GitHub Project's backlog orders the tickets of this repository and of the API
-together.
+foundation. Sections 4 to 6, 8 to 10, 12, and 14 follow the API roadmap, section
+7 gives the app its visual design, section 11 reviews the whole application,
+section 13 hardens the client, and all are refined before they start. The GitHub
+Project's backlog orders the tickets of this repository and of the API together.
 
 ### 1. Minimal application (MVP)
 
@@ -464,7 +463,7 @@ Acceptance: every improvement that the review accepted is delivered.
 
 ### 12. Real-time updates
 
-Starts after API roadmap section 14 defines topics and payloads.
+Starts after API roadmap section 12 defines topics and payloads.
 
 - [ ] **12.1** Add a Phoenix Channels client and decide where the socket lives
   in the component tree.
@@ -477,13 +476,26 @@ Starts after API roadmap section 14 defines topics and payloads.
 Acceptance: a movement made in one browser appears in another without a
 refresh.
 
-### 13. Portfolio milestone
+### 13. Harden the client
 
-- [ ] **13.1** Make the demo public: with the API (its section 15), apply rate
+Follows the API's section 15, which hardens the platform for production.
+
+- [ ] **13.1** Generate the client's types of the API's resources from its
+  `openapi.json`, such as with `openapi-typescript`, so the type check fails
+  when the client and the API's contract disagree.
+- [ ] **13.2** Add end-to-end tests with Playwright of the main journeys,
+  signing in, earning, and redeeming, against the real API in CI.
+
+Acceptance: a change of the API's contract fails the client's type check, and
+the main journeys pass against the real API.
+
+### 14. Portfolio milestone
+
+- [ ] **14.1** Make the demo public: with the API (its section 16), apply rate
   limiting and the reset or isolation of the demo data; show a notice that the
   data is public and fictitious; then remove Cloudflare Access, which sign-in
   replaces.
-- [ ] **13.2** Publish the architecture documentation and a demo walkthrough.
+- [ ] **14.2** Publish the architecture documentation and a demo walkthrough.
 
 Acceptance: visitors of the public demo cannot alter each other's data, and
 the project is documented for readers of the portfolio.
@@ -491,5 +503,6 @@ the project is documented for readers of the portfolio.
 ## Non-goals
 
 Redux or elaborate state architecture, authentication before the core
-workflow, server-side rendering, and end-to-end tests before there are enough
-user journeys to justify them. See section 12 of [the brief](CHALLENGE.md).
+workflow, and server-side rendering. The brief deferred end-to-end tests until
+there were enough user journeys; section 13 adds them now. See section 12 of
+[the brief](CHALLENGE.md).
