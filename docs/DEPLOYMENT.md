@@ -157,6 +157,23 @@ HTTP client, as it was before the site existed: CORS limits browsers, not
 API's section 7 adds sign-in and authorization, and making the demo public is
 roadmap step 14.1 (D10).
 
+## Security headers
+
+Since step 11.7 every response of the site carries a Content Security
+Policy, `X-Frame-Options: DENY`, HSTS, `X-Content-Type-Options: nosniff`, and
+`Referrer-Policy: strict-origin-when-cross-origin` (D30). The build writes
+them to `dist/_headers`, which Workers assets applies to every path, the
+single-page fallback included. The policy allows requests to the origin of
+`VITE_API_BASE_URL` and the inline theme script by its hash, so both stay
+right after a change to either. To check them locally, build and serve the
+site as Cloudflare does:
+
+```bash
+npm run build
+npx wrangler dev
+curl -sI http://localhost:8787/members | grep -i -e content-security -e frame
+```
+
 ## CORS
 
 The API allows exactly the production origin,

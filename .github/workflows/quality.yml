@@ -24,6 +24,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Fails on a dependency with a high or critical advisory (step 11.7).
+      - name: Audit the dependencies
+        run: npm audit --audit-level=high
+
       - name: Lint, type check, and test
         run: npm run quality
 
