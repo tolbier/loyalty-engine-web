@@ -40,13 +40,13 @@ const emails = async () =>
     .map((row) => row.querySelector('td')?.textContent)
 
 describe('PartnerUsers', () => {
-  it("lists the partner's users", async () => {
+  it("[FE_6_12] lists the partner's users", async () => {
     setup({ listPartnerUsers: () => Promise.resolve([ada, lin]) })
 
     expect(await emails()).toEqual(['ada@acme.com', 'lin@acme.com'])
   })
 
-  it('invites a colleague, says they will get an email, and reloads the list', async () => {
+  it('[FE_6_12] invites a colleague, says they will get an email, and reloads the list', async () => {
     const users = [ada]
     const { user, list, invite } = setup({
       listPartnerUsers: () => Promise.resolve([...users]),
@@ -67,7 +67,7 @@ describe('PartnerUsers', () => {
     expect(list).toHaveBeenCalledTimes(2)
   })
 
-  it('needs an email before sending anything', async () => {
+  it('[FE_6_12] needs an email before sending anything', async () => {
     const { user, invite } = setup()
     await emails()
 
@@ -77,7 +77,7 @@ describe('PartnerUsers', () => {
     expect(invite).not.toHaveBeenCalled()
   })
 
-  it('shows an email the API rejects on its field', async () => {
+  it('[FE_6_12] shows an email the API rejects on its field', async () => {
     const { user } = setup({ inviteUser: () => Promise.reject(taken) })
     await emails()
 
@@ -88,7 +88,7 @@ describe('PartnerUsers', () => {
     expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('says so when the users cannot be loaded', async () => {
+  it('[FE_6_12] says so when the users cannot be loaded', async () => {
     setup({ listPartnerUsers: () => Promise.reject(new NetworkError()) })
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the users')

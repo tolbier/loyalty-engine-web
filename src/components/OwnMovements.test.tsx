@@ -50,7 +50,7 @@ function setup(listOwnMovements: (page?: Page) => Promise<Collection<MemberMovem
 }
 
 describe('OwnMovements', () => {
-  it("lists the requested page of the member's movements in every program, newest first", async () => {
+  it("[FE_9_2] lists the requested page of the member's movements in every program, newest first", async () => {
     const listOwnMovements = vi.fn(() => Promise.resolve(twoPages))
     setup(listOwnMovements, { number: 1, size: 2 })
 
@@ -71,7 +71,7 @@ describe('OwnMovements', () => {
     expect(screen.getAllByText('3 movements')[0]).toBeInTheDocument()
   })
 
-  it('asks the parent for the next page', async () => {
+  it('[FE_9_2] asks the parent for the next page', async () => {
     const { user, onPageChange } = setup(() => Promise.resolve(twoPages))
 
     await screen.findByRole('table', { name: 'History' })
@@ -79,13 +79,13 @@ describe('OwnMovements', () => {
     expect(onPageChange).toHaveBeenCalledWith({ number: 2, size: 2 })
   })
 
-  it('says so when the member has no movements yet', async () => {
+  it('[FE_9_2] says so when the member has no movements yet', async () => {
     setup(() => Promise.resolve({ items: [], total: 0, pages: noPages }))
 
     expect(await screen.findByText('No movements yet.')).toBeInTheDocument()
   })
 
-  it('says so when the history cannot be loaded', async () => {
+  it('[FE_9_2] says so when the history cannot be loaded', async () => {
     setup(() => Promise.reject(new NetworkError()))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load history')

@@ -11,7 +11,7 @@ describe('describeError', () => {
     ],
     [new ResponseFormatError(502, 'the body is not JSON'), 'unexpected response (502)'],
     [new Error('boom'), 'unexpected error'],
-  ])('describes %o as "%s"', (error, reason) => {
+  ])('[FE_1_8] describes %o as "%s"', (error, reason) => {
     expect(describeError(error)).toBe(reason)
   })
 })

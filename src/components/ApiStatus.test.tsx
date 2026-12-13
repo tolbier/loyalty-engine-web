@@ -16,13 +16,13 @@ async function indicator(message: string) {
 }
 
 describe('ApiStatus', () => {
-  it('shows that the API is being checked while the request is pending', async () => {
+  it('[FE_7_9] shows that the API is being checked while the request is pending', async () => {
     renderWithQueries(<ApiStatus getHealth={never} />)
 
     expect((await indicator('Checking the API…')).textContent).toBe('○')
   })
 
-  it('shows the API as available when the health check succeeds', async () => {
+  it('[FE_7_9] shows the API as available when the health check succeeds', async () => {
     renderWithQueries(<ApiStatus getHealth={() => Promise.resolve({ status: 'ok' })} />)
 
     const dot = await indicator('API available')
@@ -30,7 +30,7 @@ describe('ApiStatus', () => {
     expect(dot).toHaveClass('api-status__dot--up')
   })
 
-  it('shows the API as unavailable when it answers 503', async () => {
+  it('[FE_7_9] shows the API as unavailable when it answers 503', async () => {
     const error = new ApiError(503, [
       { status: 503, code: 'service_unavailable', title: 'Service Unavailable' },
     ])
@@ -41,13 +41,13 @@ describe('ApiStatus', () => {
     expect(dot).toHaveClass('api-status__dot--down')
   })
 
-  it('shows the API as unreachable after a network or CORS failure', async () => {
+  it('[FE_7_9] shows the API as unreachable after a network or CORS failure', async () => {
     renderWithQueries(<ApiStatus getHealth={() => Promise.reject(new NetworkError())} />)
 
     await indicator('API unreachable: check that it is running and allows this origin (CORS)')
   })
 
-  it('shows the API as unavailable after an unexpected response', async () => {
+  it('[FE_7_9] shows the API as unavailable after an unexpected response', async () => {
     renderWithQueries(
       <ApiStatus getHealth={() => Promise.reject(new ResponseFormatError(502, 'the body is not JSON'))} />,
     )

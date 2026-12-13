@@ -743,3 +743,39 @@ client's check only spares an upload.
   page.
 - The views take `getSettings` as a prop, as they take the other API
   functions, and their tests give the limits that they check.
+
+## D29. Name every test after the roadmap step that last changed it
+
+**Status.** Accepted and implemented outside the roadmap, with the API's
+ticket that renamed its tests from `[RM_X_Y]` to `[BE_X_Y]`.
+
+**Context.** Tickets, commits, and pull requests use `[FE_X_Y]`, but of the
+420 tests only 3 named a step. The API names each test after its step, so a
+failing test there leads to the step, its ticket, and its commit.
+
+**Decision.**
+
+- Every test name starts with `[FE_X_Y]`: the step of the last roadmap commit
+  that changed what the test checks. Development documents the rule.
+- The existing names were prefixed from the history with `git blame`, which
+  skips the commits outside the roadmap (`docs:`, `build:`, `[FE]`), and
+  ignores whitespace and step 3.3's formatting with Biome.
+- Changes that only adapt a test also keep its step: a line that the same
+  commit removed elsewhere, give or take a renamed helper (`fakeApi` to
+  `partnerApi`, `render` to `renderWithQueries`), and new arguments with a
+  neutral value, such as `getSettings`, `onAuditLog`, an empty `filter`, or a
+  `demoFailureRate` of 0.
+- Within each `describe` block, runs of consecutive tests are ordered by step,
+  keeping the order of the tests of one step. No test leaves its block, so
+  its setup does not change.
+
+**Reason.** The step that last changed a check says where its behavior comes
+from; relabelling a test for an adapted call would hide that. The API keeps
+the step of its mechanically changed tests for the same reason.
+
+**Consequences.**
+
+- A test's step comes from judgment on old diffs; a wrong one is fixed like
+  any name, in the step that next changes the test.
+- Tests of one step are not always together in a file: setup between them,
+  such as a `beforeEach`, or a nested `describe`, keeps its place.

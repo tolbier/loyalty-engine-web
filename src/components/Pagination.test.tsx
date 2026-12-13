@@ -28,7 +28,19 @@ function renderPagination({
 describe('Pagination', () => {
   const middle = { prev: page(1), next: page(3), last: page(3), total: 5 }
 
-  it('shows a middle page with every button enabled, and its number in a field', () => {
+  it('[FE_1_8] uses the singular for one entry', () => {
+    renderPagination({ total: 1 })
+
+    expect(screen.getByText('Page 1 of 1 · 1 member')).toBeInTheDocument()
+  })
+
+  it('[FE_1_8] shows no page text when the API gives no last link', () => {
+    renderPagination({ last: null })
+
+    expect(screen.queryByText(/Page/)).not.toBeInTheDocument()
+  })
+
+  it('[FE_7_12] shows a middle page with every button enabled, and its number in a field', () => {
     renderPagination(middle)
 
     const nav = screen.getByRole('navigation', { name: 'Members pages' })
@@ -45,7 +57,7 @@ describe('Pagination', () => {
     expect(screen.getByRole('button', { name: 'Last page' })).toHaveTextContent('>|')
   })
 
-  it('asks for the first, previous, next, and last pages from the links', async () => {
+  it('[FE_7_12] asks for the first, previous, next, and last pages from the links', async () => {
     const user = userEvent.setup()
     const { onPage } = renderPagination(middle)
 
@@ -56,7 +68,7 @@ describe('Pagination', () => {
     expect(onPage.mock.calls).toEqual([[page(1)], [page(1)], [page(3)], [page(3)]])
   })
 
-  it('disables the first and previous buttons on the first page, and the next and last on the last', () => {
+  it('[FE_7_12] disables the first and previous buttons on the first page, and the next and last on the last', () => {
     renderPagination({ next: page(2), last: page(2), total: 3 })
     expect(screen.getByRole('button', { name: 'First page' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled()
@@ -68,7 +80,7 @@ describe('Pagination', () => {
     expect(screen.getByRole('button', { name: 'Last page' })).toBeDisabled()
   })
 
-  it('goes to the page typed, on Enter or on leaving the field, at the size of the pages', async () => {
+  it('[FE_7_12] goes to the page typed, on Enter or on leaving the field, at the size of the pages', async () => {
     const user = userEvent.setup()
     const { onPage } = renderPagination({ next: page(2), last: page(6), total: 12 })
     const field = screen.getByRole('spinbutton', { name: 'Page' })
@@ -83,25 +95,7 @@ describe('Pagination', () => {
     expect(onPage).toHaveBeenLastCalledWith(page(4))
   })
 
-  it('goes to each page its arrows step to, in Chrome and Firefox, without Enter, but not to a number being typed', async () => {
-    const user = userEvent.setup()
-    const { onPage } = renderPagination({ next: page(2), last: page(6), total: 12 })
-    const field = screen.getByRole('spinbutton', { name: 'Page' })
-
-    // Chrome's arrows change the value with no input type, unlike typing.
-    fireEvent.change(field, { target: { value: '2' } })
-    expect(onPage).toHaveBeenLastCalledWith(page(2))
-
-    // Firefox's arrows replace the value.
-    fireEvent.input(field, { target: { value: '3' }, inputType: 'insertReplacementText' })
-    expect(onPage).toHaveBeenLastCalledWith(page(3))
-
-    await user.clear(field)
-    await user.type(field, '4')
-    expect(onPage).toHaveBeenCalledTimes(2)
-  })
-
-  it('goes to the page typed with the Go button, enabled only for another valid page', async () => {
+  it('[FE_7_12] goes to the page typed with the Go button, enabled only for another valid page', async () => {
     const user = userEvent.setup()
     const { onPage } = renderPagination({ next: page(2), last: page(6), total: 12 })
     const field = screen.getByRole('spinbutton', { name: 'Page' })
@@ -119,7 +113,7 @@ describe('Pagination', () => {
     expect(onPage).toHaveBeenCalledTimes(1)
   })
 
-  it('restores the current page for a number out of range, or for the current one, without asking', async () => {
+  it('[FE_7_12] restores the current page for a number out of range, or for the current one, without asking', async () => {
     const user = userEvent.setup()
     const { onPage } = renderPagination({ next: page(2), last: page(6), total: 12 })
     const field = screen.getByRole('spinbutton', { name: 'Page' })
@@ -136,23 +130,29 @@ describe('Pagination', () => {
     expect(onPage).not.toHaveBeenCalled()
   })
 
-  it('uses the singular for one entry', () => {
-    renderPagination({ total: 1 })
-
-    expect(screen.getByText('Page 1 of 1 · 1 member')).toBeInTheDocument()
-  })
-
-  it('shows no page text when the API gives no last link', () => {
-    renderPagination({ last: null })
-
-    expect(screen.queryByText(/Page/)).not.toBeInTheDocument()
-  })
-
-  it('shows no buttons on a single page, only its text', () => {
+  it('[FE_7_12] shows no buttons on a single page, only its text', () => {
     renderPagination()
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
     expect(screen.getByText('Page 1 of 1 · 1 member')).toBeInTheDocument()
+  })
+
+  it('[FE_8_21] goes to each page its arrows step to, in Chrome and Firefox, without Enter, but not to a number being typed', async () => {
+    const user = userEvent.setup()
+    const { onPage } = renderPagination({ next: page(2), last: page(6), total: 12 })
+    const field = screen.getByRole('spinbutton', { name: 'Page' })
+
+    // Chrome's arrows change the value with no input type, unlike typing.
+    fireEvent.change(field, { target: { value: '2' } })
+    expect(onPage).toHaveBeenLastCalledWith(page(2))
+
+    // Firefox's arrows replace the value.
+    fireEvent.input(field, { target: { value: '3' }, inputType: 'insertReplacementText' })
+    expect(onPage).toHaveBeenLastCalledWith(page(3))
+
+    await user.clear(field)
+    await user.type(field, '4')
+    expect(onPage).toHaveBeenCalledTimes(2)
   })
 })

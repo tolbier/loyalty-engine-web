@@ -54,13 +54,13 @@ function renderDetails({
 }
 
 describe('MemberDetails', () => {
-  it('shows that the member is loading while the request is pending', () => {
+  it('[FE_1_6] shows that the member is loading while the request is pending', () => {
     renderDetails({ getMember: () => new Promise(() => {}) })
 
     expect(screen.getByText('Loading member…')).toBeInTheDocument()
   })
 
-  it('shows the member and the wallets from their own endpoint', async () => {
+  it('[FE_1_6] shows the member and the wallets from their own endpoint', async () => {
     const getMember = vi.fn(() => Promise.resolve(ada))
     const listMemberWallets = vi.fn(() => Promise.resolve(adaWallets))
     renderDetails({ getMember, listMemberWallets })
@@ -72,7 +72,7 @@ describe('MemberDetails', () => {
     expect(listMemberWallets).toHaveBeenCalledWith('ada', undefined)
   })
 
-  it('shows a not-found state for an unknown member, without wallets', async () => {
+  it('[FE_1_6] shows a not-found state for an unknown member, without wallets', async () => {
     renderDetails({
       getMember: () => Promise.reject(notFound),
       listMemberWallets: () => Promise.reject(notFound),
@@ -82,7 +82,7 @@ describe('MemberDetails', () => {
     expect(screen.queryByText(/wallets/i)).not.toBeInTheDocument()
   })
 
-  it('shows an error when the member cannot be loaded', async () => {
+  it('[FE_1_6] shows an error when the member cannot be loaded', async () => {
     renderDetails({ getMember: () => Promise.reject(new NetworkError()) })
 
     expect(
@@ -90,7 +90,7 @@ describe('MemberDetails', () => {
     ).toBeInTheDocument()
   })
 
-  it('goes back to the members', async () => {
+  it('[FE_1_6] goes back to the members', async () => {
     const user = userEvent.setup()
     const onBack = vi.fn()
     renderDetails({ onBack })
@@ -100,7 +100,7 @@ describe('MemberDetails', () => {
     expect(onBack).toHaveBeenCalled()
   })
 
-  it('offers the points form only for a member with wallets', async () => {
+  it('[FE_4_3] offers the points form only for a member with wallets', async () => {
     const { unmount } = renderDetails({
       getMember: () => Promise.resolve({ ...ada, wallets: adaWallets.items }),
     })
@@ -112,23 +112,13 @@ describe('MemberDetails', () => {
     expect(screen.queryByRole('heading', { name: 'Earn or redeem points' })).not.toBeInTheDocument()
   })
 
-  it('shows the wallets above the transactions, apart from the points form', async () => {
-    const { container } = renderDetails({
-      getMember: () => Promise.resolve({ ...ada, wallets: adaWallets.items }),
-    })
-
-    const wallets = await screen.findByRole('table', { name: 'Wallets' })
-    expect(container.querySelector('.page__lead')).toContainElement(wallets)
-    expect(container.querySelector('.page__side')).not.toContainElement(wallets)
-  })
-
-  it("offers the partner's programs in the points form", async () => {
+  it("[FE_5_4] offers the partner's programs in the points form", async () => {
     renderDetails({ getMember: () => Promise.resolve({ ...ada, wallets: adaWallets.items }) })
 
     expect(await screen.findByRole('option', { name: 'Acme Points (ACME)' })).toBeInTheDocument()
   })
 
-  it('says so instead of the points form when the partner has no programs', async () => {
+  it('[FE_5_4] says so instead of the points form when the partner has no programs', async () => {
     renderDetails({
       getMember: () => Promise.resolve({ ...ada, wallets: adaWallets.items }),
       listPrograms: () => Promise.resolve(noPrograms),
@@ -138,12 +128,22 @@ describe('MemberDetails', () => {
     expect(screen.queryByRole('button', { name: 'Earn points' })).not.toBeInTheDocument()
   })
 
-  it('says so when the programs cannot be loaded', async () => {
+  it('[FE_5_4] says so when the programs cannot be loaded', async () => {
     renderDetails({
       getMember: () => Promise.resolve({ ...ada, wallets: adaWallets.items }),
       listPrograms: () => Promise.reject(new NetworkError()),
     })
 
     expect(await screen.findByText(/Could not load the programs/)).toBeInTheDocument()
+  })
+
+  it('[FE_7_18] shows the wallets above the transactions, apart from the points form', async () => {
+    const { container } = renderDetails({
+      getMember: () => Promise.resolve({ ...ada, wallets: adaWallets.items }),
+    })
+
+    const wallets = await screen.findByRole('table', { name: 'Wallets' })
+    expect(container.querySelector('.page__lead')).toContainElement(wallets)
+    expect(container.querySelector('.page__side')).not.toContainElement(wallets)
   })
 })

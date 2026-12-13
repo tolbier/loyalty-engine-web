@@ -56,29 +56,7 @@ const ada = {
 }
 
 describe('getMember', () => {
-  it('parses the member document, with its included wallets, into a typed member', async () => {
-    const { api, fetch } = clientReturning(
-      jsonApiResponse(200, { data: adaResource, included: [adaWallet, adaAccount] }),
-    )
-
-    await expect(api.getMember('m-1')).resolves.toEqual(ada)
-
-    const [url, init] = fetch.mock.calls[0]!
-    expect(url).toBe('http://api.test/api/v1/members/m-1')
-    expect(new Headers(init?.headers).get('Accept')).toBe(JSON_API)
-  })
-
-  it('encodes the id in the path', async () => {
-    const { api, fetch } = clientReturning(
-      jsonApiResponse(200, { data: adaResource, included: [adaWallet, adaAccount] }),
-    )
-
-    await api.getMember('a/b')
-
-    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/members/a%2Fb')
-  })
-
-  it('turns an error document into an ApiError with its status and errors', async () => {
+  it('[FE_1_3] turns an error document into an ApiError with its status and errors', async () => {
     const { api } = clientReturning(
       jsonApiResponse(404, {
         errors: [{ status: '404', code: 'not_found', title: 'Not Found' }],
@@ -94,19 +72,19 @@ describe('getMember', () => {
     })
   })
 
-  it('turns a failed request into a NetworkError', async () => {
+  it('[FE_1_3] turns a failed request into a NetworkError', async () => {
     const { api } = clientReturning(new TypeError('Failed to fetch'))
 
     await expect(api.getMember('m-1')).rejects.toBeInstanceOf(NetworkError)
   })
 
-  it('rejects a document that is not a member with a ResponseFormatError', async () => {
+  it('[FE_1_3] rejects a document that is not a member with a ResponseFormatError', async () => {
     const { api } = clientReturning(jsonApiResponse(200, { data: { type: 'members', id: 'm-1' } }))
 
     await expect(api.getMember('m-1')).rejects.toBeInstanceOf(ResponseFormatError)
   })
 
-  it('rejects an error status without an error document with a ResponseFormatError', async () => {
+  it('[FE_1_3] rejects an error status without an error document with a ResponseFormatError', async () => {
     const { api } = clientReturning(new Response('<html>Bad Gateway</html>', { status: 502 }))
 
     await expect(api.getMember('m-1')).rejects.toMatchObject({
@@ -114,10 +92,32 @@ describe('getMember', () => {
       status: 502,
     })
   })
+
+  it('[FE_4_1] parses the member document, with its included wallets, into a typed member', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, { data: adaResource, included: [adaWallet, adaAccount] }),
+    )
+
+    await expect(api.getMember('m-1')).resolves.toEqual(ada)
+
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/members/m-1')
+    expect(new Headers(init?.headers).get('Accept')).toBe(JSON_API)
+  })
+
+  it('[FE_4_1] encodes the id in the path', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, { data: adaResource, included: [adaWallet, adaAccount] }),
+    )
+
+    await api.getMember('a/b')
+
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/members/a%2Fb')
+  })
 })
 
 describe('listMembers', () => {
-  it('requests a page and parses the members, pagination, and total', async () => {
+  it('[FE_4_1] requests a page and parses the members, pagination, and total', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [adaResource],
@@ -145,7 +145,7 @@ describe('listMembers', () => {
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/members?page%5Bnumber%5D=2&page%5Bsize%5D=2')
   })
 
-  it('uses the API default page when none is given', async () => {
+  it('[FE_4_1] uses the API default page when none is given', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [],
@@ -168,7 +168,7 @@ describe('listMembers', () => {
 })
 
 describe('listMembers against the deployed API', () => {
-  it('parses a wallet without accounts, as the API sends it before any movement', async () => {
+  it('[FE_4_1] parses a wallet without accounts, as the API sends it before any movement', async () => {
     // Copied from GET /api/v1/members?page[size]=1 of the deployed API.
     const { api } = clientReturning(
       jsonApiResponse(200, {
@@ -220,7 +220,7 @@ describe('listMembers against the deployed API', () => {
 })
 
 describe('listMembers with an invalid pagination link', () => {
-  it('rejects a link without a valid page with a ResponseFormatError', async () => {
+  it('[FE_4_1] rejects a link without a valid page with a ResponseFormatError', async () => {
     const { api } = clientReturning(
       jsonApiResponse(200, {
         data: [],
@@ -237,7 +237,7 @@ describe('listMembers with an invalid pagination link', () => {
 })
 
 describe('listMemberWallets', () => {
-  it('requests the wallets of a member and parses them', async () => {
+  it('[FE_4_1] requests the wallets of a member and parses them', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [adaWallet],
@@ -261,28 +261,7 @@ describe('listMemberWallets', () => {
 })
 
 describe('enrolMember', () => {
-  it('posts a JSON:API document and parses the created member', async () => {
-    const { api, fetch } = clientReturning(
-      jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
-    )
-
-    await expect(
-      api.enrolMember({ customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' }),
-    ).resolves.toEqual(ada)
-
-    const [url, init] = fetch.mock.calls[0]!
-    expect(url).toBe('http://api.test/api/v1/members')
-    expect(init?.method).toBe('POST')
-    expect(new Headers(init?.headers).get('Content-Type')).toBe(JSON_API)
-    expect(JSON.parse(init?.body as string)).toEqual({
-      data: {
-        type: 'members',
-        attributes: { customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' },
-      },
-    })
-  })
-
-  it('keeps the source pointer of validation errors', async () => {
+  it('[FE_1_3] keeps the source pointer of validation errors', async () => {
     const { api } = clientReturning(
       jsonApiResponse(422, {
         errors: [
@@ -310,17 +289,38 @@ describe('enrolMember', () => {
       ],
     })
   })
+
+  it('[FE_4_1] posts a JSON:API document and parses the created member', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
+    )
+
+    await expect(
+      api.enrolMember({ customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' }),
+    ).resolves.toEqual(ada)
+
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/members')
+    expect(init?.method).toBe('POST')
+    expect(new Headers(init?.headers).get('Content-Type')).toBe(JSON_API)
+    expect(JSON.parse(init?.body as string)).toEqual({
+      data: {
+        type: 'members',
+        attributes: { customerReference: 'C-1', name: 'Ada Lovelace', email: 'ada@example.com' },
+      },
+    })
+  })
 })
 
 describe('getHealth', () => {
-  it('returns the status of an available API', async () => {
+  it('[FE_1_3] returns the status of an available API', async () => {
     const { api, fetch } = clientReturning(jsonApiResponse(200, { meta: { status: 'ok' } }))
 
     await expect(api.getHealth()).resolves.toEqual({ status: 'ok' })
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/health')
   })
 
-  it('turns a 503 into an ApiError', async () => {
+  it('[FE_1_3] turns a 503 into an ApiError', async () => {
     const { api } = clientReturning(
       jsonApiResponse(503, {
         errors: [
@@ -341,7 +341,7 @@ describe('getHealth', () => {
 })
 
 describe('getSettings', () => {
-  it("reads the API's limits that the client follows, ignoring the others", async () => {
+  it("[FE_11_5] reads the API's limits that the client follows, ignoring the others", async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: {
@@ -366,7 +366,7 @@ describe('getSettings', () => {
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/settings')
   })
 
-  it('rejects a document without the limits', async () => {
+  it('[FE_11_5] rejects a document without the limits', async () => {
     const { api } = clientReturning(
       jsonApiResponse(200, { data: { type: 'settings', id: 'current', attributes: { imports: {} } } }),
     )
@@ -416,7 +416,7 @@ describe.each([
   ['earnPoints', 'earn'],
   ['redeemPoints', 'redeem'],
 ] as const)('%s', (action, route) => {
-  it(`posts a movement to /${route} with the intent's Idempotency-Key and parses the transaction`, async () => {
+  it(`[FE_4_2] posts a movement to /${route} with the intent's Idempotency-Key and parses the transaction`, async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(201, { data: earnResource, included: [earnedAccount] }),
     )
@@ -439,7 +439,7 @@ describe.each([
 })
 
 describe('requests without a movement', () => {
-  it('send no Idempotency-Key', async () => {
+  it('[FE_4_2] send no Idempotency-Key', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
     )
@@ -471,7 +471,7 @@ const reversalResource = {
 }
 
 describe('listWalletTransactions', () => {
-  it("requests a page of the wallet's transactions and parses each with its member points", async () => {
+  it("[FE_4_4] requests a page of the wallet's transactions and parses each with its member points", async () => {
     const reversedAccount = { ...adaAccount, attributes: { currency: 'DEMO', balance: 0 } }
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
@@ -510,7 +510,7 @@ describe('listWalletTransactions', () => {
 })
 
 describe('reverseTransaction', () => {
-  it("posts the reason with the intent's Idempotency-Key and parses the reversal", async () => {
+  it("[FE_4_4] posts the reason with the intent's Idempotency-Key and parses the reversal", async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(201, { data: reversalResource, included: [adaAccount] }),
     )
@@ -543,7 +543,7 @@ const userDocument = (meta?: object) => ({
 })
 
 describe('sign-in', () => {
-  it('sends credentials with every request, so the session cookie goes along', async () => {
+  it('[FE_5_2] sends credentials with every request, so the session cookie goes along', async () => {
     const { api, fetch } = clientReturning(jsonApiResponse(200, { meta: { status: 'ok' } }))
 
     await api.getHealth()
@@ -551,7 +551,7 @@ describe('sign-in', () => {
     expect(fetch.mock.calls[0]![1]).toMatchObject({ credentials: 'include' })
   })
 
-  it('requests a sign-in link for an email', async () => {
+  it('[FE_5_2] requests a sign-in link for an email', async () => {
     const { api, fetch } = clientReturning(jsonApiResponse(202, { meta: { message: 'sent' } }))
 
     await expect(api.requestSignInLink('ada@example.com')).resolves.toBeUndefined()
@@ -564,7 +564,7 @@ describe('sign-in', () => {
     })
   })
 
-  it('signs in with the token of a link and returns the user and the CSRF token', async () => {
+  it('[FE_5_2] signs in with the token of a link and returns the user and the CSRF token', async () => {
     const { api, fetch } = clientReturning(jsonApiResponse(201, userDocument({ csrfToken: 'csrf-1' })))
 
     await expect(api.signIn('link-token')).resolves.toEqual({
@@ -579,7 +579,7 @@ describe('sign-in', () => {
     })
   })
 
-  it('fetches the current user, without a CSRF token when the API sends none', async () => {
+  it('[FE_5_2] fetches the current user, without a CSRF token when the API sends none', async () => {
     const { api, fetch } = clientReturning(jsonApiResponse(200, userDocument()))
 
     await expect(api.getCurrentUser()).resolves.toEqual({
@@ -589,7 +589,7 @@ describe('sign-in', () => {
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/me')
   })
 
-  it('rejects the current user with an ApiError 401 when signed out', async () => {
+  it('[FE_5_2] rejects the current user with an ApiError 401 when signed out', async () => {
     const { api } = clientReturning(
       jsonApiResponse(401, { errors: [{ status: '401', code: 'unauthenticated', title: 'Unauthorized' }] }),
     )
@@ -600,7 +600,7 @@ describe('sign-in', () => {
     expect(error).toMatchObject({ status: 401 })
   })
 
-  it("sends the session's CSRF token with every write, and stops after signing out", async () => {
+  it("[FE_5_2] sends the session's CSRF token with every write, and stops after signing out", async () => {
     const responses = [
       jsonApiResponse(200, userDocument({ csrfToken: 'csrf-1' })),
       jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
@@ -621,7 +621,18 @@ describe('sign-in', () => {
     expect(csrfOf(3)).toBeNull()
   })
 
-  it("names the chosen partner in every request of a partner's client, which shares the session", async () => {
+  it('[FE_5_2] signs out with the CSRF token, accepting the empty 204 answer', async () => {
+    const { api, fetch } = clientReturning(new Response(null, { status: 204 }))
+
+    await expect(api.signOut('csrf-1')).resolves.toBeUndefined()
+
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/sessions/current')
+    expect(init?.method).toBe('DELETE')
+    expect(new Headers(init?.headers).get('X-CSRF-Token')).toBe('csrf-1')
+  })
+
+  it("[FE_6_4] names the chosen partner in every request of a partner's client, which shares the session", async () => {
     const responses = [
       jsonApiResponse(200, userDocument({ csrfToken: 'csrf-1' })),
       jsonApiResponse(201, { data: adaResource, included: [adaWallet, adaAccount] }),
@@ -641,21 +652,10 @@ describe('sign-in', () => {
     expect(headerOf(1, 'X-CSRF-Token')).toBe('csrf-1')
     expect(headerOf(2, 'X-Partner-Id')).toBeNull()
   })
-
-  it('signs out with the CSRF token, accepting the empty 204 answer', async () => {
-    const { api, fetch } = clientReturning(new Response(null, { status: 204 }))
-
-    await expect(api.signOut('csrf-1')).resolves.toBeUndefined()
-
-    const [url, init] = fetch.mock.calls[0]!
-    expect(url).toBe('http://api.test/api/v1/sessions/current')
-    expect(init?.method).toBe('DELETE')
-    expect(new Headers(init?.headers).get('X-CSRF-Token')).toBe('csrf-1')
-  })
 })
 
 describe('listPrograms', () => {
-  it("requests the partner's programs in the page given, and parses them", async () => {
+  it("[FE_11_5] requests the partner's programs in the page given, and parses them", async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [{ type: 'programs', id: 'p-1', attributes: { name: 'Acme Points', currency: 'ACME' } }],
@@ -693,7 +693,48 @@ const keyResource = {
 }
 
 describe('API keys', () => {
-  it("lists the partner's keys", async () => {
+  it('[FE_5_5] creates a key and reads its secret', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(201, {
+        data: { ...keyResource, attributes: { ...keyResource.attributes, key: 'le_live_abc_s3cr3t' } },
+      }),
+    )
+
+    await expect(api.createApiKey('Shop')).resolves.toMatchObject({ id: 'k-1', key: 'le_live_abc_s3cr3t' })
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/api-keys')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(init?.body as string)).toEqual({
+      data: { type: 'apiKeys', attributes: { name: 'Shop' } },
+    })
+  })
+
+  it('[FE_5_5] revokes a key and reads when', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, {
+        data: {
+          ...keyResource,
+          attributes: { ...keyResource.attributes, revokedAt: '2026-12-05T12:00:00Z' },
+        },
+      }),
+    )
+
+    await expect(api.revokeApiKey('k-1')).resolves.toMatchObject({ revokedAt: '2026-12-05T12:00:00Z' })
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/api-keys/k-1')
+    expect(init?.method).toBe('DELETE')
+  })
+
+  it('[FE_8_15] deletes a revoked key for good, archiving it, and reads nothing back', async () => {
+    const { api, fetch } = clientReturning(new Response(null, { status: 204 }))
+
+    await expect(api.archiveApiKey('k-1')).resolves.toBeUndefined()
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/api-keys/k-1/archival')
+    expect(init?.method).toBe('POST')
+  })
+
+  it("[FE_11_2] lists the partner's keys", async () => {
     const { api, fetch } = clientReturning(jsonApiResponse(200, { data: [keyResource] }))
 
     await expect(api.listApiKeys()).resolves.toEqual([
@@ -710,23 +751,7 @@ describe('API keys', () => {
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/api-keys')
   })
 
-  it('creates a key and reads its secret', async () => {
-    const { api, fetch } = clientReturning(
-      jsonApiResponse(201, {
-        data: { ...keyResource, attributes: { ...keyResource.attributes, key: 'le_live_abc_s3cr3t' } },
-      }),
-    )
-
-    await expect(api.createApiKey('Shop')).resolves.toMatchObject({ id: 'k-1', key: 'le_live_abc_s3cr3t' })
-    const [url, init] = fetch.mock.calls[0]!
-    expect(url).toBe('http://api.test/api/v1/api-keys')
-    expect(init?.method).toBe('POST')
-    expect(JSON.parse(init?.body as string)).toEqual({
-      data: { type: 'apiKeys', attributes: { name: 'Shop' } },
-    })
-  })
-
-  it('creates a key limited to address ranges', async () => {
+  it('[FE_11_2] creates a key limited to address ranges', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(201, {
         data: { ...keyResource, attributes: { ...keyResource.attributes, key: 'le_live_abc_s3cr3t' } },
@@ -741,7 +766,7 @@ describe('API keys', () => {
     })
   })
 
-  it("replaces a key's address ranges", async () => {
+  it("[FE_11_2] replaces a key's address ranges", async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: { ...keyResource, attributes: { ...keyResource.attributes, allowedIps: [] } },
@@ -756,35 +781,10 @@ describe('API keys', () => {
       data: { type: 'apiKeys', id: 'k-1', attributes: { allowedIps: [] } },
     })
   })
-
-  it('deletes a revoked key for good, archiving it, and reads nothing back', async () => {
-    const { api, fetch } = clientReturning(new Response(null, { status: 204 }))
-
-    await expect(api.archiveApiKey('k-1')).resolves.toBeUndefined()
-    const [url, init] = fetch.mock.calls[0]!
-    expect(url).toBe('http://api.test/api/v1/api-keys/k-1/archival')
-    expect(init?.method).toBe('POST')
-  })
-
-  it('revokes a key and reads when', async () => {
-    const { api, fetch } = clientReturning(
-      jsonApiResponse(200, {
-        data: {
-          ...keyResource,
-          attributes: { ...keyResource.attributes, revokedAt: '2026-12-05T12:00:00Z' },
-        },
-      }),
-    )
-
-    await expect(api.revokeApiKey('k-1')).resolves.toMatchObject({ revokedAt: '2026-12-05T12:00:00Z' })
-    const [url, init] = fetch.mock.calls[0]!
-    expect(url).toBe('http://api.test/api/v1/api-keys/k-1')
-    expect(init?.method).toBe('DELETE')
-  })
 })
 
 describe('listTransactions', () => {
-  it("requests a page of the partner's transactions and parses each with its member's customer reference and name", async () => {
+  it("[FE_7_16] requests a page of the partner's transactions and parses each with its member's customer reference and name", async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [earnResource],
@@ -820,7 +820,7 @@ describe('listTransactions', () => {
 })
 
 describe('getActivity', () => {
-  it("parses the partner's number of members and totals per program", async () => {
+  it("[FE_7_15] parses the partner's number of members and totals per program", async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: {
@@ -874,7 +874,7 @@ const onePage = (path: string) => ({
 })
 
 describe('operator views', () => {
-  it('lists every partner with its programs and number of members', async () => {
+  it('[FE_6_1] lists every partner with its programs and number of members', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [acmePartner],
@@ -899,24 +899,7 @@ describe('operator views', () => {
     ])
   })
 
-  it('onboards a partner, leaving out the optional attributes that are empty', async () => {
-    const { api, fetch } = clientReturning(
-      jsonApiResponse(201, { data: acmePartner, included: [acmeProgram] }),
-    )
-
-    await expect(
-      api.onboardPartner({ name: 'Acme', programName: '', currency: 'ACME', userEmail: 'grace@acme.com' }),
-    ).resolves.toMatchObject({ id: 'p-1', programs: [{ currency: 'ACME' }] })
-
-    const [url, init] = fetch.mock.calls[0]!
-    expect(url).toBe('http://api.test/api/v1/operator/partners')
-    expect(init?.method).toBe('POST')
-    expect(JSON.parse(init?.body as string)).toEqual({
-      data: { type: 'partners', attributes: { name: 'Acme', currency: 'ACME', userEmail: 'grace@acme.com' } },
-    })
-  })
-
-  it('fetches any partner by id', async () => {
+  it('[FE_6_1] fetches any partner by id', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, { data: acmePartner, included: [acmeProgram] }),
     )
@@ -925,7 +908,7 @@ describe('operator views', () => {
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/operator/partners/p%2F1')
   })
 
-  it('lists every member with their enrolments and balances in every program', async () => {
+  it('[FE_6_1] lists every member with their enrolments and balances in every program', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [operatorAda],
@@ -948,7 +931,47 @@ describe('operator views', () => {
     ])
   })
 
-  it('filters members by a part of their email and by a partner, a page at a time', async () => {
+  it('[FE_6_1] fetches any member by id', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(200, { data: operatorAda, included: [adaWallet, adaAccount] }),
+    )
+
+    await expect(api.getAnyMember('m-1')).resolves.toMatchObject({ email: 'ada@example.com' })
+    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/operator/members/m-1')
+  })
+
+  it('[FE_6_2] turns an unknown partner into an ApiError 404', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(404, { errors: [{ status: '404', code: 'not_found', title: 'Not Found' }] }),
+    )
+
+    await expect(api.getAnyPartner('p-9')).rejects.toMatchObject({ name: 'ApiError', status: 404 })
+  })
+
+  it('[FE_6_2] rejects a partner whose program is not included with a ResponseFormatError', async () => {
+    const { api } = clientReturning(jsonApiResponse(200, { data: acmePartner, included: [] }))
+
+    await expect(api.getAnyPartner('p-1')).rejects.toBeInstanceOf(ResponseFormatError)
+  })
+
+  it('[FE_6_3] onboards a partner, leaving out the optional attributes that are empty', async () => {
+    const { api, fetch } = clientReturning(
+      jsonApiResponse(201, { data: acmePartner, included: [acmeProgram] }),
+    )
+
+    await expect(
+      api.onboardPartner({ name: 'Acme', programName: '', currency: 'ACME', userEmail: 'grace@acme.com' }),
+    ).resolves.toMatchObject({ id: 'p-1', programs: [{ currency: 'ACME' }] })
+
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('http://api.test/api/v1/operator/partners')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(init?.body as string)).toEqual({
+      data: { type: 'partners', attributes: { name: 'Acme', currency: 'ACME', userEmail: 'grace@acme.com' } },
+    })
+  })
+
+  it('[FE_7_14] filters members by a part of their email and by a partner, a page at a time', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [operatorAda],
@@ -964,33 +987,10 @@ describe('operator views', () => {
       'http://api.test/api/v1/operator/members?page%5Bnumber%5D=2&page%5Bsize%5D=10&filter%5Bemail%5D=ada%2B1%40&filter%5Bpartner%5D=p-1',
     )
   })
-
-  it('fetches any member by id', async () => {
-    const { api, fetch } = clientReturning(
-      jsonApiResponse(200, { data: operatorAda, included: [adaWallet, adaAccount] }),
-    )
-
-    await expect(api.getAnyMember('m-1')).resolves.toMatchObject({ email: 'ada@example.com' })
-    expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/operator/members/m-1')
-  })
-
-  it('turns an unknown partner into an ApiError 404', async () => {
-    const { api } = clientReturning(
-      jsonApiResponse(404, { errors: [{ status: '404', code: 'not_found', title: 'Not Found' }] }),
-    )
-
-    await expect(api.getAnyPartner('p-9')).rejects.toMatchObject({ name: 'ApiError', status: 404 })
-  })
-
-  it('rejects a partner whose program is not included with a ResponseFormatError', async () => {
-    const { api } = clientReturning(jsonApiResponse(200, { data: acmePartner, included: [] }))
-
-    await expect(api.getAnyPartner('p-1')).rejects.toBeInstanceOf(ResponseFormatError)
-  })
 })
 
 describe('getPlatformSummary', () => {
-  it("parses the platform's counts and each program's totals with its partner", async () => {
+  it("[FE_6_5] parses the platform's counts and each program's totals with its partner", async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: {
@@ -1034,7 +1034,7 @@ describe('getPlatformSummary', () => {
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/operator/summary')
   })
 
-  it('rejects a document of another type with a ResponseFormatError', async () => {
+  it('[FE_6_5] rejects a document of another type with a ResponseFormatError', async () => {
     const { api } = clientReturning(
       jsonApiResponse(200, { data: { type: 'activities', id: 'platform', attributes: {} } }),
     )
@@ -1044,7 +1044,7 @@ describe('getPlatformSummary', () => {
 })
 
 describe('getReconciliation', () => {
-  it('parses whether the ledger reconciles and each discrepancy with its subject', async () => {
+  it('[FE_6_7] parses whether the ledger reconciles and each discrepancy with its subject', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: {
@@ -1096,7 +1096,7 @@ describe('getReconciliation', () => {
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/operator/reconciliation')
   })
 
-  it('rejects an unknown kind of discrepancy with a ResponseFormatError', async () => {
+  it('[FE_6_7] rejects an unknown kind of discrepancy with a ResponseFormatError', async () => {
     const { api } = clientReturning(
       jsonApiResponse(200, {
         data: {
@@ -1141,134 +1141,19 @@ describe('listAuditEntries', () => {
     },
   }
 
-  it('parses a sign-in with a demo link, by its operator', async () => {
+  it('[FE_6_8] rejects an unknown action with a ResponseFormatError', async () => {
     const { api } = clientReturning(
       jsonApiResponse(200, {
-        data: [
-          {
-            ...entry,
-            attributes: {
-              ...entry.attributes,
-              action: 'signed_in_with_demo_link',
-              partner: null,
-              subject: { type: 'users', id: 'x-1' },
-              details: { email: 'demo@example.com' },
-            },
-          },
-        ],
+        data: [{ ...entry, attributes: { ...entry.attributes, action: 'other' } }],
         links: { first: null, prev: null, next: null, last: null },
         meta: { total: 1 },
       }),
     )
 
-    const page = await api.listAuditEntries({ number: 1, size: 20 }, undefined)
-
-    expect(page.items[0]).toMatchObject({
-      action: 'signed_in_with_demo_link',
-      details: { email: 'demo@example.com' },
-    })
+    await expect(api.listAuditEntries()).rejects.toBeInstanceOf(ResponseFormatError)
   })
 
-  it("parses the webhooks' actions, with their subjects and details", async () => {
-    const webhookEntry = (id: string, action: string, type: string, details: object) => ({
-      ...entry,
-      id,
-      attributes: { ...entry.attributes, action, subject: { type, id: `s-${id}` }, details },
-    })
-    const { api } = clientReturning(
-      jsonApiResponse(200, {
-        data: [
-          webhookEntry('e-1', 'webhook_endpoint_set', 'webhookEndpoints', {
-            url: 'https://acme.test/hooks',
-            enabled: false,
-          }),
-          webhookEntry('e-2', 'webhook_secret_rotated', 'webhookEndpoints', {
-            url: 'https://acme.test/hooks',
-          }),
-          webhookEntry('e-3', 'webhook_event_redelivered', 'webhookEvents', { eventId: 'evt_1' }),
-        ],
-        links: { first: null, prev: null, next: null, last: null },
-        meta: { total: 3 },
-      }),
-    )
-
-    const page = await api.listAuditEntries({ number: 1, size: 20 }, undefined)
-
-    expect(page.items.map(({ action, subject, details }) => ({ action, subject, details }))).toEqual([
-      {
-        action: 'webhook_endpoint_set',
-        subject: { type: 'webhookEndpoints', id: 's-e-1' },
-        details: { url: 'https://acme.test/hooks', enabled: false },
-      },
-      {
-        action: 'webhook_secret_rotated',
-        subject: { type: 'webhookEndpoints', id: 's-e-2' },
-        details: { url: 'https://acme.test/hooks' },
-      },
-      {
-        action: 'webhook_event_redelivered',
-        subject: { type: 'webhookEvents', id: 's-e-3' },
-        details: { eventId: 'evt_1' },
-      },
-    ])
-  })
-
-  it("parses the change of an API key's addresses", async () => {
-    const { api } = clientReturning(
-      jsonApiResponse(200, {
-        data: [
-          {
-            ...entry,
-            attributes: {
-              ...entry.attributes,
-              action: 'api_key_allowed_ips_set',
-              subject: { type: 'apiKeys', id: 'k-1' },
-              details: { name: 'Shop', allowedIps: ['203.0.113.0/24'] },
-            },
-          },
-        ],
-        links: { first: null, prev: null, next: null, last: null },
-        meta: { total: 1 },
-      }),
-    )
-
-    const page = await api.listAuditEntries({ number: 1, size: 20 }, undefined)
-
-    expect(page.items[0]).toMatchObject({
-      action: 'api_key_allowed_ips_set',
-      details: { name: 'Shop', allowedIps: ['203.0.113.0/24'] },
-    })
-  })
-
-  it("parses an import's upload and its rows", async () => {
-    const { api } = clientReturning(
-      jsonApiResponse(200, {
-        data: [
-          {
-            ...entry,
-            attributes: {
-              ...entry.attributes,
-              action: 'import_created',
-              subject: { type: 'imports', id: 'i-1' },
-              details: { totalRows: 12 },
-            },
-          },
-        ],
-        links: { first: null, prev: null, next: null, last: null },
-        meta: { total: 1 },
-      }),
-    )
-
-    const page = await api.listAuditEntries({ number: 1, size: 20 }, undefined)
-
-    expect(page.items[0]).toMatchObject({
-      action: 'import_created',
-      subject: { type: 'imports', id: 'i-1' },
-      details: { totalRows: 12 },
-    })
-  })
-
-  it('parses a page of entries, sending the page and the partner filter', async () => {
+  it('[FE_6_10] parses a page of entries, sending the page and the partner filter', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [entry, { ...entry, id: 'e-2', attributes: { ...entry.attributes, partner: null } }],
@@ -1315,19 +1200,7 @@ describe('listAuditEntries', () => {
     )
   })
 
-  it('rejects an unknown action with a ResponseFormatError', async () => {
-    const { api } = clientReturning(
-      jsonApiResponse(200, {
-        data: [{ ...entry, attributes: { ...entry.attributes, action: 'other' } }],
-        links: { first: null, prev: null, next: null, last: null },
-        meta: { total: 1 },
-      }),
-    )
-
-    await expect(api.listAuditEntries()).rejects.toBeInstanceOf(ResponseFormatError)
-  })
-
-  it('reads an entry recorded before its details as having none', async () => {
+  it('[FE_6_10] reads an entry recorded before its details as having none', async () => {
     const { attributes } = entry
     const { details: _details, ...withoutDetails } = attributes
     const { api } = clientReturning(
@@ -1343,7 +1216,7 @@ describe('listAuditEntries', () => {
     expect(page.items[0]!.details).toEqual({})
   })
 
-  it("reads a colleague's invitation, with the invited user's email", async () => {
+  it("[FE_6_11] reads a colleague's invitation, with the invited user's email", async () => {
     const invitation = {
       ...entry,
       attributes: {
@@ -1370,12 +1243,139 @@ describe('listAuditEntries', () => {
       details: { email: 'lin@acme.com' },
     })
   })
+
+  it("[FE_8_8] parses the webhooks' actions, with their subjects and details", async () => {
+    const webhookEntry = (id: string, action: string, type: string, details: object) => ({
+      ...entry,
+      id,
+      attributes: { ...entry.attributes, action, subject: { type, id: `s-${id}` }, details },
+    })
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: [
+          webhookEntry('e-1', 'webhook_endpoint_set', 'webhookEndpoints', {
+            url: 'https://acme.test/hooks',
+            enabled: false,
+          }),
+          webhookEntry('e-2', 'webhook_secret_rotated', 'webhookEndpoints', {
+            url: 'https://acme.test/hooks',
+          }),
+          webhookEntry('e-3', 'webhook_event_redelivered', 'webhookEvents', { eventId: 'evt_1' }),
+        ],
+        links: { first: null, prev: null, next: null, last: null },
+        meta: { total: 3 },
+      }),
+    )
+
+    const page = await api.listAuditEntries({ number: 1, size: 20 }, undefined)
+
+    expect(page.items.map(({ action, subject, details }) => ({ action, subject, details }))).toEqual([
+      {
+        action: 'webhook_endpoint_set',
+        subject: { type: 'webhookEndpoints', id: 's-e-1' },
+        details: { url: 'https://acme.test/hooks', enabled: false },
+      },
+      {
+        action: 'webhook_secret_rotated',
+        subject: { type: 'webhookEndpoints', id: 's-e-2' },
+        details: { url: 'https://acme.test/hooks' },
+      },
+      {
+        action: 'webhook_event_redelivered',
+        subject: { type: 'webhookEvents', id: 's-e-3' },
+        details: { eventId: 'evt_1' },
+      },
+    ])
+  })
+
+  it('[FE_8_19] parses a sign-in with a demo link, by its operator', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: [
+          {
+            ...entry,
+            attributes: {
+              ...entry.attributes,
+              action: 'signed_in_with_demo_link',
+              partner: null,
+              subject: { type: 'users', id: 'x-1' },
+              details: { email: 'demo@example.com' },
+            },
+          },
+        ],
+        links: { first: null, prev: null, next: null, last: null },
+        meta: { total: 1 },
+      }),
+    )
+
+    const page = await api.listAuditEntries({ number: 1, size: 20 }, undefined)
+
+    expect(page.items[0]).toMatchObject({
+      action: 'signed_in_with_demo_link',
+      details: { email: 'demo@example.com' },
+    })
+  })
+
+  it("[FE_10_1] parses an import's upload and its rows", async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: [
+          {
+            ...entry,
+            attributes: {
+              ...entry.attributes,
+              action: 'import_created',
+              subject: { type: 'imports', id: 'i-1' },
+              details: { totalRows: 12 },
+            },
+          },
+        ],
+        links: { first: null, prev: null, next: null, last: null },
+        meta: { total: 1 },
+      }),
+    )
+
+    const page = await api.listAuditEntries({ number: 1, size: 20 }, undefined)
+
+    expect(page.items[0]).toMatchObject({
+      action: 'import_created',
+      subject: { type: 'imports', id: 'i-1' },
+      details: { totalRows: 12 },
+    })
+  })
+
+  it("[FE_11_2] parses the change of an API key's addresses", async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: [
+          {
+            ...entry,
+            attributes: {
+              ...entry.attributes,
+              action: 'api_key_allowed_ips_set',
+              subject: { type: 'apiKeys', id: 'k-1' },
+              details: { name: 'Shop', allowedIps: ['203.0.113.0/24'] },
+            },
+          },
+        ],
+        links: { first: null, prev: null, next: null, last: null },
+        meta: { total: 1 },
+      }),
+    )
+
+    const page = await api.listAuditEntries({ number: 1, size: 20 }, undefined)
+
+    expect(page.items[0]).toMatchObject({
+      action: 'api_key_allowed_ips_set',
+      details: { name: 'Shop', allowedIps: ['203.0.113.0/24'] },
+    })
+  })
 })
 
 describe("the partner's users", () => {
   const lin = { type: 'users', id: 'u-2', attributes: { email: 'lin@acme.com', roles: ['partner_user'] } }
 
-  it("lists the partner's users", async () => {
+  it("[FE_6_12] lists the partner's users", async () => {
     const { api, fetch } = clientReturning(jsonApiResponse(200, { data: [lin] }))
 
     await expect(api.listPartnerUsers()).resolves.toEqual([
@@ -1384,7 +1384,7 @@ describe("the partner's users", () => {
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/users')
   })
 
-  it('invites a colleague by email', async () => {
+  it('[FE_6_12] invites a colleague by email', async () => {
     const { api, fetch } = clientReturning(jsonApiResponse(201, { data: lin }))
 
     await expect(api.inviteUser('lin@acme.com')).resolves.toEqual({
@@ -1420,14 +1420,14 @@ describe('operators', () => {
     insertedAt: '2026-12-07T09:00:00Z',
   }
 
-  it('lists the operators with their status', async () => {
+  it('[FE_8_18] lists the operators with their status', async () => {
     const { api, fetch } = clientReturning(jsonApiResponse(200, { data: [grace] }))
 
     await expect(api.listOperators()).resolves.toEqual([parsed])
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/operator/operators')
   })
 
-  it('rejects an operator of an unknown status', async () => {
+  it('[FE_8_18] rejects an operator of an unknown status', async () => {
     const { api } = clientReturning(
       jsonApiResponse(200, { data: [{ ...grace, attributes: { ...grace.attributes, status: 'gone' } }] }),
     )
@@ -1435,7 +1435,7 @@ describe('operators', () => {
     await expect(api.listOperators()).rejects.toThrow('operator status')
   })
 
-  it('invites an operator by email', async () => {
+  it('[FE_8_18] invites an operator by email', async () => {
     const { api, fetch } = clientReturning(jsonApiResponse(201, { data: grace }))
 
     await expect(api.inviteOperator('grace@example.com')).resolves.toEqual(parsed)
@@ -1447,7 +1447,7 @@ describe('operators', () => {
     })
   })
 
-  it('revokes an operator and reads nothing back', async () => {
+  it('[FE_8_18] revokes an operator and reads nothing back', async () => {
     const { api, fetch } = clientReturning(new Response(null, { status: 204 }))
 
     await expect(api.revokeOperator('op-2')).resolves.toBeUndefined()
@@ -1484,7 +1484,7 @@ const eventResource = {
 }
 
 describe('webhooks', () => {
-  it("reads the partner's endpoint, without a secret", async () => {
+  it("[FE_8_1] reads the partner's endpoint, without a secret", async () => {
     const { api, fetch } = clientReturning(jsonApiResponse(200, { data: endpointResource }))
 
     const endpoint = await api.getWebhookEndpoint()
@@ -1493,7 +1493,7 @@ describe('webhooks', () => {
     expect(endpoint).toEqual({ ...endpointResource.attributes, id: 'p-1', secret: null })
   })
 
-  it('sets the endpoint with a PUT of its attributes', async () => {
+  it('[FE_8_1] sets the endpoint with a PUT of its attributes', async () => {
     const { api, fetch } = clientReturning(jsonApiResponse(200, { data: endpointResource }))
 
     await api.putWebhookEndpoint({ url: 'https://shop.example/hooks', demoReceiver: false })
@@ -1508,7 +1508,7 @@ describe('webhooks', () => {
     })
   })
 
-  it('rotates the secret and returns the new one, shown once', async () => {
+  it('[FE_8_1] rotates the secret and returns the new one, shown once', async () => {
     const withSecret = {
       ...endpointResource,
       attributes: { ...endpointResource.attributes, secret: 'whsec_new' },
@@ -1522,19 +1522,7 @@ describe('webhooks', () => {
     expect(endpoint.secret).toBe('whsec_new')
   })
 
-  it('reads the event of the end of an import, without a transaction', async () => {
-    const attributes = {
-      ...eventResource.attributes,
-      eventType: 'import.completed',
-      transactionId: null,
-      importId: 'i-1',
-    }
-    const { api } = clientReturning(jsonApiResponse(202, { data: { ...eventResource, attributes } }))
-
-    expect(await api.redeliverWebhookEvent('evt_1')).toEqual({ ...attributes, id: 'evt_1' })
-  })
-
-  it('lists the events a page at a time', async () => {
+  it('[FE_8_1] lists the events a page at a time', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [eventResource],
@@ -1556,7 +1544,7 @@ describe('webhooks', () => {
     expect(events.items).toEqual([{ ...eventResource.attributes, id: 'evt_1' }])
   })
 
-  it('shows an event with its payload and attempts, and redelivers it', async () => {
+  it('[FE_8_1] shows an event with its payload and attempts, and redelivers it', async () => {
     const attempt = {
       number: 1,
       url: 'https://shop.example/hooks',
@@ -1581,7 +1569,7 @@ describe('webhooks', () => {
     expect(fetch.mock.calls[1]?.[1]?.method).toBe('POST')
   })
 
-  it('lists what the demo receiver received for the partner, for an operator too', async () => {
+  it('[FE_8_7] lists what the demo receiver received for the partner, for an operator too', async () => {
     const attributes = {
       webhookId: 'evt_1',
       eventType: 'transaction.earned',
@@ -1600,10 +1588,22 @@ describe('webhooks', () => {
     await api.forPartner('p-1').listDemoDeliveries()
     expect(new Headers(fetch.mock.calls[1]?.[1]?.headers).get('X-Partner-Id')).toBe('p-1')
   })
+
+  it('[FE_10_3] reads the event of the end of an import, without a transaction', async () => {
+    const attributes = {
+      ...eventResource.attributes,
+      eventType: 'import.completed',
+      transactionId: null,
+      importId: 'i-1',
+    }
+    const { api } = clientReturning(jsonApiResponse(202, { data: { ...eventResource, attributes } }))
+
+    expect(await api.redeliverWebhookEvent('evt_1')).toEqual({ ...attributes, id: 'evt_1' })
+  })
 })
 
 describe("the member's own wallet", () => {
-  it("requests the signed-in member's balances, naming no member, and parses them", async () => {
+  it("[FE_9_2] requests the signed-in member's balances, naming no member, and parses them", async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [
@@ -1623,7 +1623,7 @@ describe("the member's own wallet", () => {
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/me/wallets')
   })
 
-  it("requests a page of the signed-in member's movements and parses them", async () => {
+  it("[FE_9_2] requests a page of the signed-in member's movements and parses them", async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [
@@ -1672,7 +1672,7 @@ describe("the member's own wallet", () => {
     ])
   })
 
-  it('rejects a movement of an unknown kind', async () => {
+  it('[FE_9_2] rejects a movement of an unknown kind', async () => {
     const { api } = clientReturning(
       jsonApiResponse(200, {
         data: [{ type: 'memberMovements', id: 't-1', attributes: { kind: 'gift' } }],
@@ -1686,7 +1686,7 @@ describe("the member's own wallet", () => {
 })
 
 describe("the member's other emails", () => {
-  it('sends another email of the member to /me/emails', async () => {
+  it('[FE_9_3] sends another email of the member to /me/emails', async () => {
     const { api, fetch } = clientReturning(jsonApiResponse(202, { meta: { message: 'sent' } }))
 
     await api.addOwnEmail('ada@work.example')
@@ -1699,7 +1699,7 @@ describe("the member's other emails", () => {
     })
   })
 
-  it("sends a verification link's token to /email-verifications", async () => {
+  it("[FE_9_3] sends a verification link's token to /email-verifications", async () => {
     const { api, fetch } = clientReturning(new Response(null, { status: 204 }))
 
     await api.verifyEmail('secret-1')
@@ -1727,7 +1727,7 @@ describe('imports', () => {
   }
   const parsed = { id: 'i-1', ...importResource.attributes }
 
-  it('uploads a file as it is, as JSON Lines, for the partner an operator acts for', async () => {
+  it('[FE_10_1] uploads a file as it is, as JSON Lines, for the partner an operator acts for', async () => {
     const { api, fetch } = clientReturning(jsonApiResponse(202, { data: importResource }))
     const file = new File(['{"record":"customer"}'], 'customers.jsonl')
 
@@ -1743,7 +1743,7 @@ describe('imports', () => {
     expect(headers.get('X-Partner-Id')).toBe('p-1')
   })
 
-  it('lists a page of imports', async () => {
+  it('[FE_10_1] lists a page of imports', async () => {
     const { api, fetch } = clientReturning(
       jsonApiResponse(200, {
         data: [importResource],
@@ -1760,14 +1760,24 @@ describe('imports', () => {
     )
   })
 
-  it('shows an import', async () => {
+  it('[FE_10_1] rejects an import of an unknown status', async () => {
+    const { api } = clientReturning(
+      jsonApiResponse(202, {
+        data: { ...importResource, attributes: { ...importResource.attributes, status: 'lost' } },
+      }),
+    )
+
+    await expect(api.uploadImport(new File([''], 'x.jsonl'))).rejects.toBeInstanceOf(ResponseFormatError)
+  })
+
+  it('[FE_10_2] shows an import', async () => {
     const { api, fetch } = clientReturning(jsonApiResponse(200, { data: importResource }))
 
     await expect(api.getImport('i/1')).resolves.toEqual(parsed)
     expect(fetch.mock.calls[0]![0]).toBe('http://api.test/api/v1/imports/i%2F1')
   })
 
-  it("lists a page of an import's rows, of a status", async () => {
+  it("[FE_10_2] lists a page of an import's rows, of a status", async () => {
     const customer = {
       line: 1,
       record: 'customer',
@@ -1806,15 +1816,5 @@ describe('imports', () => {
     expect(decodeURIComponent(fetch.mock.calls[0]![0] as string)).toBe(
       'http://api.test/api/v1/imports/i-1/rows?page[number]=2&page[size]=10&filter[status]=failed',
     )
-  })
-
-  it('rejects an import of an unknown status', async () => {
-    const { api } = clientReturning(
-      jsonApiResponse(202, {
-        data: { ...importResource, attributes: { ...importResource.attributes, status: 'lost' } },
-      }),
-    )
-
-    await expect(api.uploadImport(new File([''], 'x.jsonl'))).rejects.toBeInstanceOf(ResponseFormatError)
   })
 })

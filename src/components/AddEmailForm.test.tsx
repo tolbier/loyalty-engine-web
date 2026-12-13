@@ -17,20 +17,7 @@ async function add(user: ReturnType<typeof userEvent.setup>, email: string) {
 }
 
 describe('AddEmailForm', () => {
-  it('sends the trimmed email and says a link was sent to it', async () => {
-    const addOwnEmail = vi.fn(() => Promise.resolve())
-    const { user } = setup(addOwnEmail)
-
-    await add(user, ' ada@work.example ')
-
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'We sent a link to ada@work.example. Open it to add its points to your wallet. It works once, for a limited time.',
-    )
-    expect(addOwnEmail).toHaveBeenCalledWith('ada@work.example')
-    expect(screen.getByLabelText('Email')).toHaveValue('')
-  })
-
-  it('requires an email without asking the API', async () => {
+  it('[FE_9_3] requires an email without asking the API', async () => {
     const addOwnEmail = vi.fn(() => Promise.resolve())
     const { user } = setup(addOwnEmail)
 
@@ -41,7 +28,7 @@ describe('AddEmailForm', () => {
     expect(addOwnEmail).not.toHaveBeenCalled()
   })
 
-  it("shows the API's error on the email field", async () => {
+  it("[FE_9_3] shows the API's error on the email field", async () => {
     const error = new ApiError(422, [
       {
         status: 422,
@@ -59,7 +46,7 @@ describe('AddEmailForm', () => {
     expect(screen.getByLabelText('Email')).toHaveAttribute('aria-describedby', 'add-email-error')
   })
 
-  it('says to wait when too many links were requested', async () => {
+  it('[FE_9_3] says to wait when too many links were requested', async () => {
     const error = new ApiError(429, [{ status: 429, code: 'too_many_requests', title: 'Too Many Requests' }])
     const { user } = setup(() => Promise.reject(error))
 
@@ -68,5 +55,18 @@ describe('AddEmailForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Too many links were requested. Try again later.',
     )
+  })
+
+  it('[FE_11_4] sends the trimmed email and says a link was sent to it', async () => {
+    const addOwnEmail = vi.fn(() => Promise.resolve())
+    const { user } = setup(addOwnEmail)
+
+    await add(user, ' ada@work.example ')
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'We sent a link to ada@work.example. Open it to add its points to your wallet. It works once, for a limited time.',
+    )
+    expect(addOwnEmail).toHaveBeenCalledWith('ada@work.example')
+    expect(screen.getByLabelText('Email')).toHaveValue('')
   })
 })

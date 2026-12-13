@@ -3,17 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { PageLayout } from './PageLayout.tsx'
 
 describe('PageLayout', () => {
-  it('puts the page in the body, and its widgets in a side column before it', () => {
-    const { container } = render(<PageLayout side={<p>Widget</p>}>Body</PageLayout>)
+  it('[FE_7_10] has no side column without widgets', () => {
+    const { container } = render(<PageLayout side={null}>Body</PageLayout>)
 
-    const body = container.querySelector('.page__body')
-    const side = container.querySelector('.page__side')
-    expect(body).toHaveTextContent('Body')
-    expect(side).toContainElement(screen.getByText('Widget'))
-    expect(side?.nextElementSibling).toBe(body)
+    expect(container).toHaveTextContent('Body')
+    expect(container.querySelector('.page__side')).not.toBeInTheDocument()
   })
 
-  it('puts the lead before the side column and the body', () => {
+  it('[FE_7_18] puts the lead before the side column and the body', () => {
     const { container } = render(
       <PageLayout lead={<p>Lead</p>} side={<p>Widget</p>}>
         Body
@@ -25,7 +22,7 @@ describe('PageLayout', () => {
     expect(lead?.nextElementSibling).toHaveClass('page__side')
   })
 
-  it('keeps the lead before the body without widgets', () => {
+  it('[FE_7_18] keeps the lead before the body without widgets', () => {
     const { container } = render(
       <PageLayout lead={<p>Lead</p>} side={null}>
         Body
@@ -35,10 +32,13 @@ describe('PageLayout', () => {
     expect(container).toHaveTextContent('LeadBody')
   })
 
-  it('has no side column without widgets', () => {
-    const { container } = render(<PageLayout side={null}>Body</PageLayout>)
+  it('[FE_8_9] puts the page in the body, and its widgets in a side column before it', () => {
+    const { container } = render(<PageLayout side={<p>Widget</p>}>Body</PageLayout>)
 
-    expect(container).toHaveTextContent('Body')
-    expect(container.querySelector('.page__side')).not.toBeInTheDocument()
+    const body = container.querySelector('.page__body')
+    const side = container.querySelector('.page__side')
+    expect(body).toHaveTextContent('Body')
+    expect(side).toContainElement(screen.getByText('Widget'))
+    expect(side?.nextElementSibling).toBe(body)
   })
 })

@@ -39,7 +39,7 @@ function setup(
 }
 
 describe('NewApiKey', () => {
-  it('creates a key and shows its secret once, with a warning to store it, keeping it in no cache', async () => {
+  it('[FE_8_13] creates a key and shows its secret once, with a warning to store it, keeping it in no cache', async () => {
     const { user, create, client } = setup()
 
     await user.type(screen.getByLabelText('Name'), ' Till ')
@@ -54,7 +54,58 @@ describe('NewApiKey', () => {
     expect(cachedData(client)).not.toContain('le_live_def_s3cr3t')
   })
 
-  it("shows curl examples of every task of the partner's API, by group, with the new key", async () => {
+  it('[FE_8_13] goes back to the keys once the key is stored', async () => {
+    const { user } = setup()
+
+    await user.type(screen.getByLabelText('Name'), 'Till')
+    await user.click(screen.getByRole('button', { name: 'Create key' }))
+    await user.click(await screen.findByRole('button', { name: 'I have stored it' }))
+
+    expect(await screen.findByText('The keys')).toBeInTheDocument()
+    expect(screen.queryByText('le_live_def_s3cr3t')).not.toBeInTheDocument()
+  })
+
+  it('[FE_8_13] goes back to the keys without creating one', async () => {
+    const { user, create } = setup()
+
+    await user.click(screen.getByRole('link', { name: 'Back to API keys' }))
+
+    expect(await screen.findByText('The keys')).toBeInTheDocument()
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('[FE_8_13] needs a name before sending anything, marked as an error', async () => {
+    const { user, create } = setup()
+
+    await user.click(screen.getByRole('button', { name: 'Create key' }))
+
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Name is required.')
+    expect(screen.getByText('Name is required.')).toHaveClass('field-error')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('[FE_8_13] shows a name the API rejects on its field', async () => {
+    const { user } = setup(() =>
+      Promise.reject(
+        new ApiError(422, [
+          {
+            status: 422,
+            code: 'too_long',
+            title: 'Unprocessable Content',
+            detail: 'name is longer than 100 characters',
+            pointer: '/data/attributes/name',
+          },
+        ]),
+      ),
+    )
+
+    await user.type(screen.getByLabelText('Name'), 'Till')
+    await user.click(screen.getByRole('button', { name: 'Create key' }))
+
+    expect(await screen.findByText('name is longer than 100 characters')).toBeInTheDocument()
+  })
+
+  it("[FE_10_3] shows curl examples of every task of the partner's API, by group, with the new key", async () => {
     const { user } = setup()
 
     await user.type(screen.getByLabelText('Name'), 'Till')
@@ -108,58 +159,7 @@ describe('NewApiKey', () => {
     )
   })
 
-  it('goes back to the keys once the key is stored', async () => {
-    const { user } = setup()
-
-    await user.type(screen.getByLabelText('Name'), 'Till')
-    await user.click(screen.getByRole('button', { name: 'Create key' }))
-    await user.click(await screen.findByRole('button', { name: 'I have stored it' }))
-
-    expect(await screen.findByText('The keys')).toBeInTheDocument()
-    expect(screen.queryByText('le_live_def_s3cr3t')).not.toBeInTheDocument()
-  })
-
-  it('goes back to the keys without creating one', async () => {
-    const { user, create } = setup()
-
-    await user.click(screen.getByRole('link', { name: 'Back to API keys' }))
-
-    expect(await screen.findByText('The keys')).toBeInTheDocument()
-    expect(create).not.toHaveBeenCalled()
-  })
-
-  it('needs a name before sending anything, marked as an error', async () => {
-    const { user, create } = setup()
-
-    await user.click(screen.getByRole('button', { name: 'Create key' }))
-
-    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('Name is required.')
-    expect(screen.getByText('Name is required.')).toHaveClass('field-error')
-    expect(create).not.toHaveBeenCalled()
-  })
-
-  it('shows a name the API rejects on its field', async () => {
-    const { user } = setup(() =>
-      Promise.reject(
-        new ApiError(422, [
-          {
-            status: 422,
-            code: 'too_long',
-            title: 'Unprocessable Content',
-            detail: 'name is longer than 100 characters',
-            pointer: '/data/attributes/name',
-          },
-        ]),
-      ),
-    )
-
-    await user.type(screen.getByLabelText('Name'), 'Till')
-    await user.click(screen.getByRole('button', { name: 'Create key' }))
-
-    expect(await screen.findByText('name is longer than 100 characters')).toBeInTheDocument()
-  })
-
-  it('creates a key limited to the addresses given, one per line or separated by commas', async () => {
+  it('[FE_11_2] creates a key limited to the addresses given, one per line or separated by commas', async () => {
     const { user, create } = setup()
 
     expect(screen.getByLabelText('Allowed addresses')).toHaveAccessibleDescription(
@@ -173,7 +173,7 @@ describe('NewApiKey', () => {
     expect(create).toHaveBeenCalledWith('Till', ['203.0.113.7', '2001:db8::/32'])
   })
 
-  it('shows addresses the API rejects on their field', async () => {
+  it('[FE_11_2] shows addresses the API rejects on their field', async () => {
     const { user } = setup(() =>
       Promise.reject(
         new ApiError(422, [

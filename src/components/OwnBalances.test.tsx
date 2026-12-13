@@ -11,7 +11,7 @@ const accounts: MemberAccount[] = [
 ]
 
 describe('OwnBalances', () => {
-  it("shows the member's balance in every program, with its partner and currency", async () => {
+  it("[FE_9_2] shows the member's balance in every program, with its partner and currency", async () => {
     renderWithQueries(<OwnBalances listOwnAccounts={() => Promise.resolve(accounts)} />)
 
     const table = await screen.findByRole('table', { name: 'Balances' })
@@ -28,14 +28,14 @@ describe('OwnBalances', () => {
     ])
   })
 
-  it('says so when the member has no points yet', async () => {
+  it('[FE_9_2] says so when the member has no points yet', async () => {
     renderWithQueries(<OwnBalances listOwnAccounts={() => Promise.resolve([])} />)
 
     expect(await screen.findByText('No points yet.')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
-  it('says so when the balances cannot be loaded', async () => {
+  it('[FE_9_2] says so when the balances cannot be loaded', async () => {
     renderWithQueries(<OwnBalances listOwnAccounts={() => Promise.reject(new NetworkError())} />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load balances')

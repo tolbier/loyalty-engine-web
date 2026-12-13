@@ -49,23 +49,23 @@ const palettes = {
 
 describe('design tokens', () => {
   for (const [name, palette] of Object.entries(palettes)) {
-    it.each(textPairs)(`meets WCAG AA in the ${name} palette: %s on %s`, (text, background) => {
+    it.each(textPairs)(`[FE_7_1] meets WCAG AA in the ${name} palette: %s on %s`, (text, background) => {
       expect(contrast(palette[text]!, palette[background]!)).toBeGreaterThanOrEqual(4.5)
     })
 
+    it(`[FE_7_1] gives the focus ring 3:1 against the background in the ${name} palette`, () => {
+      expect(contrast(palette['color-focus']!, palette['color-bg']!)).toBeGreaterThanOrEqual(3)
+    })
+
     it.each(['color-bg', 'color-surface'] as const)(
-      `gives the fields' border 3:1 against %s in the ${name} palette`,
+      `[FE_7_3] gives the fields' border 3:1 against %s in the ${name} palette`,
       (background) => {
         expect(contrast(palette['color-field-border']!, palette[background]!)).toBeGreaterThanOrEqual(3)
       },
     )
-
-    it(`gives the focus ring 3:1 against the background in the ${name} palette`, () => {
-      expect(contrast(palette['color-focus']!, palette['color-bg']!)).toBeGreaterThanOrEqual(3)
-    })
   }
 
-  it('uses the dark palette for the system preference unless the user forces light', () => {
+  it('[FE_7_1] uses the dark palette for the system preference unless the user forces light', () => {
     expect(block(':root:not([data-theme="light"])')).toEqual(palettes.dark)
   })
 })

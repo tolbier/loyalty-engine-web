@@ -47,7 +47,7 @@ function setup(listTransactions: (page?: Page) => Promise<Collection<PartnerTran
 }
 
 describe('Transactions', () => {
-  it("lists the requested page of the partner's transactions, newest first, with the points each moved", async () => {
+  it("[FE_7_15] lists the requested page of the partner's transactions, newest first, with the points each moved", async () => {
     const listTransactions = vi.fn(() => Promise.resolve(twoPages))
     setup(listTransactions, { number: 1, size: 2 })
 
@@ -62,7 +62,20 @@ describe('Transactions', () => {
     expect(screen.getAllByText('3 transactions')[0]).toBeInTheDocument()
   })
 
-  it("names each transaction's member by their customer reference and name, in two columns under Member, and opens them", async () => {
+  it('[FE_7_15] says when there are no transactions yet', async () => {
+    setup(() =>
+      Promise.resolve({ items: [], total: 0, pages: { first: null, prev: null, next: null, last: null } }),
+    )
+    expect(await screen.findByText('No transactions yet.')).toBeInTheDocument()
+  })
+
+  it('[FE_7_15] shows an error when the transactions cannot be loaded', async () => {
+    setup(() => Promise.reject(new NetworkError()))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load transactions')
+  })
+
+  it("[FE_7_17] names each transaction's member by their customer reference and name, in two columns under Member, and opens them", async () => {
     const { user, onSelect, onPageChange } = setup(() => Promise.resolve(twoPages))
 
     const table = await screen.findByRole('table', { name: 'Transactions' })
@@ -79,18 +92,5 @@ describe('Transactions', () => {
 
     await user.click(screen.getAllByRole('button', { name: 'Next page' })[0]!)
     expect(onPageChange).toHaveBeenCalledWith({ number: 2, size: 2 })
-  })
-
-  it('says when there are no transactions yet', async () => {
-    setup(() =>
-      Promise.resolve({ items: [], total: 0, pages: { first: null, prev: null, next: null, last: null } }),
-    )
-    expect(await screen.findByText('No transactions yet.')).toBeInTheDocument()
-  })
-
-  it('shows an error when the transactions cannot be loaded', async () => {
-    setup(() => Promise.reject(new NetworkError()))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load transactions')
   })
 })

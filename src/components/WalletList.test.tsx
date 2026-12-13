@@ -40,7 +40,7 @@ const listPrograms = (): Promise<Collection<Program>> =>
   })
 
 describe('WalletList', () => {
-  it('shows that the wallets are loading while the request is pending', () => {
+  it('[FE_7_18] shows that the wallets are loading while the request is pending', () => {
     renderWithQueries(
       <WalletList
         memberId="ada"
@@ -52,7 +52,7 @@ describe('WalletList', () => {
     expect(screen.getByText('Loading wallets…')).toBeInTheDocument()
   })
 
-  it('shows each balance of the wallets by program, or by currency for one it does not know', async () => {
+  it('[FE_7_18] shows each balance of the wallets by program, or by currency for one it does not know', async () => {
     const listMemberWallets = vi.fn(() => Promise.resolve(wallets([w1, w2, beta])))
     renderWithQueries(
       <WalletList memberId="ada" listPrograms={listPrograms} listMemberWallets={listMemberWallets} />,
@@ -77,7 +77,7 @@ describe('WalletList', () => {
     expect(listMemberWallets).toHaveBeenCalledWith('ada', undefined)
   })
 
-  it('shows a message when the member has no wallets', async () => {
+  it('[FE_7_18] shows a message when the member has no wallets', async () => {
     renderWithQueries(
       <WalletList
         memberId="ada"
@@ -89,7 +89,7 @@ describe('WalletList', () => {
     expect(await screen.findByText('This member has no wallets.')).toBeInTheDocument()
   })
 
-  it('shows an error when the wallets cannot be loaded', async () => {
+  it('[FE_7_18] shows an error when the wallets cannot be loaded', async () => {
     renderWithQueries(
       <WalletList
         memberId="ada"
@@ -103,7 +103,7 @@ describe('WalletList', () => {
     ).toBeInTheDocument()
   })
 
-  it('moves between pages of wallets from the API links', async () => {
+  it('[FE_7_18] moves between pages of wallets from the API links', async () => {
     const user = userEvent.setup()
     const listMemberWallets = vi.fn((_memberId: string, page?: Page) =>
       Promise.resolve(

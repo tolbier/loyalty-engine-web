@@ -5,7 +5,7 @@ import { createQueryClient } from '../queries/queryClient.ts'
 import { replaceSession } from './sessionCache.ts'
 
 describe('replaceSession', () => {
-  it('is not undone by a /me sent before it that answers after it', async () => {
+  it('[FE_8_5] is not undone by a /me sent before it that answers after it', async () => {
     const client = createQueryClient()
     let answer: (session: Session | null) => void = () => undefined
     const late = client

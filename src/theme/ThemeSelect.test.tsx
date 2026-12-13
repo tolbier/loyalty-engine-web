@@ -9,7 +9,7 @@ describe('ThemeSelect', () => {
     document.documentElement.removeAttribute('data-theme')
   })
 
-  it('starts on the system theme and lets the user force light or dark', async () => {
+  it('[FE_7_1] starts on the system theme and lets the user force light or dark', async () => {
     const user = userEvent.setup()
     render(<ThemeSelect />)
 
@@ -23,7 +23,7 @@ describe('ThemeSelect', () => {
     expect(document.documentElement).not.toHaveAttribute('data-theme')
   })
 
-  it('shows the theme the user chose before', () => {
+  it('[FE_7_1] shows the theme the user chose before', () => {
     localStorage.setItem('theme', 'light')
     render(<ThemeSelect />)
 

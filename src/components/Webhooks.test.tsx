@@ -148,7 +148,7 @@ function setup({
 const eventsTable = () => screen.findByRole('table', { name: 'Webhook events' })
 
 describe('Webhooks', () => {
-  it('shows the demo receiver as the default endpoint, and what it received', async () => {
+  it('[FE_8_1] shows the demo receiver as the default endpoint, and what it received', async () => {
     setup()
 
     expect(await screen.findByLabelText('Use the demo receiver')).toBeChecked()
@@ -158,7 +158,75 @@ describe('Webhooks', () => {
     expect(within(received).getAllByRole('row')[1]).toHaveTextContent('Verified')
   })
 
-  it("sets the partner's own URL, and shows its new secret once, keeping it in no cache", async () => {
+  it('[FE_8_1] rejects an empty URL before calling the API', async () => {
+    const { user, api } = setup({ endpoint: ownEndpoint })
+
+    await user.clear(await screen.findByLabelText('Endpoint URL'))
+    await user.click(screen.getByRole('button', { name: 'Save endpoint' }))
+
+    expect(screen.getByText('URL is required.')).toBeInTheDocument()
+    expect(api.putWebhookEndpoint).not.toHaveBeenCalled()
+  })
+
+  it('[FE_8_1] disables the endpoint, and rotates the secret after a confirmation', async () => {
+    const { user, api } = setup({ endpoint: ownEndpoint })
+
+    await user.click(await screen.findByLabelText('Enabled'))
+    await user.click(screen.getByRole('button', { name: 'Save endpoint' }))
+    expect(api.putWebhookEndpoint).toHaveBeenCalledWith({
+      url: 'https://shop.example/hooks',
+      enabled: false,
+      demoReceiver: false,
+    })
+    expect(api.rotateWebhookSecret).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Rotate secret' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, rotate the secret' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('whsec_n3w')
+  })
+
+  it('[FE_8_1] lists the events with their status, and shows why a delivery failed', async () => {
+    const { user } = setup()
+
+    const [, failedRow, deliveredRow] = within(await eventsTable()).getAllByRole('row')
+    expect(failedRow).toHaveTextContent('transaction.earned')
+    expect(failedRow).toHaveTextContent('Failed')
+    expect(deliveredRow).toHaveTextContent('Delivered')
+
+    await user.click(within(failedRow as HTMLElement).getByRole('button', { name: 'Attempts of evt_1' }))
+    const attempts = await screen.findByRole('table', { name: 'Attempts of evt_1' })
+    const [, first, second] = within(attempts).getAllByRole('row')
+    expect(first).toHaveTextContent('HTTP 503')
+    expect(second).toHaveTextContent('timeout')
+    expect(screen.queryByRole('button', { name: 'Redeliver evt_2' })).not.toBeInTheDocument()
+  })
+
+  it('[FE_8_1] redelivers a failed event and shows its new status', async () => {
+    const { user, api } = setup()
+
+    const failedRow = within(await eventsTable()).getAllByRole('row')[1] as HTMLElement
+    await user.click(within(failedRow).getByRole('button', { name: 'Attempts of evt_1' }))
+    await user.click(await screen.findByRole('button', { name: 'Redeliver evt_1' }))
+
+    expect(api.redeliverWebhookEvent).toHaveBeenCalledWith('evt_1')
+    expect(await within(await eventsTable()).findByText('Pending')).toBeInTheDocument()
+  })
+
+  it('[FE_8_2] says why a redelivery failed, and keeps the event failed', async () => {
+    const conflict = new ApiError(409, [
+      { status: 409, code: 'not_failed', title: 'Conflict', detail: 'Only a failed event is redelivered' },
+    ])
+    const { user } = setup({ redeliverError: conflict })
+
+    const failedRow = within(await eventsTable()).getAllByRole('row')[1] as HTMLElement
+    await user.click(within(failedRow).getByRole('button', { name: 'Attempts of evt_1' }))
+    await user.click(await screen.findByRole('button', { name: 'Redeliver evt_1' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not redeliver the event')
+    expect(within(await eventsTable()).getByText('Failed')).toBeInTheDocument()
+  })
+
+  it("[FE_8_3] sets the partner's own URL, and shows its new secret once, keeping it in no cache", async () => {
     const { user, api, client } = setup()
 
     await user.click(await screen.findByLabelText('Use the demo receiver'))
@@ -182,17 +250,7 @@ describe('Webhooks', () => {
     expect(screen.queryByRole('table', { name: 'Demo receiver deliveries' })).not.toBeInTheDocument()
   })
 
-  it('rejects an empty URL before calling the API', async () => {
-    const { user, api } = setup({ endpoint: ownEndpoint })
-
-    await user.clear(await screen.findByLabelText('Endpoint URL'))
-    await user.click(screen.getByRole('button', { name: 'Save endpoint' }))
-
-    expect(screen.getByText('URL is required.')).toBeInTheDocument()
-    expect(api.putWebhookEndpoint).not.toHaveBeenCalled()
-  })
-
-  it("sets the demo receiver's failure rate, shown only for it, from 0 to 100", async () => {
+  it("[FE_8_22] sets the demo receiver's failure rate, shown only for it, from 0 to 100", async () => {
     const { user, api } = setup({ endpoint: { ...demoEndpoint, demoFailureRate: 20 } })
 
     const rate = await screen.findByLabelText('Failure rate (%)')
@@ -218,40 +276,7 @@ describe('Webhooks', () => {
     expect(screen.queryByLabelText('Failure rate (%)')).not.toBeInTheDocument()
   })
 
-  it('disables the endpoint, and rotates the secret after a confirmation', async () => {
-    const { user, api } = setup({ endpoint: ownEndpoint })
-
-    await user.click(await screen.findByLabelText('Enabled'))
-    await user.click(screen.getByRole('button', { name: 'Save endpoint' }))
-    expect(api.putWebhookEndpoint).toHaveBeenCalledWith({
-      url: 'https://shop.example/hooks',
-      enabled: false,
-      demoReceiver: false,
-    })
-    expect(api.rotateWebhookSecret).not.toHaveBeenCalled()
-
-    await user.click(screen.getByRole('button', { name: 'Rotate secret' }))
-    await user.click(screen.getByRole('button', { name: 'Yes, rotate the secret' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('whsec_n3w')
-  })
-
-  it('lists the events with their status, and shows why a delivery failed', async () => {
-    const { user } = setup()
-
-    const [, failedRow, deliveredRow] = within(await eventsTable()).getAllByRole('row')
-    expect(failedRow).toHaveTextContent('transaction.earned')
-    expect(failedRow).toHaveTextContent('Failed')
-    expect(deliveredRow).toHaveTextContent('Delivered')
-
-    await user.click(within(failedRow as HTMLElement).getByRole('button', { name: 'Attempts of evt_1' }))
-    const attempts = await screen.findByRole('table', { name: 'Attempts of evt_1' })
-    const [, first, second] = within(attempts).getAllByRole('row')
-    expect(first).toHaveTextContent('HTTP 503')
-    expect(second).toHaveTextContent('timeout')
-    expect(screen.queryByRole('button', { name: 'Redeliver evt_2' })).not.toBeInTheDocument()
-  })
-
-  it('links the event of an import, and only of an import, to its page', async () => {
+  it('[FE_10_3] links the event of an import, and only of an import, to its page', async () => {
     setup({ events: [importEnded, failed] })
 
     const [, importRow, movementRow] = within(await eventsTable()).getAllByRole('row') as HTMLElement[]
@@ -261,30 +286,5 @@ describe('Webhooks', () => {
       '/partner/imports/i-1',
     )
     expect(within(movementRow as HTMLElement).queryByRole('link')).not.toBeInTheDocument()
-  })
-
-  it('redelivers a failed event and shows its new status', async () => {
-    const { user, api } = setup()
-
-    const failedRow = within(await eventsTable()).getAllByRole('row')[1] as HTMLElement
-    await user.click(within(failedRow).getByRole('button', { name: 'Attempts of evt_1' }))
-    await user.click(await screen.findByRole('button', { name: 'Redeliver evt_1' }))
-
-    expect(api.redeliverWebhookEvent).toHaveBeenCalledWith('evt_1')
-    expect(await within(await eventsTable()).findByText('Pending')).toBeInTheDocument()
-  })
-
-  it('says why a redelivery failed, and keeps the event failed', async () => {
-    const conflict = new ApiError(409, [
-      { status: 409, code: 'not_failed', title: 'Conflict', detail: 'Only a failed event is redelivered' },
-    ])
-    const { user } = setup({ redeliverError: conflict })
-
-    const failedRow = within(await eventsTable()).getAllByRole('row')[1] as HTMLElement
-    await user.click(within(failedRow).getByRole('button', { name: 'Attempts of evt_1' }))
-    await user.click(await screen.findByRole('button', { name: 'Redeliver evt_1' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not redeliver the event')
-    expect(within(await eventsTable()).getByText('Failed')).toBeInTheDocument()
   })
 })

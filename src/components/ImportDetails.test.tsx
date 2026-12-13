@@ -146,7 +146,7 @@ describe('ImportDetails', () => {
     vi.useRealTimers()
   })
 
-  it("shows the import's totals", async () => {
+  it("[FE_10_2] shows the import's totals", async () => {
     setup()
 
     const totals = await screen.findByRole('list', { name: 'Totals' })
@@ -158,7 +158,7 @@ describe('ImportDetails', () => {
     expect(screen.getByText('Completed.')).toBeInTheDocument()
   })
 
-  it('opens on the failed rows when there are any, with the reason of each', async () => {
+  it('[FE_10_2] opens on the failed rows when there are any, with the reason of each', async () => {
     const { listRows } = setup()
 
     expect(await rowTexts()).toEqual([
@@ -168,7 +168,7 @@ describe('ImportDetails', () => {
     expect(listRows).toHaveBeenCalledExactlyOnceWith('i-1', 'failed', undefined)
   })
 
-  it('opens on every row when none failed, with the transaction of an applied operation', async () => {
+  it('[FE_10_2] opens on every row when none failed, with the transaction of an applied operation', async () => {
     const { listRows } = setup({
       getImport: () => Promise.resolve({ ...completed, totalRows: 2, failedRows: 0 }),
       listImportRows: () => Promise.resolve({ items: [customerRow, appliedRow], total: 2, pages: noPages }),
@@ -182,7 +182,7 @@ describe('ImportDetails', () => {
     expect(screen.queryByRole('button', { name: 'Download failed rows' })).not.toBeInTheDocument()
   })
 
-  it('filters the rows by status, from the first page', async () => {
+  it('[FE_10_2] filters the rows by status, from the first page', async () => {
     const { user, listRows } = setup()
     await rowTexts()
 
@@ -194,13 +194,13 @@ describe('ImportDetails', () => {
     expect(await screen.findByText('No rows with this status.')).toBeInTheDocument()
   })
 
-  it('opens on the filter of the URL', async () => {
+  it('[FE_10_2] opens on the filter of the URL', async () => {
     setup({ initialFilter: 'all' })
 
     expect(await rowTexts()).toHaveLength(3)
   })
 
-  it('goes to another page, keeping the status', async () => {
+  it('[FE_10_2] goes to another page, keeping the status', async () => {
     const next = { number: 2, size: 20 }
     const { user, listRows } = setup({
       listImportRows: () =>
@@ -213,7 +213,7 @@ describe('ImportDetails', () => {
     await waitFor(() => expect(listRows).toHaveBeenLastCalledWith('i-1', 'failed', next))
   })
 
-  it('refreshes the progress and the rows until the import ends', async () => {
+  it('[FE_10_2] refreshes the progress and the rows until the import ends', async () => {
     let current = processing
     const getImport = vi.fn(() => Promise.resolve(current))
     const { listRows } = setup({ getImport })
@@ -238,7 +238,50 @@ describe('ImportDetails', () => {
     expect(getImport).toHaveBeenCalledTimes(reads)
   })
 
-  it("downloads every failed row, with its reason, in the API's largest pages, as a file to correct and upload again", async () => {
+  it('[FE_10_2] says why the failed rows could not be downloaded', async () => {
+    const { user } = setup({
+      listImportRows: (id, status, page) =>
+        page?.size === 100 ? Promise.reject(new NetworkError()) : listAll(id, status, page),
+    })
+    await rowTexts()
+
+    await user.click(screen.getByRole('button', { name: 'Download failed rows' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not download the failed rows: the API could not be reached.',
+    )
+    expect(saveFile).not.toHaveBeenCalled()
+  })
+
+  it('[FE_10_2] shows the code of a reason it does not know', async () => {
+    setup({
+      listImportRows: () =>
+        Promise.resolve({ items: [{ ...failedRow, reason: 'brand_new' }], total: 1, pages: noPages }),
+    })
+
+    expect((await rowTexts())[0]).toContain('brand_new')
+  })
+
+  it('[FE_10_2] says when the import does not exist, and goes back', async () => {
+    const { user, onBack } = setup({
+      getImport: () =>
+        Promise.reject(new ApiError(404, [{ status: 404, code: 'not_found', title: 'Not Found' }])),
+    })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Import not found.')
+    await user.click(screen.getByRole('button', { name: 'Back to imports' }))
+    expect(onBack).toHaveBeenCalledOnce()
+  })
+
+  it('[FE_10_2] says why the import or its rows could not be loaded', async () => {
+    setup({ listImportRows: () => Promise.reject(new NetworkError()) })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not load the rows: the API could not be reached.',
+    )
+  })
+
+  it("[FE_11_5] downloads every failed row, with its reason, in the API's largest pages, as a file to correct and upload again", async () => {
     const next = { number: 2, size: 50 }
     const failedCustomer: ImportRow = {
       ...customerRow,
@@ -287,48 +330,5 @@ describe('ImportDetails', () => {
         reason: 'unknown_customer',
       },
     ])
-  })
-
-  it('says why the failed rows could not be downloaded', async () => {
-    const { user } = setup({
-      listImportRows: (id, status, page) =>
-        page?.size === 100 ? Promise.reject(new NetworkError()) : listAll(id, status, page),
-    })
-    await rowTexts()
-
-    await user.click(screen.getByRole('button', { name: 'Download failed rows' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not download the failed rows: the API could not be reached.',
-    )
-    expect(saveFile).not.toHaveBeenCalled()
-  })
-
-  it('shows the code of a reason it does not know', async () => {
-    setup({
-      listImportRows: () =>
-        Promise.resolve({ items: [{ ...failedRow, reason: 'brand_new' }], total: 1, pages: noPages }),
-    })
-
-    expect((await rowTexts())[0]).toContain('brand_new')
-  })
-
-  it('says when the import does not exist, and goes back', async () => {
-    const { user, onBack } = setup({
-      getImport: () =>
-        Promise.reject(new ApiError(404, [{ status: 404, code: 'not_found', title: 'Not Found' }])),
-    })
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Import not found.')
-    await user.click(screen.getByRole('button', { name: 'Back to imports' }))
-    expect(onBack).toHaveBeenCalledOnce()
-  })
-
-  it('says why the import or its rows could not be loaded', async () => {
-    setup({ listImportRows: () => Promise.reject(new NetworkError()) })
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not load the rows: the API could not be reached.',
-    )
   })
 })
