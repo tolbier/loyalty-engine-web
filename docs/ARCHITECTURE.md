@@ -237,8 +237,8 @@ audit log shows the change as *Changed an API key's addresses*, with the key's
 name and its ranges.
 
 Since step 11.9 the audit log reads the entries that the API's use cases
-record since its step 11.27: the system, which acts in a job or a task with no
-id, shows by its label, such as *seed (system)*, and *Renamed a member* shows
+record since its step 11.27: a system actor, which acts in a job or a task by
+a fixed id, shows by its name, such as *seed (system)*, and *Renamed a member* shows
 both names, the member, and the customer reference.
 
 Since step 6.9 the Partner section at `/partner` opens to partner users only

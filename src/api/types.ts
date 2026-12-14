@@ -205,7 +205,7 @@ export const AUDIT_ACTIONS = [
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 
-/** Who acts: a user, an API key, or, since API step 11.27, the system, in a job or a task. */
+/** Who acts: a user, an API key, or, since API step 11.27, a system actor, in a job or a task. */
 export const AUDIT_ACTOR_TYPES = ['users', 'apiKeys', 'system'] as const
 
 export const AUDIT_SUBJECT_TYPES = [
@@ -223,15 +223,15 @@ export const AUDIT_SUBJECT_TYPES = [
 /**
  * An entry of the audit log of GET /api/v1/operator/audit-entries (API D57):
  * who did what, for which partner, on what, and when. The actor's label is
- * the user's email or the API key's name when it acted, or the system's job
- * or task, such as `seed`, whose id is null; the partner is null
+ * the user's email or the API key's name when it acted, or a system actor's
+ * name, such as `seed`, which acts by a fixed id in its job or task; the partner is null
  * for a user of no partner, such as an operator.
  */
 export type AuditEntry = {
   id: string
   action: AuditAction
   occurredAt: string
-  actor: { type: (typeof AUDIT_ACTOR_TYPES)[number]; id: string | null; label: string }
+  actor: { type: (typeof AUDIT_ACTOR_TYPES)[number]; id: string; label: string }
   partner: { id: string; name: string | null } | null
   subject: { type: (typeof AUDIT_SUBJECT_TYPES)[number]; id: string }
   details: AuditDetails

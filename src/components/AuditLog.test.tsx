@@ -257,12 +257,12 @@ describe('AuditLog', () => {
     ])
   })
 
-  it('[FE_11_9] names the system as the actor of a task, and shows a member renaming with both names', async () => {
+  it('[FE_11_9] names a system actor by its name, and shows a member renaming with both names', async () => {
     const renamed: AuditEntry = {
       ...earned,
       id: 'e-3',
       action: 'member_renamed',
-      actor: { type: 'system', id: null, label: 'seed' },
+      actor: { type: 'system', id: '92869ea7-2f98-4aed-b7d7-85811bb4b1ab', label: 'seed' },
       subject: { type: 'members', id: 's-1' },
       details: {
         member: { id: 'm-1', email: 'ada@example.com' },
