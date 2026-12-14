@@ -467,8 +467,8 @@ grows with a step for each improvement that the review finds in the web client.
   of the pull request, or after the merge a run of `main`, is requested or
   completes, with every check's outcome and link. Amend D16.
 - [x] **11.9** Show in the operator's audit log the entries that the API's use
-  cases record since its step 11.27: the system as an actor, `system` with no
-  id, labelled with its job or task, such as `seed`, and the action
+  cases record since its step 11.27: a system actor, of type `system`, by the
+  fixed id and the name of its job or task, such as `seed`, and the action
   `member_renamed`, labelled with the member and both names. Deploy it before
   the API's step 11.27, whose entries the log would otherwise fail to read.
 

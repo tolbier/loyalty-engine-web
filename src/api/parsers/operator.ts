@@ -119,7 +119,7 @@ function parseAuditEntry(value: unknown): AuditEntry {
     occurredAt: string(attributes.occurredAt, 'audit entry occurredAt'),
     actor: {
       type: oneOf(AUDIT_ACTOR_TYPES, actor.type, 'audit entry actor type'),
-      id: nullableString(actor.id, 'audit entry actor id'),
+      id: string(actor.id, 'audit entry actor id'),
       label: string(actor.label, 'audit entry actor label'),
     },
     partner: partner && {
