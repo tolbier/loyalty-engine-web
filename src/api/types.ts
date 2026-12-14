@@ -182,6 +182,7 @@ export type PlatformSummary = {
 /** The actions the audit log records (API D57). */
 export const AUDIT_ACTIONS = [
   'member_enrolled',
+  'member_renamed',
   'points_earned',
   'points_redeemed',
   'transaction_reversed',
@@ -204,7 +205,8 @@ export const AUDIT_ACTIONS = [
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
 
-export const AUDIT_ACTOR_TYPES = ['users', 'apiKeys'] as const
+/** Who acts: a user, an API key, or, since API step 11.27, the system, in a job or a task. */
+export const AUDIT_ACTOR_TYPES = ['users', 'apiKeys', 'system'] as const
 
 export const AUDIT_SUBJECT_TYPES = [
   'members',
@@ -221,14 +223,15 @@ export const AUDIT_SUBJECT_TYPES = [
 /**
  * An entry of the audit log of GET /api/v1/operator/audit-entries (API D57):
  * who did what, for which partner, on what, and when. The actor's label is
- * the user's email or the API key's name when it acted; the partner is null
+ * the user's email or the API key's name when it acted, or the system's job
+ * or task, such as `seed`, whose id is null; the partner is null
  * for a user of no partner, such as an operator.
  */
 export type AuditEntry = {
   id: string
   action: AuditAction
   occurredAt: string
-  actor: { type: (typeof AUDIT_ACTOR_TYPES)[number]; id: string; label: string }
+  actor: { type: (typeof AUDIT_ACTOR_TYPES)[number]; id: string | null; label: string }
   partner: { id: string; name: string | null } | null
   subject: { type: (typeof AUDIT_SUBJECT_TYPES)[number]; id: string }
   details: AuditDetails
@@ -247,8 +250,10 @@ export type AuditDetails = {
   program?: string
   reversedTransactionId?: string
   customerReference?: string
-  /** An API key's or a personal token's name. */
+  /** An API key's or a personal token's name, or a renamed member's new name. */
   name?: string
+  /** A renamed member's name before (API step 11.27). */
+  previousName?: string
   /** An API key's address ranges, empty for any address (API step 11.3). */
   allowedIps?: string[]
   /** An invited colleague's or operator's email (API D59, D64). */
