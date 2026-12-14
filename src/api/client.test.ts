@@ -1370,6 +1370,41 @@ describe('listAuditEntries', () => {
       details: { name: 'Shop', allowedIps: ['203.0.113.0/24'] },
     })
   })
+  it('[FE_11_9] reads a renaming of a member by the system, whose id is null', async () => {
+    const renamed = {
+      ...entry,
+      attributes: {
+        ...entry.attributes,
+        action: 'member_renamed',
+        actor: { type: 'system', id: null, label: 'seed' },
+        subject: { type: 'members', id: 's-1' },
+        details: {
+          member: { id: 'm-1', email: 'ada@example.com' },
+          customerReference: 'C-1',
+          previousName: 'Ada',
+          name: 'Ada Lovelace',
+        },
+      },
+    }
+    const { api } = clientReturning(
+      jsonApiResponse(200, {
+        data: [renamed],
+        links: { first: null, prev: null, next: null, last: null },
+        meta: { total: 1 },
+      }),
+    )
+
+    const [item] = (await api.listAuditEntries()).items
+
+    expect(item!.action).toBe('member_renamed')
+    expect(item!.actor).toEqual({ type: 'system', id: null, label: 'seed' })
+    expect(item!.details).toEqual({
+      member: { id: 'm-1', email: 'ada@example.com' },
+      customerReference: 'C-1',
+      previousName: 'Ada',
+      name: 'Ada Lovelace',
+    })
+  })
 })
 
 describe("the partner's users", () => {

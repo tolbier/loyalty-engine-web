@@ -24,6 +24,7 @@ type Props = {
 
 const actionLabels: Record<AuditAction, string> = {
   member_enrolled: 'Enrolled a member',
+  member_renamed: 'Renamed a member',
   points_earned: 'Earned points',
   points_redeemed: 'Redeemed points',
   transaction_reversed: 'Reversed a transaction',
@@ -56,8 +57,11 @@ const subjectLabels: Record<AuditEntry['subject']['type'], string> = {
   imports: 'Import',
 }
 
-const actorOf = ({ actor }: AuditEntry) =>
-  actor.type === 'apiKeys' ? `${actor.label} (API key)` : actor.label
+const actorOf = ({ actor }: AuditEntry) => {
+  if (actor.type === 'apiKeys') return `${actor.label} (API key)`
+  if (actor.type === 'system') return `${actor.label} (system)`
+  return actor.label
+}
 
 /**
  * The audit log for the operator (API D57): who did what, for which partner,
@@ -151,7 +155,7 @@ function PartnerCell({
 
 /**
  * What an entry's action changed: a movement's amount, program, and member,
- * an enrolment's member, a key's or token's name, a key's addresses, an
+ * an enrolment's member, a renaming's names and member, a key's or token's name, a key's addresses, an
  * invited user's email, an onboarding's partner and program, a webhook
  * endpoint's URL, a redelivered event, or an import's rows; a dash when the
  * entry has none.
@@ -162,7 +166,8 @@ function DetailsCell({ details, onMember }: { details: AuditDetails; onMember: (
   if (details.amount !== undefined)
     parts.push(`${formatNumber(details.amount)} ${details.currency}, ${details.program}`)
   if (details.partner) parts.push(`${details.partner} · ${details.program} (${details.currency})`)
-  if (details.name) parts.push(details.name)
+  if (details.previousName) parts.push(`${details.previousName} → ${details.name}`)
+  else if (details.name) parts.push(details.name)
   if (details.allowedIps)
     parts.push(details.allowedIps.length > 0 ? details.allowedIps.join(', ') : 'any address')
   if (details.email) parts.push(details.email)

@@ -256,4 +256,30 @@ describe('AuditLog', () => {
       ["Changed an API key's addresses", 'API key k-1', 'Shop · any address'],
     ])
   })
+
+  it('[FE_11_9] names the system as the actor of a task, and shows a member renaming with both names', async () => {
+    const renamed: AuditEntry = {
+      ...earned,
+      id: 'e-3',
+      action: 'member_renamed',
+      actor: { type: 'system', id: null, label: 'seed' },
+      subject: { type: 'members', id: 's-1' },
+      details: {
+        member: { id: 'm-1', email: 'ada@example.com' },
+        customerReference: 'C-1',
+        previousName: 'Ada',
+        name: 'Ada Lovelace',
+      },
+    }
+    renderWithQueries(<AuditLog {...props} listAuditEntries={() => Promise.resolve(collection([renamed]))} />)
+
+    const table = await screen.findByRole('table', { name: 'Audit log' })
+    const [row] = rowsOf(table)
+    expect(row![1]).toBe('seed (system)')
+    expect(row!.slice(3)).toEqual([
+      'Renamed a member',
+      'Member s-1',
+      'Ada → Ada Lovelace · ada@example.com · customer C-1',
+    ])
+  })
 })
